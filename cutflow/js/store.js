@@ -6,6 +6,7 @@
   const CF = (window.CF = window.CF || {});
   const LS_KEY = 'cutflow.state.v1';
   const ME_KEY = 'cutflow.me';
+  const OUT_KEY = 'cutflow.signedOut';
   const SCHEMA = 1;
 
   const uid = (p) => (p || '') + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
@@ -53,6 +54,21 @@
       let s = null;
       try { s = JSON.parse(localStorage.getItem(LS_KEY)); } catch (e) { s = null; }
       this.state = s && s.schema === SCHEMA ? s : freshState();
+      this.migrate();
+    },
+    /* Older data had no usernames or passwords: give every person a unique username.
+       People without a password set one the next time they sign in. */
+    migrate() {
+      const taken = new Set();
+      Object.values(this.state.users).forEach((u) => { if (u.username) taken.add(u.username); });
+      Object.values(this.state.users).forEach((u) => {
+        if (u.username) return;
+        const base = slugUser(u.email ? u.email.split('@')[0] : u.name) || 'user';
+        let name = base, i = 2;
+        while (taken.has(name)) name = base + i++;
+        u.username = name; taken.add(name);
+        if (u.pw === undefined) u.pw = null;
+      });
     },
     save() {
       try {
@@ -66,13 +82,97 @@
     subscribe(f) { this.listeners.add(f); return () => this.listeners.delete(f); },
 
     /* ---------- session ---------- */
-    meId() { return sessionStorage.getItem(ME_KEY) || localStorage.getItem(ME_KEY); },
-    me() { const id = this.meId(); return (id && this.state.users[id]) || null; },
-    setMe(id, { guest } = {}) {
-      if (guest) sessionStorage.setItem(ME_KEY, id);
-      else { sessionStorage.removeItem(ME_KEY); localStorage.setItem(ME_KEY, id); }
+    /* Each tab keeps its own signed-in person (sessionStorage), so two people can use
+       the same browser in different tabs. "Keep me signed in" also remembers the person
+       for new tabs (localStorage). */
+    meId() {
+      let id = sessionStorage.getItem(ME_KEY);
+      if (!id && !sessionStorage.getItem(OUT_KEY)) {
+        id = localStorage.getItem(ME_KEY);
+        if (id) sessionStorage.setItem(ME_KEY, id);
+      }
+      return id;
     },
-    signOut() { sessionStorage.removeItem(ME_KEY); localStorage.removeItem(ME_KEY); this.emit(); },
+    me() { const id = this.meId(); return (id && this.state.users[id]) || null; },
+    setMe(id, { guest, remember } = {}) {
+      sessionStorage.removeItem(OUT_KEY);
+      sessionStorage.setItem(ME_KEY, id);
+      if (!guest) { if (remember) localStorage.setItem(ME_KEY, id); else if (localStorage.getItem(ME_KEY) !== id) localStorage.removeItem(ME_KEY); }
+    },
+    signOut() {
+      const id = sessionStorage.getItem(ME_KEY);
+      sessionStorage.removeItem(ME_KEY);
+      sessionStorage.setItem(OUT_KEY, '1');
+      if (localStorage.getItem(ME_KEY) === id) localStorage.removeItem(ME_KEY);
+      this.emit();
+    },
+
+    /* ---------- accounts & passwords ---------- */
+    findUserByUsername(name) {
+      name = slugUser(name);
+      return name ? Object.values(this.state.users).find((u) => u.username === name) || null : null;
+    },
+    findLogin(login) {
+      login = String(login || '').trim();
+      return login.includes('@') ? this.findUserByEmail(login) : this.findUserByUsername(login);
+    },
+    validUsername(name) { return /^[a-z0-9][a-z0-9._-]{2,23}$/.test(name); },
+    async signUp({ name, username, email, password, sample, remember }) {
+      username = slugUser(username);
+      if (!this.validUsername(username)) throw new Error('Usernames are 3 to 24 characters: letters, numbers, dots, dashes or underscores.');
+      const ex = this.findUserByUsername(username);
+      if (ex && (ex.pw || ex.guest)) throw new Error(`The username “${username}” is taken. Choose another.`);
+      if (ex && !ex.pw) throw new Error(`“${username}” was invited to a project but has not set a password yet. Use Sign in to set it.`);
+      if (email && this.findUserByEmail(email)) throw new Error('An account with that email already exists.');
+      checkPassword(password);
+      const u = this.upsertUser({ name, email: email || '', username });
+      u.pw = await hashPassword(password);
+      this.setMe(u.id, { remember });
+      if (sample) { CF.seedSample(this, u.id); }
+      this.save();
+      return u;
+    },
+    async signIn({ login, password, remember }) {
+      const u = this.findLogin(login);
+      const lock = failed[u ? u.id : login] || { n: 0, until: 0 };
+      if (lock.until > Date.now()) throw new Error(`Too many attempts. Try again in ${Math.ceil((lock.until - Date.now()) / 1000)} seconds.`);
+      if (!u || u.guest) { await sleep(400); throw new Error('No account with that username or email in this browser.'); }
+      if (!u.pw) { const e = new Error('Set a password to activate this account.'); e.code = 'activate'; e.user = u; throw e; }
+      if (!(await verifyPassword(password, u.pw))) {
+        lock.n++; if (lock.n >= 5) { lock.until = Date.now() + 30000; lock.n = 0; }
+        failed[u.id] = lock;
+        throw new Error('Wrong password.');
+      }
+      delete failed[u.id];
+      this.setMe(u.id, { remember });
+      this.save();
+      return u;
+    },
+    async activate(userId, password, { remember, name } = {}) {
+      const u = this.state.users[userId];
+      if (!u || u.pw) throw new Error('This account already has a password.');
+      checkPassword(password);
+      u.pw = await hashPassword(password);
+      u.guest = false;
+      if (name) u.name = name;
+      this.setMe(u.id, { remember });
+      this.save();
+      return u;
+    },
+    async changePassword(userId, current, next) {
+      const u = this.state.users[userId];
+      if (u.pw && !(await verifyPassword(current, u.pw))) throw new Error('Your current password is wrong.');
+      checkPassword(next);
+      u.pw = await hashPassword(next);
+      this.save();
+    },
+    resetPassword(userId) { const u = this.state.users[userId]; if (u) { u.pw = null; this.save(); } },
+    tasksFor(userId) {
+      const out = [];
+      this.projectsFor(userId).forEach((p) => p.comments.forEach((c) => { if (c.assigneeId === userId) out.push({ p, c, v: this.version(p, c.versionId) }); }));
+      return out;
+    },
+    openTaskCount(userId) { return this.tasksFor(userId).filter((t) => t.c.status === 'open').length; },
 
     /* ---------- users ---------- */
     user(id) { return this.state.users[id] || { id, name: 'Unknown', email: '', color: '#94A3B8' }; },
@@ -80,27 +180,20 @@
       email = (email || '').trim().toLowerCase();
       return Object.values(this.state.users).find((u) => u.email.toLowerCase() === email) || null;
     },
-    upsertUser({ name, email, title, guest }) {
-      let u = email ? this.findUserByEmail(email) : null;
+    upsertUser({ name, email, title, guest, username }) {
+      let u = username ? this.findUserByUsername(username) : null;
+      if (!u && email) u = this.findUserByEmail(email);
       if (u) {
         if (name && !u.name) u.name = name;
         if (u.guest && !guest) u.guest = false;
         return u;
       }
       const n = Object.keys(this.state.users).length;
-      u = { id: uid('u_'), name: name || email.split('@')[0], email: (email || '').trim(), title: title || '', color: COLORS[n % COLORS.length], guest: !!guest, createdAt: now() };
+      const base = slugUser(username || (email ? email.split('@')[0] : name)) || 'user';
+      let un = base, i = 2;
+      while (this.findUserByUsername(un)) un = base + i++;
+      u = { id: uid('u_'), name: name || un, username: un, email: (email || '').trim(), title: title || '', color: COLORS[n % COLORS.length], guest: !!guest, pw: null, createdAt: now() };
       this.state.users[u.id] = u;
-      return u;
-    },
-    signIn({ name, email }) {
-      const u = this.upsertUser({ name, email });
-      if (name) u.name = name;
-      this.setMe(u.id);
-      if (!this.state.projects.some((p) => p.members.some((m) => m.userId === u.id)) && !this.state.seededFor?.includes(u.id)) {
-        this.state.seededFor = (this.state.seededFor || []).concat(u.id);
-        CF.seedSample(this, u.id);
-      }
-      this.save();
       return u;
     },
     updateProfile(id, patch) { Object.assign(this.state.users[id], patch); this.save(); },
@@ -282,8 +375,8 @@
     },
 
     /* ---------- team ---------- */
-    addMember(p, { name, email, role }, byId) {
-      const u = this.upsertUser({ name, email });
+    addMember(p, { name, username, email, role }, byId) {
+      const u = this.upsertUser({ name, email, username });
       const ex = p.members.find((m) => m.userId === u.id);
       if (ex) { ex.role = role; } else p.members.push({ userId: u.id, role, addedAt: now() });
       this.log(p, byId, `added ${u.name} as ${role}`);
@@ -313,7 +406,8 @@
     revokeLink(p, l) { l.revoked = true; this.save(); },
     joinAsGuest(p, l, { name, email }) {
       let u = email ? this.findUserByEmail(email) : null;
-      if (!u) u = this.upsertUser({ name, email: email || `guest-${uid('')}@guest.local`, guest: true });
+      if (u && !u.guest) u = null; // a guest link never signs anyone into a real account
+      if (!u) u = this.upsertUser({ name, email: email || `guest-${uid('')}@guest.local`, guest: true, username: 'guest-' + slugUser(name) });
       if (!p.members.some((m) => m.userId === u.id)) p.members.push({ userId: u.id, role: 'Guest', addedAt: now(), via: l.token });
       l.views++;
       this.setMe(u.id, { guest: true });
@@ -344,14 +438,42 @@
     importJSON(text) {
       const s = JSON.parse(text);
       if (!s || s.schema !== SCHEMA || !Array.isArray(s.projects)) throw new Error('This file is not a CutFlow export.');
-      this.state = s; this.save();
+      this.state = s; this.migrate(); this.save();
     },
     async resetAll() {
-      localStorage.removeItem(LS_KEY); localStorage.removeItem(ME_KEY); sessionStorage.removeItem(ME_KEY);
+      localStorage.removeItem(LS_KEY); localStorage.removeItem(ME_KEY); sessionStorage.removeItem(ME_KEY); sessionStorage.removeItem(OUT_KEY);
       await idb.clear().catch(() => {});
       this.state = freshState(); this.emit();
     },
   };
+
+  /* Passwords are never stored: only a salted PBKDF2-SHA-256 hash (Web Crypto). */
+  const failed = {};
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function slugUser(x) { return String(x || '').trim().toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '').slice(0, 24); }
+  function checkPassword(pw) {
+    if (!pw || pw.length < 8) throw new Error('Passwords need at least 8 characters.');
+    if (/^(.)\1+$/.test(pw) || ['password', '12345678', '123456789', 'qwertyui'].includes(pw.toLowerCase())) throw new Error('That password is too easy to guess.');
+  }
+  const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function derive(pw, salt, iter) {
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+    return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, key, 256);
+  }
+  async function hashPassword(pw) {
+    if (!(window.crypto && crypto.subtle)) throw new Error('This browser cannot protect passwords here. Open CutFlow over https or from localhost.');
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iter = 210000;
+    return { alg: 'PBKDF2-SHA256', iter, salt: b64(salt), hash: b64(await derive(pw, salt, iter)) };
+  }
+  async function verifyPassword(pw, rec) {
+    if (!rec || !pw) return false;
+    const got = new Uint8Array(await derive(pw, unb64(rec.salt), rec.iter)), want = unb64(rec.hash);
+    let diff = got.length ^ want.length;
+    for (let i = 0; i < Math.min(got.length, want.length); i++) diff |= got[i] ^ want[i];
+    return diff === 0;
+  }
+  CF.slugUser = slugUser;
 
   function clip(t, n = 80) { t = String(t || '').replace(/\s+/g, ' '); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
 

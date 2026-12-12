@@ -8,7 +8,8 @@
     const DAY = CF.DAY, H = 3600000, t0 = Date.now();
     const ago = (ms) => t0 - ms;
     const u = (name, email, title) => {
-      const x = Store.upsertUser({ name, email, title });
+      // Teammates are invited but have not set a password: they choose one on first sign-in.
+      const x = Store.upsertUser({ name, email, title, username: email.split('@')[0] });
       return x.id;
     };
     const ananya = u('Ananya Rao', 'ananya@northstar.example', 'Producer');

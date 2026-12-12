@@ -141,6 +141,7 @@
   function shell(content, { project, active, crumbs } = {}) {
     const me = S.me();
     const unread = S.unreadCount(me.id);
+    const tasks = S.openTaskCount(me.id);
     const nav = (href, icon, label, key, extra) => `<a href="${href}" class="nav-item ${active === key ? 'on' : ''}" ${active === key ? 'aria-current="page"' : ''}>${ic(icon)}<span>${label}</span>${extra || ''}</a>`;
     let proj = '';
     if (project) {
@@ -162,13 +163,14 @@
         <nav class="nav" aria-label="Main">
           <div class="nav-label">Workspace</div>
           ${nav('#/projects', 'folder', 'Projects', 'projects')}
+          ${nav('#/tasks', 'checks', 'My tasks', 'tasks', tasks ? `<b class="count">${tasks}</b>` : '')}
           ${nav('#/notifications', 'bell', 'Notifications', 'notifications', unread ? `<b class="count">${unread}</b>` : '')}
           ${proj}
         </nav>
         <div class="side-foot">
           ${nav('#/settings', 'gear', 'Settings', 'settings')}
           <button class="nav-item" data-act="shortcuts" type="button">${ic('help')}<span>Shortcuts &amp; help</span></button>
-          <div class="me-card">${avatar(me)}<div><b>${esc(me.name)}</b><small>${esc(me.email)}</small></div></div>
+          <div class="me-card">${avatar(me)}<div><b>${esc(me.name)}</b><small>@${esc(me.username)}</small></div></div>
         </div>
       </aside>
       <div class="scrim" data-act="closeSide"></div>
@@ -206,6 +208,7 @@
       const r = routes.find((x) => x.re.test(path));
       if (!r) { location.replace('#/projects'); return; }
       if (!r.opts.public && !me) { sessionStorage.setItem('cutflow.after', location.hash); location.replace('#/login'); return; }
+      if (me && !me.guest && !me.pw && !r.opts.public) { location.replace('#/activate'); return; }
       if (me && me.guest && !r.opts.public) {
         const back = sessionStorage.getItem('cutflow.guestLink');
         if (back) { location.replace(back); return; }
@@ -283,13 +286,13 @@
   actions.userMenu = (el, e) => {
     e.stopPropagation();
     const me = S.me();
-    const others = Object.values(S.state.users).filter((u) => !u.guest && u.id !== me.id).slice(0, 8);
-    popmenu(el, `<div class="pm-head">${avatar(me)}<div><b>${esc(me.name)}</b><small>${esc(me.email)}</small></div></div>
-      <a href="#/settings" role="menuitem">${ic('gear')} Settings</a>
-      ${others.length ? `<div class="pm-label">Switch to a teammate (local demo)</div>` + others.map((u) => `<button role="menuitem" data-act="switchUser" data-id="${u.id}" type="button">${avatar(u, 'xs')} ${esc(u.name)}</button>`).join('') : ''}
-      <hr><button role="menuitem" data-act="signOut" type="button">${ic('logout')} Sign out</button>`);
+    popmenu(el, `<div class="pm-head">${avatar(me)}<div><b>${esc(me.name)}</b><small>@${esc(me.username)}</small></div></div>
+      <a href="#/tasks" role="menuitem">${ic('checks')} My tasks</a>
+      <a href="#/settings" role="menuitem">${ic('gear')} Settings and password</a>
+      <hr><button role="menuitem" data-act="switchAccount" type="button">${ic('users')} Switch account</button>
+      <button role="menuitem" data-act="signOut" type="button">${ic('logout')} Sign out</button>`);
   };
-  actions.switchUser = (el) => { closeMenus(); S.setMe(el.dataset.id); toast('Now signed in as ' + S.user(el.dataset.id).name); Router.render(); };
+  actions.switchAccount = () => { closeMenus(); S.signOut(); location.hash = '#/login'; toast('Signed out. Sign in with another account.'); };
   actions.signOut = () => { closeMenus(); S.signOut(); location.hash = '#/login'; };
   actions.shortcuts = () => modal(`<div class="mbody"><h2>Keyboard shortcuts</h2>
     <table class="kbd-table"><tbody>
