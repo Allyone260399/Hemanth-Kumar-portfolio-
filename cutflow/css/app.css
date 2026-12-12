@@ -262,7 +262,7 @@ kbd { font-family: var(--mono); font-size: 11.5px; background: var(--grey-50); b
 .drop.over, .drop:hover { background: var(--brand-50); border-color: var(--brand); }
 .file-info .fi { display: flex; align-items: center; gap: 12px; }
 .file-info img { width: 120px; border-radius: 8px; }
-.file-info b { display: block; word-break: break-all; } .file-info small { color: var(--muted); } .file-info .fi > div { flex: 1; }
+.file-info .fi b { display: block; word-break: break-all; } .file-info .fi small { color: var(--muted); } .file-info .fi > div { flex: 1; }
 .fixlist li label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line2); cursor: pointer; font-size: 13px; }
 .fixlist li label > span:last-child { display: flex; flex-direction: column; gap: 3px; } .fixlist small { color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .fixlist + .btn { margin-top: 8px; }
@@ -457,3 +457,7 @@ input.tcd.edit { width: 130px; height: 34px !important; padding: 0 10px !importa
   .composer > .av { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.up-err { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--red-50); color: #7A1F1F; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.up-err b { color: #5E1414; display: inline; }
+.up-err > b { display: block; }
+.up-err .btn { align-self: flex-start; margin-top: 4px; }
