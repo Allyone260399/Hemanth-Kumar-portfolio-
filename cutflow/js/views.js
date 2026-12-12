@@ -328,18 +328,27 @@
         const drop = $('#drop'), input = $('#file');
         const pick = async (f) => {
           if (!f) return;
-          if (!f.type.startsWith('video/') && !/\.(mp4|m4v|mov|webm|mkv|ogv)$/i.test(f.name)) { toast('Choose a video file.', 'error'); return; }
+          input.value = ''; // so choosing the same file again still fires "change"
           const info = $('#file-info');
-          info.hidden = false; info.innerHTML = `<p class="muted">Reading ${esc(f.name)}…</p>`;
+          info.hidden = false;
+          if (/^(image|audio|text)\//.test(f.type) || /\.(pdf|json|zip|docx?|xlsx?|pptx?|jpe?g|png|gif|heic|mp3|wav|m4a)$/i.test(f.name)) {
+            file = null; meta = null; $('#up-btn').disabled = true;
+            info.innerHTML = `<div class="up-err"><b>“${esc(f.name)}” is not a video.</b><p>Choose a video file, such as an MP4, MOV or WebM export of your cut.</p></div>`;
+            return;
+          }
+          info.innerHTML = `<p class="muted">Reading ${esc(f.name)}…</p>`;
           try {
             meta = await readMeta(f);
             file = f;
-            info.innerHTML = `<div class="fi">${meta.thumb ? `<img src="${meta.thumb}" alt="">` : ''}<div><b>${esc(f.name)}</b><small>${fmtSize(f.size)} · ${meta.width}×${meta.height} · ${fmtDur(meta.duration)}</small></div><button class="icon-btn" type="button" data-act="clearFile" aria-label="Remove file">${ic('x')}</button></div>`;
+            const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => null) : null;
+            const free = est && est.quota ? est.quota - (est.usage || 0) : Infinity;
+            info.innerHTML = `<div class="fi">${meta.thumb ? `<img src="${meta.thumb}" alt="">` : ''}<div><b>${esc(f.name)}</b><small>${fmtSize(f.size)} · ${meta.width}×${meta.height} · ${fmtDur(meta.duration)}</small></div><button class="icon-btn" type="button" data-act="clearFile" aria-label="Remove file">${ic('x')}</button></div>
+              ${f.size > free ? `<div class="up-err"><b>This file may be too big for this browser’s storage.</b><p>About ${fmtSize(free)} is free. Export a smaller review copy (for example 1080p H.264 at a lower bitrate).</p></div>` : ''}`;
             drop.hidden = true;
             $('#up-btn').disabled = false;
           } catch (e) {
-            file = null; meta = null;
-            info.innerHTML = `<p class="danger-t">This browser cannot play “${esc(f.name)}”. Export as MP4 (H.264) or WebM and try again.</p>`;
+            file = null; meta = null; $('#up-btn').disabled = true;
+            info.innerHTML = cantPlay(f, e.message);
           }
         };
         input.addEventListener('change', () => pick(input.files[0]));
@@ -363,7 +372,9 @@
             await CF.idb.put(blobId, file);
           } catch (e) {
             prog.hidden = true; btn.disabled = false;
-            toast('Could not store the file. The browser may be out of storage space.', 'error');
+            const quota = e && e.name === 'QuotaExceededError';
+            $('#file-info').insertAdjacentHTML('beforeend', `<div class="up-err"><b>Could not save the video in this browser.</b><p>${quota ? 'The browser is out of storage space for this site. Export a smaller review copy or delete old versions.' : 'Private or incognito windows, and some browser privacy settings, block site storage. Try a normal window.'}</p></div>`);
+            toast('Could not save the video.', 'error');
             return;
           }
           prog.querySelector('i').style.width = '100%';
@@ -385,31 +396,58 @@
     };
   });
 
+  function cantPlay(f, reason) {
+    const ext = (f.name.match(/\.(\w+)$/) || [])[1] || '';
+    const e = ext.toLowerCase();
+    const hint = reason === 'novideo'
+      ? 'The file opened, but the browser could not decode its picture. This usually means HEVC (H.265) or ProRes video.'
+      : e === 'mov' || e === 'hevc' ? 'MOV files from iPhones and many cameras use HEVC (H.265) or ProRes, which most browsers cannot play.'
+      : ['avi', 'wmv', 'flv', 'mts', 'm2ts', 'mxf', 'mpg', 'mpeg', '3gp', 'vob'].includes(e) ? `.${esc(e)} is an older or broadcast format that browsers cannot play.`
+      : 'The browser does not support the codec inside this file.';
+    return `<div class="up-err"><b>This browser can’t play “${esc(f.name)}”.</b><p>${hint} CutFlow plays the cut in your browser to step through frames, so it needs a format the browser supports.</p>
+      <p><b>How to fix it:</b> export a review copy as <b>MP4 with H.264 video</b> (in Premiere Pro, DaVinci Resolve, Final Cut, CapCut, HandBrake or similar). On an iPhone, set Settings → Camera → Formats → Most Compatible before recording, or AirDrop the clip to a Mac and export it as H.264. Chrome or Edge on a recent computer can sometimes play HEVC directly.</p>
+      <button class="btn sm" type="button" data-act="clearFile">Choose another file</button></div>`;
+  }
+  CF.cantPlay = cantPlay;
+
   function readMeta(file) {
     return new Promise((res, rej) => {
       const url = URL.createObjectURL(file);
       const v = document.createElement('video');
       v.muted = true; v.preload = 'auto'; v.playsInline = true;
-      let done = false;
-      const fail = () => { if (done) return; done = true; URL.revokeObjectURL(url); rej(new Error('unsupported')); };
+      let done = false, fixingDuration = false;
+      const fail = (why) => { if (done) return; done = true; v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); rej(new Error(why || 'unsupported')); };
       const finish = (thumbUrl) => {
         if (done) return; done = true;
         const m = { duration: isFinite(v.duration) ? v.duration : 0, width: v.videoWidth || 1920, height: v.videoHeight || 1080, thumb: thumbUrl || '' };
-        URL.revokeObjectURL(url); res(m);
+        v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); res(m);
       };
-      v.addEventListener('error', fail);
-      v.addEventListener('loadedmetadata', () => {
-        if (!v.videoWidth) { fail(); return; }
+      const grab = () => {
         v.currentTime = Math.min(1, (v.duration || 2) / 3);
+      };
+      v.addEventListener('error', () => fail('unsupported'));
+      v.addEventListener('loadedmetadata', () => {
+        if (!v.videoWidth) { fail('novideo'); return; }
+        if (v.duration === Infinity) {
+          // Recordings made in a browser often report an endless duration until you seek past the end.
+          fixingDuration = true;
+          v.currentTime = 1e101;
+          return;
+        }
+        grab();
+      });
+      v.addEventListener('durationchange', () => {
+        if (fixingDuration && isFinite(v.duration)) { fixingDuration = false; grab(); }
       });
       v.addEventListener('seeked', () => {
+        if (fixingDuration) return;
         try {
           const c = document.createElement('canvas'); const w = 320, h = Math.round(320 * v.videoHeight / v.videoWidth) || 180;
           c.width = w; c.height = h; c.getContext('2d').drawImage(v, 0, 0, w, h);
           finish(c.toDataURL('image/jpeg', 0.72));
         } catch (e) { finish(''); }
       });
-      setTimeout(() => { if (!done) { if (v.videoWidth) finish(''); else fail(); } }, 8000);
+      setTimeout(() => { if (!done) { if (v.videoWidth) finish(''); else fail('unsupported'); } }, 15000);
       v.src = url;
     });
   }
