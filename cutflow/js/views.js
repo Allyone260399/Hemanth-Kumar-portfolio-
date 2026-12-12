@@ -296,12 +296,13 @@
         <form data-form="upload" class="grid-2 upload-grid">
           <div class="stack">
             <div class="card">
-              <label class="drop" id="drop" tabindex="0">
-                <input type="file" id="file" accept="video/*" hidden>
+              <div class="drop" id="drop">
+                <input type="file" id="file" class="file-overlay" accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" aria-label="Choose a video file">
                 ${ic('upload', 'big')}
-                <b>Drop a video file here or <u>browse</u></b>
-                <small class="muted">MP4 (H.264), WebM or MOV your browser can play. The file stays on this device.</small>
-              </label>
+                <b class="hide-touch">Drop a video file here or <u>browse</u></b>
+                <span class="btn primary show-touch">${ic('upload')} Choose video</span>
+                <small class="muted">MP4, MOV or WebM. On iPhone, pick from Photos or Files. The file stays on this device.</small>
+              </div>
               <div id="file-info" hidden class="file-info"></div>
             </div>
             <div class="card stack">
@@ -327,8 +328,8 @@
       mount() {
         const drop = $('#drop'), input = $('#file');
         const pick = async (f) => {
-          if (!f) return;
-          input.value = ''; // so choosing the same file again still fires "change"
+          if (!f || f === picked) return;
+          picked = f;
           const info = $('#file-info');
           info.hidden = false;
           if (/^(image|audio|text)\//.test(f.type) || /\.(pdf|json|zip|docx?|xlsx?|pptx?|jpe?g|png|gif|heic|mp3|wav|m4a)$/i.test(f.name)) {
@@ -351,12 +352,15 @@
             info.innerHTML = cantPlay(f, e.message);
           }
         };
-        input.addEventListener('change', () => pick(input.files[0]));
-        drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+        let picked = null;
+        // Clear before the picker opens (not after a pick: on iPhone the picked file is a temporary copy tied to the input).
+        input.addEventListener('click', () => { input.value = ''; picked = null; });
+        input.addEventListener('change', () => pick(input.files && input.files[0]));
+        input.addEventListener('input', () => pick(input.files && input.files[0]));
         ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
         ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
         drop.addEventListener('drop', (e) => pick(e.dataTransfer.files[0]));
-        this._clear = () => { file = null; meta = null; $('#file-info').hidden = true; drop.hidden = false; input.value = ''; $('#up-btn').disabled = true; };
+        this._clear = () => { file = null; meta = null; picked = null; $('#file-info').hidden = true; drop.hidden = false; input.value = ''; $('#up-btn').disabled = true; };
       },
       actions: {
         clearFile() { Router.current()._clear(); },
@@ -369,7 +373,14 @@
           const prog = $('#up-prog'); prog.hidden = false; prog.querySelector('i').style.width = '35%';
           const blobId = CF.uid('b_');
           try {
-            await CF.idb.put(blobId, file);
+            try {
+              await CF.idb.put(blobId, file);
+            } catch (first) {
+              // Some Safari versions refuse to store a File picked from Photos; store a plain copy instead.
+              if (first && first.name === 'QuotaExceededError') throw first;
+              const copy = new Blob([await file.arrayBuffer()], { type: file.type || 'video/quicktime' });
+              await CF.idb.put(blobId, copy);
+            }
           } catch (e) {
             prog.hidden = true; btn.disabled = false;
             const quota = e && e.name === 'QuotaExceededError';
@@ -399,6 +410,11 @@
   function cantPlay(f, reason) {
     const ext = (f.name.match(/\.(\w+)$/) || [])[1] || '';
     const e = ext.toLowerCase();
+    if (reason === 'timeout') {
+      return `<div class="up-err"><b>Couldn’t read “${esc(f.name)}”.</b><p>The browser didn’t load the video within 25 seconds. Very large or long clips can take longer on a phone.</p>
+        <p><b>Try:</b> picking the clip again; trimming it in Photos first; or on iPhone choosing it from <b>Files</b> instead of Photos. If it keeps failing, export it as MP4 (H.264).</p>
+        <button class="btn sm" type="button" data-act="clearFile">Choose another file</button></div>`;
+    }
     const hint = reason === 'novideo'
       ? 'The file opened, but the browser could not decode its picture. This usually means HEVC (H.265) or ProRes video.'
       : e === 'mov' || e === 'hevc' ? 'MOV files from iPhones and many cameras use HEVC (H.265) or ProRes, which most browsers cannot play.'
@@ -414,13 +430,18 @@
     return new Promise((res, rej) => {
       const url = URL.createObjectURL(file);
       const v = document.createElement('video');
-      v.muted = true; v.preload = 'auto'; v.playsInline = true;
+      v.muted = true; v.defaultMuted = true; v.preload = 'auto'; v.playsInline = true;
+      v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+      // iPhone Safari only loads videos that are in the page, so keep it in the DOM, out of sight.
+      v.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+      document.body.appendChild(v);
       let done = false, fixingDuration = false;
-      const fail = (why) => { if (done) return; done = true; v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); rej(new Error(why || 'unsupported')); };
+      const cleanup = () => { clearTimeout(kick); clearTimeout(limit); v.pause(); v.removeAttribute('src'); v.load(); v.remove(); URL.revokeObjectURL(url); };
+      const fail = (why) => { if (done) return; done = true; cleanup(); rej(new Error(why || 'unsupported')); };
       const finish = (thumbUrl) => {
         if (done) return; done = true;
         const m = { duration: isFinite(v.duration) ? v.duration : 0, width: v.videoWidth || 1920, height: v.videoHeight || 1080, thumb: thumbUrl || '' };
-        v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); res(m);
+        cleanup(); res(m);
       };
       const grab = () => {
         v.currentTime = Math.min(1, (v.duration || 2) / 3);
@@ -447,8 +468,11 @@
           finish(c.toDataURL('image/jpeg', 0.72));
         } catch (e) { finish(''); }
       });
-      setTimeout(() => { if (!done) { if (v.videoWidth) finish(''); else fail('unsupported'); } }, 15000);
+      // If nothing has loaded after a moment, start (muted) playback: iOS sometimes waits for that before reading the file.
+      const kick = setTimeout(() => { if (!done && !v.videoWidth) { const p = v.play(); if (p && p.then) p.then(() => v.pause()).catch(() => {}); } }, 1500);
+      const limit = setTimeout(() => { if (!done) { if (v.videoWidth) finish(''); else fail(v.readyState ? 'novideo' : 'timeout'); } }, 25000);
       v.src = url;
+      v.load();
     });
   }
 
