@@ -19,6 +19,21 @@ A video review tool where every comment is pinned to an exact frame and version.
 
 [CutFlow in Figma](https://www.figma.com/design/cqUiabB5Op3H8QDhHswOFk/cutflow-desing)
 
+#### CutFlow web app (`cutflow/`)
+A working build of the design. Open `cutflow/index.html` through a local server (see below) and sign in with any name and email; a sample project is added on first sign-in.
+
+- **Projects**: status, open comments, reviewers and due dates, with filters and search
+- **Review**: frame-accurate player (step frame by frame, jump to a timecode), comments pinned to a frame and version, drawings on the frame (arrow, box, ellipse, pen), priorities, assignees, @mentions, replies, resolve and reopen
+- **Upload**: add a new version from a video file and mark which open comments it fixes
+- **Edit checklist**: every requested change in one list, filter by version, assignee or priority, export to CSV
+- **Versions**: version history and synced side-by-side compare
+- **Approvals**: approve or request changes section by section, sign off a version, download an approval record
+- **Team and review links**: roles (Owner, Editor, Reviewer, Viewer), guest review links with comment and approve permissions and expiry
+- **Notifications** and **Settings** (profile, playback, export, import, erase)
+- Keyboard: Space play, ←/→ one frame, Shift+←/→ one second, [ ] previous or next comment, C comment, A draw, ? all shortcuts
+
+Everything is stored in the browser: project data in localStorage, uploaded videos in IndexedDB. There is no server, so review links open only in the browser that created them, and "Switch to a teammate" in the account menu lets you try the other roles locally. Videos must be in a format the browser can play (MP4 H.264 or WebM). Browsers cannot read a file's frame rate, so you choose it on upload.
+
 ### SkillzBridge: student and employer marketplace
 A two-sided marketplace connecting college students with local employers in Pune for gigs and internships.
 - UX and UI for both sides, desktop and mobile
@@ -38,6 +53,14 @@ A two-sided marketplace connecting college students with local employers in Pune
 ## Run locally
 
 Open `index.html` in a browser.
+
+For the CutFlow app, serve the folder so the browser allows storage and video access, for example:
+
+```
+python3 -m http.server 8000
+```
+
+then open http://localhost:8000/cutflow/.
 
 ## Contact
 
