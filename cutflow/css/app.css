@@ -461,3 +461,8 @@ input.tcd.edit { width: 130px; height: 34px !important; padding: 0 10px !importa
 .up-err b { color: #5E1414; display: inline; }
 .up-err > b { display: block; }
 .up-err .btn { align-self: flex-start; margin-top: 4px; }
+.drop { position: relative; }
+.file-overlay { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 2; font-size: 0; }
+.drop:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+.show-touch { display: none; pointer-events: none; }
+@media (hover: none) and (pointer: coarse) { .show-touch { display: inline-flex; } .hide-touch { display: none; } }
