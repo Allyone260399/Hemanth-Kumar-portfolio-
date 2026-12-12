@@ -16,28 +16,8 @@
   const reviewers = (p) => p.members.filter((m) => m.role !== 'Owner').map((m) => m.userId);
   const empty = (icon, title, body, actionsHtml) => `<div class="empty">${ic(icon, 'big')}<h3>${title}</h3><p class="muted">${body}</p>${actionsHtml || ''}</div>`;
 
-  /* =================== Sign in =================== */
-  R.add(/^#\/login$/, () => {
-    if (S.me() && !S.me().guest) { setTimeout(() => location.replace('#/projects')); return { html: '' }; }
-    const known = Object.values(S.state.users).filter((u) => !u.guest && S.projectsFor(u.id).length).slice(0, 4);
-    return {
-      title: 'Sign in',
-      html: `<div class="auth">
-        <section class="auth-form">
-          <a class="brand" href="#/login">${ic('logo')}<span>CutFlow</span></a>
-          <div class="auth-inner">
-            <h1>Welcome back</h1>
-            <p class="muted">Sign in to review cuts, collect frame-accurate feedback and get sign-off.</p>
-            <form data-form="signin" class="stack">
-              <label class="field"><span>Full name</span><input name="name" required autocomplete="name" placeholder="e.g. Rohit Kumar" autofocus></label>
-              <label class="field"><span>Work email</span><input name="email" type="email" required autocomplete="email" placeholder="you@studio.com"></label>
-              <button class="btn primary block">Sign in</button>
-            </form>
-            ${known.length ? `<div class="or"><span>or continue as</span></div><div class="known">${known.map((u) => `<button class="known-u" data-act="signinAs" data-id="${u.id}" type="button">${avatar(u)}<span><b>${esc(u.name)}</b><small>${esc(u.email)}</small></span></button>`).join('')}</div>` : ''}
-            <p class="note">${ic('help')} No password needed. CutFlow stores your projects and videos in this browser only. A sample project is added on first sign-in.</p>
-          </div>
-        </section>
-        <section class="auth-hero">
+  /* =================== Sign in / create account / set password =================== */
+  const heroHtml = `<section class="auth-hero">
           <h2>Feedback, pinned to the frame.</h2>
           <div class="hero-card">
             <div class="hero-frame"><canvas id="hero-c" width="640" height="360"></canvas>
@@ -47,31 +27,176 @@
           </div>
           <ul class="hero-list">
             <li>${ic('check')} Every comment belongs to an exact frame and version</li>
-            <li>${ic('check')} One checklist for every requested fix</li>
+            <li>${ic('check')} Everyone gets their own account and task list</li>
             <li>${ic('check')} Clients approve section by section and sign off</li>
           </ul>
+        </section>`;
+  const drawHero = () => {
+    const c = $('#hero-c'); if (!c) return;
+    const p = CF.createPlayer({ id: 'hero', n: 3, fps: 24, duration: 30, source: { type: 'demo', variant: 3 } });
+    p.seekFrame(130); c.getContext('2d').drawImage(p.canvas, 0, 0, 640, 360); p.destroy();
+  };
+  const afterSignIn = () => {
+    const after = sessionStorage.getItem('cutflow.after'); sessionStorage.removeItem('cutflow.after');
+    location.hash = after && !/^#\/(login|activate)/.test(after) ? after : '#/projects';
+  };
+  const busy = (f, on) => { const b = f.querySelector('button.primary'); if (b) { b.disabled = on; b.dataset.label = b.dataset.label || b.textContent; b.textContent = on ? 'Please wait…' : b.dataset.label; } };
+  const formErr = (f, msg) => { let e = f.querySelector('.form-err'); if (!e) { e = document.createElement('p'); e.className = 'form-err'; e.setAttribute('role', 'alert'); const btn = f.querySelector('button.primary'); let at = btn; while (at && at.parentElement !== f) at = at.parentElement; f.insertBefore(e, at || null); } e.textContent = msg; e.hidden = !msg; };
+  const pwField = (name, label, auto, extra) => `<label class="field"><span>${label}</span><div class="pw-wrap"><input name="${name}" type="password" required autocomplete="${auto}" ${extra || ''}><button type="button" class="pw-eye" data-act="togglePw" aria-label="Show password">${ic('eye')}</button></div></label>`;
+  CF.actions.togglePw = (el) => { const i = el.previousElementSibling; const show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); el.classList.toggle('on', show); };
+
+  R.add(/^#\/login$/, (ctx) => {
+    if (S.me() && !S.me().guest && S.me().pw) { setTimeout(() => location.replace('#/projects')); return { html: '' }; }
+    if (S.me() && !S.me().guest && !S.me().pw) { setTimeout(() => location.replace('#/activate')); return { html: '' }; }
+    const mode = ctx.query.get('m') === 'new' ? 'new' : 'in';
+    const pre = ctx.query.get('u') || '';
+    const known = Object.values(S.state.users).filter((u) => !u.guest && u.pw).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 8);
+    return {
+      title: mode === 'new' ? 'Create account' : 'Sign in',
+      html: `<div class="auth">
+        <section class="auth-form">
+          <a class="brand" href="#/login">${ic('logo')}<span>CutFlow</span></a>
+          <div class="auth-inner">
+            <div class="tabs auth-tabs" role="tablist"><a role="tab" href="#/login" aria-selected="${mode === 'in'}">Sign in</a><a role="tab" href="#/login?m=new" aria-selected="${mode === 'new'}">Create account</a></div>
+            ${mode === 'in' ? `
+            <h1>Welcome back</h1>
+            <p class="muted">Sign in to review cuts and see your tasks.</p>
+            <form data-form="signin" class="stack" novalidate>
+              <label class="field"><span>Username or email</span><input name="login" required autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(pre)}" ${pre ? '' : 'autofocus'}></label>
+              ${pwField('password', 'Password', 'current-password', pre ? 'autofocus' : '')}
+              <label class="check small"><input type="checkbox" name="remember"> Keep me signed in on this browser</label>
+              <button class="btn primary block">Sign in</button>
+            </form>
+            ${known.length ? `<div class="or"><span>accounts on this browser</span></div><div class="known chips">${known.map((u) => `<a class="known-chip" href="#/login?u=${encodeURIComponent(u.username)}">${avatar(u, 'xs')} ${esc(u.name)} <small>@${esc(u.username)}</small></a>`).join('')}</div>` : ''}
+            <p class="muted small">Invited to a project? Sign in with the username you were given and you will be asked to choose a password.</p>` : `
+            <h1>Create your account</h1>
+            <p class="muted">Each person gets their own login, projects and task list.</p>
+            <form data-form="signup" class="stack" novalidate>
+              <label class="field"><span>Full name</span><input name="name" required autocomplete="name" autofocus maxlength="60"></label>
+              <label class="field"><span>Username</span><input name="username" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" placeholder="e.g. rohit.k"><small class="muted">3–24 characters: letters, numbers, dots, dashes, underscores. Must be unique.</small></label>
+              <label class="field"><span>Email (optional)</span><input name="email" type="email" autocomplete="email"></label>
+              ${pwField('password', 'Password', 'new-password', 'minlength="8"')}
+              ${pwField('password2', 'Confirm password', 'new-password')}
+              <label class="check small"><input type="checkbox" name="sample" checked> Add a sample project to explore</label>
+              <label class="check small"><input type="checkbox" name="remember"> Keep me signed in on this browser</label>
+              <button class="btn primary block">Create account</button>
+            </form>`}
+            <p class="note">${ic('help')} Accounts and projects are saved in this browser only. Passwords are stored as salted hashes, never as plain text, and each browser tab can be signed in as a different person.</p>
+          </div>
         </section>
+        ${heroHtml}
       </div>`,
-      mount() {
-        const c = $('#hero-c'); if (!c) return;
-        const p = CF.createPlayer({ id: 'hero', n: 3, fps: 24, duration: 30, source: { type: 'demo', variant: 3 } });
-        p.seekFrame(130);
-        c.getContext('2d').drawImage(p.canvas, 0, 0, 640, 360);
-        p.destroy();
-      },
+      mount: drawHero,
       forms: {
-        signin(f, d) {
-          const u = S.signIn({ name: d.name.trim(), email: d.email.trim() });
-          toast('Signed in as ' + u.name);
-          const after = sessionStorage.getItem('cutflow.after'); sessionStorage.removeItem('cutflow.after');
-          location.hash = after && after !== '#/login' ? after : '#/projects';
+        async signin(f, d) {
+          formErr(f, '');
+          if (!d.login.trim() || !d.password) { formErr(f, 'Enter your username and password.'); return; }
+          busy(f, true);
+          try {
+            const u = await S.signIn({ login: d.login, password: d.password, remember: !!d.remember });
+            toast('Signed in as ' + u.name); afterSignIn();
+          } catch (e) {
+            busy(f, false);
+            if (e.code === 'activate') { sessionStorage.setItem('cutflow.activate', e.user.id); sessionStorage.setItem('cutflow.remember', d.remember ? '1' : ''); location.hash = '#/activate'; return; }
+            formErr(f, e.message); f.password.select();
+          }
         },
-      },
-      actions: {
-        signinAs(el) { S.setMe(el.dataset.id); location.hash = '#/projects'; },
+        async signup(f, d) {
+          formErr(f, '');
+          if (!d.name.trim()) { formErr(f, 'Enter your name.'); return; }
+          if (d.password !== d.password2) { formErr(f, 'The passwords do not match.'); return; }
+          busy(f, true);
+          try {
+            const u = await S.signUp({ name: d.name.trim(), username: d.username, email: d.email.trim(), password: d.password, sample: !!d.sample, remember: !!d.remember });
+            toast(`Welcome, ${u.name.split(' ')[0]}! Your username is @${u.username}`); afterSignIn();
+          } catch (e) { busy(f, false); formErr(f, e.message); }
+        },
       },
     };
   }, { public: true });
+
+  R.add(/^#\/activate$/, () => {
+    const cur = S.me();
+    const id = (cur && !cur.guest && !cur.pw && cur.id) || sessionStorage.getItem('cutflow.activate');
+    const u = id && S.state.users[id];
+    if (!u || u.pw) { setTimeout(() => location.replace('#/login')); return { html: '' }; }
+    const inviter = Object.values(S.state.projects).find((p) => p.members.some((m) => m.userId === u.id));
+    return {
+      title: 'Set your password',
+      html: `<div class="auth"><section class="auth-form"><a class="brand" href="#/login">${ic('logo')}<span>CutFlow</span></a>
+        <div class="auth-inner">
+          <h1>Set your password</h1>
+          <p class="muted">${cur ? 'CutFlow now protects every account with a password.' : `You were added to ${inviter ? `<b>${esc(inviter.name)}</b>` : 'a project'} as <b>@${esc(u.username)}</b>.`} Choose a password to ${cur ? 'keep using' : 'activate'} your account.</p>
+          <form data-form="activate" class="stack" novalidate>
+            <div class="row">${avatar(u)}<div><b>${esc(u.name)}</b><small class="muted block">@${esc(u.username)}</small></div></div>
+            <label class="field"><span>Your name</span><input name="name" value="${esc(u.name)}" required maxlength="60"></label>
+            ${pwField('password', 'New password', 'new-password', 'autofocus minlength="8"')}
+            ${pwField('password2', 'Confirm password', 'new-password')}
+            <button class="btn primary block">Save password and continue</button>
+            <a class="btn ghost block" href="#/login" data-act="notMe">This isn’t me</a>
+          </form>
+        </div></section>${heroHtml}</div>`,
+      mount: drawHero,
+      forms: {
+        async activate(f, d) {
+          formErr(f, '');
+          if (d.password !== d.password2) { formErr(f, 'The passwords do not match.'); return; }
+          busy(f, true);
+          try {
+            await S.activate(u.id, d.password, { remember: !!sessionStorage.getItem('cutflow.remember') || !!localStorage.getItem('cutflow.me'), name: d.name.trim() });
+            sessionStorage.removeItem('cutflow.activate'); sessionStorage.removeItem('cutflow.remember');
+            toast('Password saved'); afterSignIn();
+          } catch (e) { busy(f, false); formErr(f, e.message); }
+        },
+      },
+      actions: { notMe() { sessionStorage.removeItem('cutflow.activate'); if (S.me()) S.signOut(); location.hash = '#/login'; } },
+    };
+  }, { public: true });
+
+  /* =================== My tasks =================== */
+  R.add(/^#\/tasks$/, (ctx) => {
+    const me = ctx.me;
+    const tab = ctx.query.get('t') || 'open';
+    const all = S.tasksFor(me.id);
+    const mine = [];
+    S.projectsFor(me.id).forEach((p) => p.comments.forEach((c) => { if (c.authorId === me.id && c.assigneeId && c.assigneeId !== me.id) mine.push({ p, c, v: S.version(p, c.versionId) }); }));
+    const list = (tab === 'sent' ? mine : all.filter((t) => (tab === 'done' ? t.c.status === 'resolved' : t.c.status === 'open')))
+      .sort((a, b) => ({ high: 0, medium: 1, low: 2 }[a.c.priority] - { high: 0, medium: 1, low: 2 }[b.c.priority]) || b.c.createdAt - a.c.createdAt);
+    const byProject = {};
+    list.forEach((t) => { (byProject[t.p.id] = byProject[t.p.id] || []).push(t); });
+    const openN = all.filter((t) => t.c.status === 'open').length, doneN = all.length - openN;
+    const high = all.filter((t) => t.c.status === 'open' && t.c.priority === 'high').length;
+    return {
+      title: 'My tasks',
+      html: shell(`
+        <div class="page-head"><div><h1>My tasks</h1><p class="muted">Comments assigned to you, @${esc(me.username)} · ${openN} open${high ? ` · <span class="danger-t">${high} high priority</span>` : ''}</p></div></div>
+        <div class="stats">
+          <div class="stat"><small>Open</small><b>${openN}</b><span>assigned to you</span></div>
+          <div class="stat"><small>High priority</small><b>${high}</b><span>open</span></div>
+          <div class="stat"><small>Done</small><b>${doneN}</b><span>resolved</span></div>
+          <div class="stat"><small>Assigned by you</small><b>${mine.filter((t) => t.c.status === 'open').length}</b><span>still open</span></div>
+        </div>
+        <div class="chips mb">${[['open', 'To do', openN], ['done', 'Done', doneN], ['sent', 'Assigned by me', mine.length]].map(([k, l, n]) => `<a class="chip ${tab === k ? 'on' : ''}" href="#/tasks?t=${k}">${l} <b>${n}</b></a>`).join('')}</div>
+        ${list.length ? Object.keys(byProject).map((pid) => {
+          const p = S.project(pid);
+          const canRes = S.can(p, me.id, 'resolve') || tab !== 'sent';
+          return `<div class="card flush mb"><div class="card-head pad"><h2><a href="#/p/${p.id}">${esc(p.name)}</a> <small class="muted">${esc(p.client || '')}</small></h2><a class="btn sm ghost" href="#/p/${p.id}/checklist">Checklist</a></div>
+            <ul class="checklist">${byProject[pid].map(({ c, v }) => `<li class="${c.status}">
+              <label class="cb"><input type="checkbox" data-change="taskDone" data-p="${p.id}" data-id="${c.id}" ${c.status === 'resolved' ? 'checked' : ''} ${canRes ? '' : 'disabled'} aria-label="Mark done"><span></span></label>
+              <a class="tc" href="#/p/${p.id}/review/${v.id}?c=${c.id}" title="Open at this frame">${CF.tc(c.frame, v.fps)}</a>
+              <div class="ck-body"><p>${fmtText(c.text, p)}</p><small>${tab === 'sent' ? `Assigned to ${esc(S.user(c.assigneeId).name)}` : `From ${esc(S.user(c.authorId).name)}`} · ${esc(v.name)} · ${rel(c.createdAt)}${c.replies.length ? ` · ${c.replies.length} repl${c.replies.length === 1 ? 'y' : 'ies'}` : ''}</small></div>
+              <div class="ck-meta">${pri(c.priority)}<a class="btn sm" href="#/p/${p.id}/review/${v.id}?c=${c.id}">Open</a></div></li>`).join('')}</ul></div>`;
+        }).join('') : `<div class="card">${empty('checks', tab === 'open' ? 'Nothing assigned to you' : tab === 'done' ? 'No finished tasks yet' : 'You have not assigned anything', tab === 'sent' ? 'Assign a comment to a teammate in the review screen and it shows up here and in their task list.' : 'When someone assigns you a comment in a review, it appears here.')}</div>`}
+      `, { active: 'tasks', crumbs: [['My tasks']] }),
+      actions: {
+        taskDone(el) {
+          const p = S.project(el.dataset.p), c = S.comment(p, el.dataset.id);
+          S.setCommentStatus(p, c, el.checked ? 'resolved' : 'open', me.id);
+          toast(el.checked ? 'Marked done' : 'Moved back to to do');
+        },
+      },
+    };
+  });
 
   /* =================== Projects =================== */
   R.add(/^#\/projects$/, (ctx) => {
@@ -105,7 +230,7 @@
     return {
       title: 'Projects',
       html: shell(`
-        <div class="page-head"><div><h1>Projects</h1><p class="muted">${all.length} project${all.length === 1 ? '' : 's'} · ${waiting} waiting on review${mine ? ` · <a href="#/notifications">${mine} assigned to you</a>` : ''}</p></div>
+        <div class="page-head"><div><h1>Projects</h1><p class="muted">${all.length} project${all.length === 1 ? '' : 's'} · ${waiting} waiting on review${mine ? ` · <a href="#/tasks">${mine} assigned to you</a>` : ''}</p></div>
           <div class="row"><button class="btn primary" data-act="newProject" type="button">${ic('plus')} New project</button></div></div>
         ${all.length ? `
         <div class="stats">
@@ -517,7 +642,7 @@
             <ul class="checklist">${list.map((c) => {
               const v = S.version(p, c.versionId);
               return `<li class="${c.status}">
-                <label class="cb"><input type="checkbox" data-change="toggleDone" data-id="${c.id}" ${c.status === 'resolved' ? 'checked' : ''} ${canResolve ? '' : 'disabled'} aria-label="Mark done"><span></span></label>
+                <label class="cb"><input type="checkbox" data-change="toggleDone" data-id="${c.id}" ${c.status === 'resolved' ? 'checked' : ''} ${canResolve || c.assigneeId === me.id ? '' : 'disabled'} aria-label="Mark done"><span></span></label>
                 <a class="tc" href="#/p/${p.id}/review/${v.id}?c=${c.id}" title="Open at this frame">${CF.tc(c.frame, v.fps)}</a>
                 <div class="ck-body"><p>${fmtText(c.text, p)}</p><small>${esc(S.user(c.authorId).name)} · V${v.n} · ${rel(c.createdAt)}${c.replies.length ? ` · ${c.replies.length} repl${c.replies.length === 1 ? 'y' : 'ies'}` : ''}${c.annotation && c.annotation.length ? ' · drawing' : ''}</small></div>
                 <div class="ck-meta">${c.assigneeId ? avatar(c.assigneeId, 'sm') : '<span class="muted small">Unassigned</span>'}${pri(c.priority)}</div>
@@ -765,10 +890,10 @@
               <tbody>${p.members.map((m) => {
                 const u = S.user(m.userId);
                 const lastOwner = m.role === 'Owner' && owners === 1;
-                return `<tr><td><div class="pcell">${avatar(u)}<div><b>${esc(u.name)}${u.id === me.id ? ' (you)' : ''}</b><small>${esc(u.guest ? 'Guest via review link' : u.email)}</small></div></div></td>
+                return `<tr><td><div class="pcell">${avatar(u)}<div><b>${esc(u.name)}${u.id === me.id ? ' (you)' : ''}</b><small>${u.guest ? 'Guest via review link' : `@${esc(u.username)}${u.pw ? '' : ' · <span class="pill amber">Invited, no password yet</span>'}`}</small></div></div></td>
                   <td>${manage && !lastOwner && m.role !== 'Guest' ? `<select data-change="role" data-u="${u.id}" aria-label="Role for ${esc(u.name)}">${roles.map((r) => `<option ${r === m.role ? 'selected' : ''}>${r}</option>`).join('')}</select>` : `<span class="pill ${m.role === 'Owner' ? 'violet' : 'grey'}">${m.role}</span>`}</td>
                   <td>${p.comments.filter((c) => c.authorId === u.id).length}</td><td class="muted">${fmtDate(m.addedAt)}</td>
-                  <td class="r">${manage && !lastOwner && u.id !== me.id ? `<button class="icon-btn" data-act="rm" data-u="${u.id}" type="button" aria-label="Remove ${esc(u.name)}">${ic('trash')}</button>` : ''}</td></tr>`;
+                  <td class="r nowrap">${manage && u.id !== me.id && u.pw && !u.guest ? `<button class="btn sm ghost" data-act="resetPw" data-u="${u.id}" type="button" title="They choose a new password at their next sign-in">Reset password</button>` : ''}${manage && !lastOwner && u.id !== me.id ? `<button class="icon-btn" data-act="rm" data-u="${u.id}" type="button" aria-label="Remove ${esc(u.name)}">${ic('trash')}</button>` : ''}</td></tr>`;
               }).join('')}</tbody></table></div></div>
             <div class="card flush"><div class="card-head pad"><h2>Review links</h2></div><div class="table-wrap"><table class="table">
               <thead><tr><th>Version</th><th>Permissions</th><th>Views</th><th>Expires</th><th>Status</th><th></th></tr></thead>
@@ -782,10 +907,11 @@
           <div class="stack">
             ${manage ? `<form class="card stack" data-form="invite"><h2>Add people</h2>
               <label class="field"><span>Name</span><input name="name" required placeholder="Full name"></label>
-              <label class="field"><span>Email</span><input name="email" type="email" required placeholder="name@company.com"></label>
+              <label class="field"><span>Username</span><input name="username" required autocapitalize="none" spellcheck="false" maxlength="24" placeholder="e.g. priya.n"><small class="muted">An existing account, or a new username. New people choose their own password when they first sign in.</small></label>
+              <label class="field"><span>Email (optional)</span><input name="email" type="email" placeholder="name@company.com"></label>
               <label class="field"><span>Role</span><select name="role"><option>Reviewer</option><option>Editor</option><option>Viewer</option><option>Owner</option></select></label>
               <button class="btn primary">${ic('plus')} Add to project</button>
-              <p class="note small">They can sign in on this browser with this email, or use “Switch to a teammate” in the account menu.</p></form>` : ''}
+              <p class="note small">To work as them on this browser: account menu → Switch account, then sign in with their username.</p></form>` : ''}
             <div class="card"><h2>What each role can do</h2>
               <table class="perm"><thead><tr><th></th><th>Owner</th><th>Editor</th><th>Reviewer</th><th>Viewer</th></tr></thead><tbody>
               ${[['Watch and download', 1, 1, 1, 1], ['Comment and reply', 1, 1, 1, 0], ['Approve sections', 1, 1, 1, 0], ['Upload versions', 1, 1, 0, 0], ['Resolve comments', 1, 1, 0, 0], ['Manage team', 1, 0, 0, 0]]
@@ -797,13 +923,18 @@
         role(el) { S.setRole(p, el.dataset.u, el.value); toast('Role updated'); },
         async rm(el) { const u = S.user(el.dataset.u); if (await CF.confirm(`Remove ${u.name}?`, 'They lose access to this project. Their comments stay.', 'Remove', true)) S.removeMember(p, u.id); },
         copyL(el) { copy(CF.linkUrl(p.shareLinks.find((l) => l.token === el.dataset.t))); },
+        async resetPw(el) { const u = S.user(el.dataset.u); if (await CF.confirm(`Reset ${u.name}’s password?`, `Their current password stops working. The next time someone signs in as @${esc(u.username)} they choose a new password, so only do this for someone who forgot theirs.`, 'Reset password', true)) { S.resetPassword(u.id); toast('Password reset'); } },
         async revoke(el) { if (await CF.confirm('Revoke link?', 'People with this link can no longer open the review.', 'Revoke', true)) S.revokeLink(p, p.shareLinks.find((l) => l.token === el.dataset.t)); },
       },
       forms: {
         invite(f, d) {
-          const ex = S.findUserByEmail(d.email);
+          const un = CF.slugUser(d.username);
+          if (!S.validUsername(un)) { toast('Usernames are 3 to 24 characters: letters, numbers, dots, dashes or underscores.', 'error'); return; }
+          const ex = S.findUserByUsername(un) || (d.email && S.findUserByEmail(d.email));
+          if (ex && ex.guest) { toast('That username belongs to a guest. Choose another.', 'error'); return; }
           if (ex && p.members.some((m) => m.userId === ex.id)) { toast(`${ex.name} is already on this project.`, 'error'); return; }
-          const u = S.addMember(p, d, me.id); toast(`${u.name} added as ${d.role}`);
+          const u = S.addMember(p, { name: d.name.trim(), username: un, email: d.email.trim(), role: d.role }, me.id);
+          toast(ex ? `${u.name} added as ${d.role}` : `${u.name} invited as @${u.username}. They set a password when they first sign in.`);
         },
       },
     };
@@ -849,14 +980,21 @@
         <div class="page-head"><div><h1>Settings</h1><p class="muted">Your profile, playback and data.</p></div></div>
         <div class="grid-2">
           <form class="card stack" data-form="profile"><h2>Profile</h2>
-            <div class="row">${avatar(me, 'lg')}<div><b>${esc(me.name)}</b><small class="muted block">${esc(me.email)}</small></div></div>
+            <div class="row">${avatar(me, 'lg')}<div><b>${esc(me.name)}</b><small class="muted block">@${esc(me.username)}</small></div></div>
             <label class="field"><span>Full name</span><input name="name" value="${esc(me.name)}" required></label>
-            <label class="field"><span>Email</span><input name="email" type="email" value="${esc(me.email)}" required></label>
+            <label class="field"><span>Username</span><input value="@${esc(me.username)}" disabled></label>
+            <label class="field"><span>Email (optional)</span><input name="email" type="email" value="${esc(me.email)}"></label>
             <label class="field"><span>Job title</span><input name="title" value="${esc(me.title || '')}" placeholder="e.g. Video editor"></label>
             <fieldset class="field"><legend>Avatar colour</legend><div class="swatches">${colors.map((c) => `<label><input type="radio" name="color" value="${c}" ${me.color === c ? 'checked' : ''}><span style="background:${c}"></span></label>`).join('')}</div></fieldset>
             <div class="row end"><button class="btn primary">Save profile</button></div>
           </form>
           <div class="stack">
+            <form class="card stack" data-form="password" novalidate><h2>Password</h2>
+              ${pwField('current', 'Current password', 'current-password')}
+              ${pwField('next', 'New password', 'new-password', 'minlength="8"')}
+              ${pwField('next2', 'Confirm new password', 'new-password')}
+              <div class="row end"><button class="btn primary">Change password</button></div>
+            </form>
             <div class="card stack"><h2>Playback</h2>
               ${sw('showAnnotations', 'Show drawings on the frame', 'Display reviewers’ drawings when the playhead is on their frame')}
               ${sw('pauseOnType', 'Pause while typing a comment', 'The frame stays fixed while you write')}
@@ -872,8 +1010,15 @@
           </div>
         </div>`, { active: 'settings', crumbs: [['Settings']] }),
       forms: {
+        async password(f, d) {
+          formErr(f, '');
+          if (d.next !== d.next2) { formErr(f, 'The new passwords do not match.'); return; }
+          busy(f, true);
+          try { await S.changePassword(me.id, d.current, d.next); f.reset(); toast('Password changed'); } catch (e) { formErr(f, e.message); }
+          busy(f, false);
+        },
         profile(f, d) {
-          const ex = S.findUserByEmail(d.email);
+          const ex = d.email.trim() && S.findUserByEmail(d.email);
           if (ex && ex.id !== me.id) { toast('Another person already uses that email.', 'error'); return; }
           S.updateProfile(me.id, { name: d.name.trim(), email: d.email.trim(), title: d.title.trim(), color: d.color || me.color });
           toast('Profile saved'); Router.render();
