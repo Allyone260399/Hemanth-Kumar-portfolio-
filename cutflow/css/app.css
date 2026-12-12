@@ -466,3 +466,16 @@ input.tcd.edit { width: 130px; height: 34px !important; padding: 0 10px !importa
 .drop:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .show-touch { display: none; pointer-events: none; }
 @media (hover: none) and (pointer: coarse) { .show-touch { display: inline-flex; } .hide-touch { display: none; } }
+/* accounts */
+.auth-tabs a { flex: 1; text-align: center; padding: 7px 8px; border-radius: 7px; font-weight: 600; font-size: 13px; color: var(--muted); text-decoration: none !important; }
+.auth-tabs a[aria-selected=true] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.pw-wrap { position: relative; display: flex; }
+.pw-wrap input { flex: 1; padding-right: 42px !important; }
+.pw-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 32px; height: 30px; border: 0; background: none; color: var(--muted); border-radius: 6px; cursor: pointer; display: grid; place-items: center; }
+.pw-eye.on { color: var(--brand); }
+.form-err { background: var(--red-50); color: var(--red); border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 500; }
+.known.chips { flex-direction: row; flex-wrap: wrap; }
+.known-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 5px; border: 1px solid var(--line); border-radius: 30px; color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none !important; }
+.known-chip small { color: var(--muted); font-weight: 400; }
+.known-chip:hover { border-color: var(--brand-100); background: var(--brand-50); }
+.field input:disabled { background: var(--grey-50); color: var(--muted); }

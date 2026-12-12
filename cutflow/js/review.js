@@ -141,7 +141,7 @@
           <div class="cmp-row">
             <button type="button" class="btn sm ${st.draft.length ? 'on' : ''}" data-act="annotate" id="anno-btn" title="Draw on the frame (A)">${ic('pen')} <span>${st.draft.length ? `Drawing (${st.draft.length})` : 'Draw'}</span></button>
             <select name="priority" aria-label="Priority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select>
-            ${!guest || S.role(p, me.id) !== 'Guest' ? `<select name="assignee" aria-label="Assign to"><option value="">Unassigned</option>${p.members.filter((m) => m.role === 'Owner' || m.role === 'Editor').map((m) => `<option value="${m.userId}">${esc(S.user(m.userId).name)}</option>`).join('')}</select>` : ''}
+            ${!guest || S.role(p, me.id) !== 'Guest' ? `<select name="assignee" aria-label="Assign to"><option value="">Unassigned</option>${p.members.filter((m) => m.role !== 'Guest').map((m) => `<option value="${m.userId}">${esc(S.user(m.userId).name)}</option>`).join('')}</select>` : ''}
             <span class="grow"></span>
             <button class="btn sm primary" id="cmp-post">Post</button>
           </div>
@@ -167,11 +167,12 @@
       const n = (s) => all.filter((c) => s === 'all' || c.status === s).length;
       $('#cm-tabs').innerHTML = [['all', 'All'], ['open', 'Open'], ['resolved', 'Resolved']].map(([k, l]) => `<button role="tab" type="button" aria-selected="${st.tab === k}" data-act="tab" data-t="${k}">${l} <b>${n(k)}</b></button>`).join('');
       const list = filtered();
-      const canRes = can('resolve');
+      const canResAll = can('resolve');
       $('#cm-list').innerHTML = list.map((c) => {
         const sel = c.id === st.selected;
         const mine = c.authorId === me.id;
-        const assignees = p.members.filter((m) => m.role === 'Owner' || m.role === 'Editor');
+        const canRes = canResAll || c.assigneeId === me.id; // people can finish tasks assigned to them
+        const assignees = p.members.filter((m) => m.role !== 'Guest');
         return `<li class="cm ${c.status} ${sel ? 'sel' : ''}" data-id="${c.id}" id="cm-${c.id}">
           <div class="cm-card" data-act="select" data-id="${c.id}" tabindex="0" role="button" aria-expanded="${sel}">
             <div class="cm-top">${avatar(c.authorId, 'sm')}<b>${esc(S.user(c.authorId).name)}</b><small class="muted">${rel(c.createdAt)}</small><span class="grow"></span>${pri(c.priority)}</div>
@@ -185,7 +186,7 @@
             <div class="cm-actions">
               ${canRes ? `<button class="btn sm ${c.status === 'open' ? 'primary' : ''}" data-act="resolve" data-id="${c.id}" type="button">${c.status === 'open' ? ic('check') + ' Resolve' : 'Reopen'}</button>` : ''}
               ${canRes || mine ? `<select data-change="setPri" data-id="${c.id}" aria-label="Priority">${['low', 'medium', 'high'].map((x) => `<option value="${x}" ${c.priority === x ? 'selected' : ''}>${x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select>` : ''}
-              ${canRes ? `<select data-change="assign" data-id="${c.id}" aria-label="Assignee"><option value="">Unassigned</option>${assignees.map((m) => `<option value="${m.userId}" ${c.assigneeId === m.userId ? 'selected' : ''}>${esc(S.user(m.userId).name)}</option>`).join('')}</select>` : ''}
+              ${canResAll ? `<select data-change="assign" data-id="${c.id}" aria-label="Assignee"><option value="">Unassigned</option>${assignees.map((m) => `<option value="${m.userId}" ${c.assigneeId === m.userId ? 'selected' : ''}>${esc(S.user(m.userId).name)}</option>`).join('')}</select>` : ''}
               <span class="grow"></span>
               ${!guest ? `<button class="icon-btn" data-act="copyC" data-id="${c.id}" type="button" aria-label="Copy link to comment" title="Copy link">${ic('link')}</button>` : ''}
               ${mine || S.can(p, me.id, 'manage') ? `<button class="icon-btn" data-act="delC" data-id="${c.id}" type="button" aria-label="Delete comment" title="Delete">${ic('trash')}</button>` : ''}

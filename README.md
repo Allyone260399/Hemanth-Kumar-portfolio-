@@ -20,8 +20,10 @@ A video review tool where every comment is pinned to an exact frame and version.
 [CutFlow in Figma](https://www.figma.com/design/cqUiabB5Op3H8QDhHswOFk/cutflow-desing)
 
 #### CutFlow web app (`cutflow/`)
-A working build of the design. Open `cutflow/index.html` through a local server (see below) and sign in with any name and email; a sample project is added on first sign-in.
+A working build of the design. Open `cutflow/index.html` through a local server (see below) and create an account; a sample project can be added when you sign up.
 
+- **Accounts**: unique usernames with passwords (stored as salted PBKDF2 hashes, never as plain text). Each browser tab can be signed in as a different person, and people invited to a project choose their own password at first sign-in. Settings has password change; project owners can reset a member's password
+- **My tasks**: every comment assigned to you across projects, with to do, done and assigned-by-me lists
 - **Projects**: status, open comments, reviewers and due dates, with filters and search
 - **Review**: frame-accurate player (step frame by frame, jump to a timecode), comments pinned to a frame and version, drawings on the frame (arrow, box, ellipse, pen), priorities, assignees, @mentions, replies, resolve and reopen
 - **Upload**: add a new version from a video file and mark which open comments it fixes
@@ -32,7 +34,7 @@ A working build of the design. Open `cutflow/index.html` through a local server 
 - **Notifications** and **Settings** (profile, playback, export, import, erase)
 - Keyboard: Space play, ←/→ one frame, Shift+←/→ one second, [ ] previous or next comment, C comment, A draw, ? all shortcuts
 
-Everything is stored in the browser: project data in localStorage, uploaded videos in IndexedDB. There is no server, so review links open only in the browser that created them, and "Switch to a teammate" in the account menu lets you try the other roles locally. Videos must be in a format the browser can play (MP4 H.264 or WebM). Browsers cannot read a file's frame rate, so you choose it on upload.
+Everything is stored in the browser: project data in localStorage, uploaded videos in IndexedDB. There is no server, so accounts, projects and review links exist only in the browser that created them. Because the data sits in the browser, passwords keep people out of each other's accounts in the app but do not protect against someone who can open the browser's developer tools. Use "Switch account" in the account menu, or another tab, to work as a different person. Videos must be in a format the browser can play (MP4 H.264 or WebM). Browsers cannot read a file's frame rate, so you choose it on upload.
 
 ### SkillzBridge: student and employer marketplace
 A two-sided marketplace connecting college students with local employers in Pune for gigs and internships.
