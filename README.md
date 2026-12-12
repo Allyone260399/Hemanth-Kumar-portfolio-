@@ -36,6 +36,9 @@ A working build of the design. Open `cutflow/index.html` through a local server 
 
 Everything is stored in the browser: project data in localStorage, uploaded videos in IndexedDB. There is no server, so accounts, projects and review links exist only in the browser that created them. Because the data sits in the browser, passwords keep people out of each other's accounts in the app but do not protect against someone who can open the browser's developer tools. Use "Switch account" in the account menu, or another tab, to work as a different person. Videos must be in a format the browser can play (MP4 H.264 or WebM). Browsers cannot read a file's frame rate, so you choose it on upload.
 
+#### CutFlow on Android and iPhone (`mobile/`)
+CutFlow also ships as native Android and iPhone apps built with Capacitor from the same `cutflow/` code. GitHub Actions builds an Android APK and an iPhone app on every change; download them from the **CutFlow mobile apps** run on the Actions tab. In a phone browser, CutFlow can also be added to the home screen and works offline. See [`mobile/README.md`](mobile/README.md) for installing, building and publishing.
+
 ### SkillzBridge: student and employer marketplace
 A two-sided marketplace connecting college students with local employers in Pune for gigs and internships.
 - UX and UI for both sides, desktop and mobile
