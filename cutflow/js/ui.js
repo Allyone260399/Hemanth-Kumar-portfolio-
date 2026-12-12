@@ -41,7 +41,20 @@
     if (p) h = h.replace(/@([\p{L}][\p{L}.'-]*)/gu, '<b class="mention">@$1</b>');
     return h;
   };
+  // In the Android and iPhone apps a web download goes nowhere, so the file is saved to the
+  // app's cache and handed to the system share sheet (Save to Files, Drive, Mail, ...).
+  async function nativeSave(name, text) {
+    const { Filesystem, Share } = window.Capacitor.Plugins;
+    const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' });
+    try { await Share.share({ title: name, files: [uri], dialogTitle: `Save ${name}` }); }
+    catch (e) { if (!/cancel/i.test(String(e && e.message))) throw e; }
+  }
   function download(name, text, type) {
+    const C = window.Capacitor;
+    if (C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Filesystem && C.Plugins.Share) {
+      nativeSave(name, text).catch(() => toast('Could not save the file. Try again.', 'error'));
+      return;
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' }));
     a.download = name; document.body.appendChild(a); a.click(); a.remove();

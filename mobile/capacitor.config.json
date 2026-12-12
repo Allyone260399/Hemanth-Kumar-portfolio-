@@ -1,0 +1,20 @@
+{
+  "appId": "com.hemanthkumar.cutflow",
+  "appName": "CutFlow",
+  "webDir": "../cutflow",
+  "backgroundColor": "#F6F6FB",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "scheme": "CutFlow"
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "LIGHT",
+      "backgroundColor": "#FFFFFF"
+    }
+  }
+}
