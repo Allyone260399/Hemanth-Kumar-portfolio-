@@ -184,9 +184,9 @@ header.nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--b
         <div class="sb-bridge"><span class="sb-node">Students</span><i></i><span class="sb-node">Employers</span></div>
       </div>
       <div class="proj-body">
-        <p class="kicker">UX case study · Marketplace · Pune</p>
+        <p class="kicker">UX case study · Marketplace</p>
         <h3>SkillzBridge</h3>
-        <p>A two-sided marketplace that connects college students with local employers in Pune for gigs and internships. Desktop and mobile screens for both sides, an Ember design system, and clickable prototypes.</p>
+        <p>A two-sided marketplace that connects college students with local employers for gigs and internships. Desktop and mobile screens for both sides, an Ember design system, and clickable prototypes.</p>
         <ul class="tags"><li>Research</li><li>UX</li><li>UI</li><li>Design system</li><li>Prototype</li><li>Desktop + mobile</li></ul>
         <a class="btn primary" href="#skillzbridge">View case study</a>
       </div>
@@ -283,11 +283,40 @@ html.js #case-study .rv.in{opacity:1;translate:0 0}
 #skillzbridge .sb-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 #skillzbridge .sb-note{font-size:14px;color:var(--muted);margin:12px 0 0;max-width:62ch}
 </style>
+<style>
+#films .fl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;margin-top:32px}
+#films .fl-card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:20px}
+#films video{display:block;width:100%;aspect-ratio:16/9;border-radius:14px;background:#000}
+#films h3{margin:18px 0 6px}
+#films p{margin:0;color:var(--muted);max-width:56ch}
+#films .fl-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+</style>
+<section id="films">
+  <div class="wrap">
+    <p class="kicker">Case study films</p>
+    <h2 class="sec-title">Watch the case studies<span class="dot">.</span></h2>
+    <p style="max-width:62ch;margin-top:20px;font-size:19px">Two short films, about three minutes each, walk through the research, decisions and screens with a voiceover. Captions are on screen throughout. Each comes in a wide cut and a vertical cut for phones.</p>
+    <div class="fl-grid">
+      <article class="fl-card">
+        <video controls preload="none" playsinline poster="films/cutflow-poster.jpg" aria-label="CutFlow case study film, 2 minutes 50 seconds"><source src="films/cutflow-16x9.mp4" type="video/mp4"></video>
+        <h3>CutFlow</h3>
+        <p>From 22 of 24 editors re-exporting the wrong version to a review link, frame-pinned notes and section-by-section approval.</p>
+        <div class="fl-links"><a class="btn" href="films/cutflow-9x16.mp4">Vertical version (9:16)</a><a class="btn" href="#case-study">Read the case study</a></div>
+      </article>
+      <article class="fl-card">
+        <video controls preload="none" playsinline poster="films/skillzbridge-poster.jpg" aria-label="SkillzBridge case study film, 2 minutes 56 seconds"><source src="films/skillzbridge-16x9.mp4" type="video/mp4"></video>
+        <h3>SkillzBridge</h3>
+        <p>How survey and interview findings became verified badges, skill-based matching and clear pay and timing for students and employers.</p>
+        <div class="fl-links"><a class="btn" href="films/skillzbridge-9x16.mp4">Vertical version (9:16)</a><a class="btn" href="#skillzbridge">Read the case study</a></div>
+      </article>
+    </div>
+  </div>
+</section>
 <section id="skillzbridge">
   <div class="wrap">
     <p class="kicker">Case study · SkillzBridge</p>
     <h2 class="sec-title">Bridging campus and <span class="script">city</span><span class="dot">.</span></h2>
-    <p style="max-width:62ch;margin-top:20px;font-size:19px">SkillzBridge is a two-sided marketplace for college students and local employers in Pune. I designed the full product on both sides, desktop and mobile, with a shared design system in an Ember colour theme.</p>
+    <p style="max-width:62ch;margin-top:20px;font-size:19px">SkillzBridge is a two-sided marketplace for college students and local employers. I designed the full product on both sides, desktop and mobile, with a shared design system in an Ember colour theme.</p>
     <dl class="cs-meta">
       <div><dt>Product</dt><dd>Student and employer marketplace</dd></div>
       <div><dt>Role</dt><dd>UX and UI design</dd></div>
