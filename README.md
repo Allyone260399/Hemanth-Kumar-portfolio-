@@ -61,7 +61,7 @@ A personal loan and EMI tracker. Open `emi/index.html` through a local server (s
 - **Calculator**: EMI calculator, plus a one-off or yearly prepayment comparison for any of your loans
 - **Reminders and exports**: download an `.ics` file to add EMI reminders to your calendar, export a schedule as CSV, and back up or restore all data as JSON
 
-Everything is stored in this browser (localStorage); nothing is sent anywhere. It works offline and can be added to a phone's home screen.
+Opened as a plain web page, everything is stored in this browser (localStorage) and nothing is sent anywhere; it works offline and can be added to a phone's home screen. Opened as a Claude artifact, loans also sync privately to your Claude account, so they show on every device.
 
 ## About this site
 

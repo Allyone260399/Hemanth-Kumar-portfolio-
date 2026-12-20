@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EMI Tracker</title>
+<meta name="claude:search" content="A personal loan and EMI tracker in Indian rupees. Add home, car, personal and no-cost EMI loans, mark EMIs paid, see overdue and upcoming payments, the full repayment schedule, prepayment savings and an EMI calculator. Clean teal dashboard with charts, light and dark themes.">
 <meta name="description" content="Track your loans and EMIs: what is due, what is left and when you will be debt free.">
 <meta name="theme-color" content="#0F766E">
 <link rel="manifest" href="manifest.webmanifest">
@@ -184,16 +185,16 @@ dialog::backdrop{background:rgba(10,20,18,.45)}
 <body>
 <header class="top">
   <div class="top-inner">
-    <a class="brand" href="#/">
+    <a class="brand" href="#overview">
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--accent)"/><path d="M9 11h14M9 16h14M13 11c5 0 5 5 0 5l7 6" stroke="var(--accent-ink)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       EMI Tracker
     </a>
     <nav class="tabs" aria-label="Main">
-      <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Overview</a>
-      <a href="#/loans" data-nav="loans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>Loans</a>
-      <a href="#/calendar" data-nav="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Payments</a>
-      <a href="#/calc" data-nav="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/></svg>Calculator</a>
-      <a href="#/settings" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+      <a href="#overview" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Overview</a>
+      <a href="#loans" data-nav="loans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>Loans</a>
+      <a href="#payments" data-nav="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Payments</a>
+      <a href="#calculator" data-nav="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/></svg>Calculator</a>
+      <a href="#preferences" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
     </nav>
     <span class="spacer"></span>
     <button class="btn primary hide-sm" data-action="add-loan">+ Add loan</button>
@@ -226,10 +227,39 @@ const LOAN_TYPES = {
 function blank(){return {version:1,loans:[],settings:{income:0,theme:'auto',reminderDays:5}}}
 let db = load();
 function load(){
-  try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.loans))return Object.assign(blank(),d,{settings:Object.assign(blank().settings,d.settings)})}catch(e){}
+  try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.loans))return normalize(d)}catch(e){}
   return blank();
 }
-function save(){localStorage.setItem(KEY,JSON.stringify(db));cache.clear()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}cache.clear();sync.push()}
+function normalize(d){return Object.assign(blank(),d,{settings:Object.assign(blank().settings,d.settings)})}
+
+/* When opened on claude.ai, loans also sync to your Claude account (private to you).
+   Opened as a plain web page, they stay in this browser's localStorage. */
+const sync={doc:null,ready:false,timer:0,last:'',state:'local',
+  push(){if(!this.ready)return;clearTimeout(this.timer);this.timer=setTimeout(()=>{const s=JSON.stringify(db);if(s===this.last)return;this.last=s;
+    setSync('saving');this.doc.set({json:s,at:Date.now()}).then(()=>setSync('synced')).catch(()=>setSync('error'))},400)}};
+function setSync(st){sync.state=st;const el=document.getElementById('sync-state');if(el)el.textContent=syncText()}
+function syncText(){return {local:'Saved in this browser on this device. Export a backup to move your loans to another device.',
+  loading:'Connecting to your Claude account…',saving:'Saving to your Claude account…',synced:'Saved to your Claude account, private to you. Open this page on any device to see your loans.',
+  error:'Could not save to your Claude account just now. Your changes are kept in this browser; they will sync on your next change.'}[sync.state]}
+async function startSync(){
+  if(!window.claude||!window.claude.use)return;setSync('loading');
+  const timer=setTimeout(()=>{if(!sync.ready)setSync('local')},10000);
+  try{
+    const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+    const id=d&&u&&await u.id();if(!id){clearTimeout(timer);setSync('local');return}
+    sync.doc=d.doc('data/users/'+id+'/state');
+    sync.doc.onSnapshot(snap=>{
+      const fromCache=!!(snap.metadata&&snap.metadata.fromCache);
+      if(snap.exists){const s=snap.data().json;
+        if(typeof s==='string'&&s!==JSON.stringify(db)){try{const nd=JSON.parse(s);if(nd&&Array.isArray(nd.loans)){db=normalize(nd);try{localStorage.setItem(KEY,s)}catch(e){};cache.clear();applyTheme();render()}}catch(e){}}
+        sync.last=s;}
+      if(fromCache)return;
+      clearTimeout(timer);
+      if(!sync.ready){sync.ready=true;setSync('synced');if(!snap.exists&&db.loans.length)sync.push()}
+    },()=>{clearTimeout(timer);setSync('error')});
+  }catch(e){clearTimeout(timer);setSync('local')}
+}
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
 
 /* ---------- formatting ---------- */
@@ -346,7 +376,11 @@ function toast(msg,undo){
   if(undo)t.querySelector('button').onclick=()=>{undo();t.remove()};
   document.body.appendChild(t);toastTimer=setTimeout(()=>t.remove(),5000);
 }
-function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+let dlNS=null;if(window.claude&&window.claude.use)claude.use('downloads').then(d=>{dlNS=d}).catch(()=>{});
+function download(name,text,type,okMsg){
+  if(dlNS){dlNS.save({filename:name,data:text}).then(()=>{if(okMsg)toast(okMsg)}).catch(e=>{if(!e||e.code!=='declined')toast('This file could not be saved here.')});return}
+  if(okMsg)setTimeout(()=>toast(okMsg),50);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function activeLoans(){return db.loans.filter(l=>!info(l).closed)}
 function loanById(id){return db.loans.find(l=>l.id===id)}
 
@@ -366,7 +400,7 @@ function dueRow(loan,row,showLoan=true){
   const d=parseD(row.date),st=dueStatus(row);
   return `<li class="due-row">
     <div class="datebox ${st.cls==='bad'?'bad':st.cls==='warn'?'warn':''}"><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}</span></div>
-    <div class="who">${showLoan?`<a href="#/loan/${loan.id}">${esc(loan.name)}</a>`:`<b>EMI ${row.no}</b>`}
+    <div class="who">${showLoan?`<a href="#loan-${loan.id}">${esc(loan.name)}</a>`:`<b>EMI ${row.no}</b>`}
       <div class="small muted">${showLoan?'EMI '+row.no+' of '+info(loan).count+' · ':''}${fmtD(row.date)} <span class="pill ${st.cls}">${st.label}</span></div></div>
     <div class="amt">${money(row.emi)}</div>
     <div class="act"><button class="btn sm" data-action="pay" data-loan="${loan.id}" data-no="${row.no}">Mark paid</button></div>
@@ -427,7 +461,7 @@ function emptyState(){
     <h2>Track your first loan</h2>
     <p>Add a loan with its amount, interest rate, tenure and first EMI date. You will see every EMI that is due, how much you still owe and when you will be debt free.</p>
     <div class="row" style="justify-content:center"><button class="btn primary" data-action="add-loan">+ Add a loan</button><button class="btn" data-action="sample">Try with sample loans</button></div>
-    <p class="small">Your data stays in this browser. Nothing is sent anywhere.</p>
+    <p class="small">Your loans are private to you. Nothing is shared with anyone.</p>
   </div>`;
 }
 
@@ -451,18 +485,18 @@ function viewHome(){
   ${odCount?`<div class="callout bad" style="margin-bottom:16px"><b>${odCount} overdue EMI${odCount>1?'s':''} · ${money(odAmt)}.</b> If you have already paid ${odCount>1?'them':'it'}, mark ${odCount>1?'them':'it'} paid below. <button class="btn sm" data-action="pay-overdue" style="margin-left:6px">Mark all overdue paid</button></div>`:''}
   ${ratioNote}
   <div class="stats">
-    <div class="stat"><div class="label">Monthly EMIs</div><div class="value">${money(monthly)}</div><div class="sub">${inc>0?Math.round(ratio*100)+'% of income':'<a href="#/settings">Add your income</a> to see the share'}</div></div>
+    <div class="stat"><div class="label">Monthly EMIs</div><div class="value">${money(monthly)}</div><div class="sub">${inc>0?Math.round(ratio*100)+'% of income':'<a href="#preferences">Add your income</a> to see the share'}</div></div>
     <div class="stat"><div class="label">Left to pay in ${MONTHS[+thisMonth.slice(5)-1]}</div><div class="value">${money(monthLeft)}</div><div class="sub">${money(paidThisMonth)} paid this month</div></div>
     <div class="stat"><div class="label">Total outstanding</div><div class="value">${short(out)}</div><div class="sub">+ ${short(intLeft)} interest to come</div></div>
     <div class="stat"><div class="label">Debt free</div><div class="value">${last?fmtD(last,'my'):'Now 🎉'}</div><div class="sub">${last?monthsLabel(Math.max(0,Math.round(daysBetween(today,last)/30.44)))+' to go':short(intPaid)+' interest paid in all'}</div></div>
   </div>
   <div class="cols">
-    <section class="card"><div class="card-head"><h2>Next 30 days</h2><a href="#/calendar" class="small">All payments →</a></div>
+    <section class="card"><div class="card-head"><h2>Next 30 days</h2><a href="#payments" class="small">All payments →</a></div>
       ${upcoming.length?`<ul class="list">${upcoming.map(d=>dueRow(d.loan,d.row)).join('')}</ul>`:`<p class="muted">No EMIs due in the next 30 days.</p>`}
     </section>
-    <section class="card"><div class="card-head"><h2>Your loans</h2><a href="#/loans" class="small">Manage →</a></div>
+    <section class="card"><div class="card-head"><h2>Your loans</h2><a href="#loans" class="small">Manage →</a></div>
       <ul class="list">${[...act].sort((a,b)=>info(b).remPrincipal-info(a).remPrincipal).map(l=>{const I=info(l);
-        return `<li style="padding:10px 0;border-top:1px solid var(--line)"><a href="#/loan/${l.id}" style="text-decoration:none;color:inherit;display:block">
+        return `<li style="padding:10px 0;border-top:1px solid var(--line)"><a href="#loan-${l.id}" style="text-decoration:none;color:inherit;display:block">
         <div class="row" style="justify-content:space-between"><b>${esc(l.name)}</b><span class="num">${money(I.currentEmi)}/mo</span></div>
         <div class="bar" style="margin-top:8px"><i style="width:${(I.progress*100).toFixed(1)}%"></i></div>
         <div class="bar-label"><span>${short(I.remPrincipal)} left</span><span>ends ${I.lastRow?fmtD(I.lastRow.date,'my'):'–'}</span></div></a></li>`}).join('')||'<li class="muted">All loans are closed.</li>'}</ul>
@@ -473,7 +507,7 @@ function viewHome(){
 
 function loanCard(l){const I=info(l),t=LOAN_TYPES[l.type]||LOAN_TYPES.other;
   const st=I.closed?'<span class="pill good">Closed</span>':I.overdue.length?`<span class="pill bad">${I.overdue.length} overdue</span>`:I.next?`<span class="pill ${dueStatus(I.next).cls}">Next ${fmtD(I.next.date).slice(0,-5)}</span>`:'';
-  return `<a class="card loan-card" href="#/loan/${l.id}">
+  return `<a class="card loan-card" href="#loan-${l.id}">
     <div class="top"><div class="loan-ico">${icon(l.type)}</div><div style="flex:1;min-width:0"><h3>${esc(l.name)}</h3><div class="small muted">${esc(l.lender||t.label)} · ${(+l.rate).toFixed(2).replace(/\.?0+$/,'')}%</div></div>${st}</div>
     <div class="meta"><div class="muted">EMI<b>${money(I.closed?I.emi:I.currentEmi)}</b></div><div class="muted">Outstanding<b>${money(I.remPrincipal)}</b></div>
       <div class="muted">EMIs paid<b>${I.paidCount} / ${I.count}</b></div><div class="muted">${I.closed?'Closed':'Ends'}<b>${I.lastRow?fmtD(I.lastRow.date,'my'):'–'}</b></div></div>
@@ -491,7 +525,7 @@ function viewLoans(){
 
 let scheduleFilter='all';
 function viewLoan(id){
-  const l=loanById(id);if(!l)return `<div class="card empty"><h2>Loan not found</h2><p><a href="#/loans">Back to loans</a></p></div>`;
+  const l=loanById(id);if(!l)return `<div class="card empty"><h2>Loan not found</h2><p><a href="#loans">Back to loans</a></p></div>`;
   const I=info(l),t=LOAN_TYPES[l.type]||LOAN_TYPES.other;
   const saved=I.origInterest-I.totalInterest, savedM=I.origCount-I.count;
   let rows=I.rows;if(scheduleFilter==='due')rows=rows.filter(r=>!r.paid);if(scheduleFilter==='paid')rows=rows.filter(r=>r.paid&&!r.closedByPrepay);
@@ -504,7 +538,7 @@ function viewLoan(id){
     <td>${r.paid?`<button class="btn sm ghost" data-action="unpay" data-loan="${l.id}" data-no="${r.no}" title="Paid ${r.paidOn&&r.paidOn!==true?fmtD(r.paidOn):''} · click to undo"><span class="pill good">✓ Paid</span></button>`:`<button class="btn sm" data-action="pay" data-loan="${l.id}" data-no="${r.no}">${st.cls==='bad'?'<span style="color:var(--bad)">Overdue · pay</span>':'Mark paid'}</button>`}</td></tr>`}).join('');
   const pps=[...(l.prepayments||[])].sort((a,b)=>a.date.localeCompare(b.date));
   return `<div class="page-head"><div class="row" style="gap:14px;align-items:center"><div class="loan-ico" style="width:48px;height:48px">${icon(l.type)}</div>
-    <div><div class="small"><a href="#/loans">Loans</a> /</div><h1>${esc(l.name)}</h1><div class="muted small">${esc(l.lender||'')}${l.lender?' · ':''}${t.label}${l.account?' · A/c '+esc(l.account):''}</div></div></div>
+    <div><div class="small"><a href="#loans">Loans</a> /</div><h1>${esc(l.name)}</h1><div class="muted small">${esc(l.lender||'')}${l.lender?' · ':''}${t.label}${l.account?' · A/c '+esc(l.account):''}</div></div></div>
     <div class="row"><button class="btn" data-action="edit-loan" data-loan="${l.id}">Edit</button><button class="btn" data-action="prepay" data-loan="${l.id}">+ Prepayment</button>
     <button class="btn" data-action="ics" data-loan="${l.id}" title="Download calendar reminders for the EMIs left">Add to calendar</button></div></div>
   ${I.broken?`<div class="callout bad" style="margin-bottom:16px">The EMI you entered (${money(I.emi)}) does not cover the monthly interest, so this loan would never be repaid. Check the EMI amount or interest rate.</div>`:''}
@@ -548,7 +582,7 @@ function viewCalendar(){
     <div class="stat"><div class="label">Paid</div><div class="value" style="color:var(--good)">${money(paid)}</div></div><div class="stat"><div class="label">Still to pay</div><div class="value">${money(total-paid)}</div></div></div>
   ${overdue.length&&calMonth===today.slice(0,7)?`<section class="card" style="border-color:var(--bad)"><div class="card-head"><h2 style="color:var(--bad)">Overdue from earlier months</h2></div><ul class="list">${overdue.map(d=>dueRow(d.loan,d.row)).join('')}</ul></section>`:''}
   <section class="card"><ul class="list">${items.map(i=>i.row.paid?`<li class="due-row"><div class="datebox"><b>${parseD(i.row.date).getDate()}</b><span>${MONTHS[parseD(i.row.date).getMonth()]}</span></div>
-      <div class="who"><a href="#/loan/${i.loan.id}">${esc(i.loan.name)}</a><div class="small muted">EMI ${i.row.no} · <span class="pill good">✓ Paid${i.row.paidOn&&i.row.paidOn!==true?' '+fmtD(i.row.paidOn).slice(0,-5):''}</span></div></div>
+      <div class="who"><a href="#loan-${i.loan.id}">${esc(i.loan.name)}</a><div class="small muted">EMI ${i.row.no} · <span class="pill good">✓ Paid${i.row.paidOn&&i.row.paidOn!==true?' '+fmtD(i.row.paidOn).slice(0,-5):''}</span></div></div>
       <div class="amt muted">${money(i.row.emi)}</div><div class="act"><button class="btn sm ghost" data-action="unpay" data-loan="${i.loan.id}" data-no="${i.row.no}">Undo</button></div></li>`:dueRow(i.loan,i.row)).join('')||'<li class="muted">No EMIs this month.</li>'}</ul></section>`;
 }
 
@@ -614,7 +648,7 @@ function viewSettings(){
     <div class="field">Theme<div class="seg" role="group" aria-label="Theme">${[['auto','System'],['light','Light'],['dark','Dark']].map(([k,v])=>`<button data-action="theme" data-t="${k}" aria-pressed="${s.theme===k}">${v}</button>`).join('')}</div></div>
   </section>
   <section class="card stack"><h2>Your data</h2>
-    <p class="muted small" style="margin:0">Loans are saved only in this browser on this device. Export a backup to move them to another device or keep them safe.</p>
+    <p class="muted small" style="margin:0" id="sync-state">${syncText()}</p>
     <div class="row"><button class="btn" data-action="export">Export backup (.json)</button><label class="btn">Import backup<input type="file" id="s-imp" accept="application/json,.json" class="sr"></label></div>
     <div class="row"><button class="btn" data-action="ics-all" ${activeLoans().length?'':'disabled'}>Add all EMIs to calendar (.ics)</button></div>
     <hr style="border:0;border-top:1px solid var(--line);width:100%">
@@ -660,7 +694,7 @@ function loanForm(l,prefill){
     if(!(v.tenure>0)){f.yrs.setCustomValidity('Enter a tenure');f.yrs.reportValidity();f.yrs.setCustomValidity('');return}
     if(isNew){const loan=Object.assign({id:uid(),created:todayISO(),prepayments:[],paid:{}},v);
       if(f.markPast&&f.markPast.checked){const t=todayISO();for(const r of buildSchedule(loan).rows){if(r.date<t)loan.paid[r.no]=true}}
-      db.loans.push(loan);save();dlg.close();location.hash='#/loan/'+loan.id;toast('Loan added');}
+      db.loans.push(loan);save();dlg.close();location.hash='#loan-'+loan.id;toast('Loan added');}
     else{const old=JSON.stringify(l);Object.assign(l,v);
       const n=buildSchedule(l).rows.length;for(const k of Object.keys(l.paid||{}))if(+k>n)delete l.paid[k];
       save();dlg.close();render();toast('Changes saved',()=>{Object.assign(l,JSON.parse(old));save();render()})}
@@ -751,16 +785,16 @@ document.addEventListener('click',e=>{
     case 'pay-overdue':{const snap=db.loans.map(x=>JSON.stringify(x.paid||{}));let c=0;for(const x of db.loans)for(const r of info(x).overdue){setPaid(x,r.no,true);c++}
       save();render();toast(`${c} overdue EMI${c>1?'s':''} marked paid`,()=>{db.loans.forEach((x,i)=>x.paid=JSON.parse(snap[i]));save();render()});break}
     case 'del-pp':{const i=l.prepayments.findIndex(p=>p.id===b.dataset.pp);const [pp]=l.prepayments.splice(i,1);save();render();toast('Prepayment removed',()=>{l.prepayments.push(pp);save();render()});break}
-    case 'del-loan':confirmDlg('Delete '+l.name+'?','This removes the loan, its payment history and prepayments.','Delete loan',()=>{const i=db.loans.indexOf(l);db.loans.splice(i,1);save();location.hash='#/loans';toast('Loan deleted',()=>{db.loans.splice(i,0,l);save();render()})});break;
+    case 'del-loan':confirmDlg('Delete '+l.name+'?','This removes the loan, its payment history and prepayments.','Delete loan',()=>{const i=db.loans.indexOf(l);db.loans.splice(i,1);save();location.hash='#loans';toast('Loan deleted',()=>{db.loans.splice(i,0,l);save();render()})});break;
     case 'sched-filter':scheduleFilter=b.dataset.f;render();break;
     case 'csv':csvFor(l);break;
-    case 'ics':download(l.name.replace(/[^\w-]+/g,'_')+'_EMIs.ics',ics([l]),'text/calendar');toast('Calendar file downloaded. Open it to add reminders.');break;
-    case 'ics-all':download('EMI_reminders.ics',ics(activeLoans()),'text/calendar');toast('Calendar file downloaded. Open it to add reminders.');break;
+    case 'ics':download(l.name.replace(/[^\w-]+/g,'_')+'_EMIs.ics',ics([l]),'text/calendar','Calendar file saved. Open it to add the reminders.');break;
+    case 'ics-all':download('EMI_reminders.ics',ics(activeLoans()),'text/calendar','Calendar file saved. Open it to add the reminders.');break;
     case 'cal':{const d=+b.dataset.d;calMonth=d===0?todayISO().slice(0,7):addMonthsISO(calMonth+'-01',d).slice(0,7);render();break}
     case 'calc-to-loan':{const n=(+$('#c-y').value||0)*12+(+$('#c-m').value||0);loanForm(null,{principal:+$('#c-p').value,rate:+$('#c-r').value,tenure:n});break}
     case 'theme':db.settings.theme=b.dataset.t;save();applyTheme();render();break;
     case 'export':download('emi-tracker-backup-'+todayISO()+'.json',JSON.stringify(db,null,2),'application/json');break;
-    case 'erase':confirmDlg('Erase all data?','Every loan, payment and setting in this browser will be deleted. Export a backup first if you might need it.','Erase everything',()=>{db=blank();save();applyTheme();location.hash='#/';render();toast('All data erased')});break;
+    case 'erase':confirmDlg('Erase all data?','Every loan, payment and setting in this browser will be deleted. Export a backup first if you might need it.','Erase everything',()=>{db=blank();save();applyTheme();location.hash='#overview';render();toast('All data erased')});break;
   }
 });
 document.addEventListener('input',e=>{
@@ -774,14 +808,16 @@ document.addEventListener('change',e=>{
   file.text().then(t=>{const d=JSON.parse(t);if(!d||!Array.isArray(d.loans))throw new Error('bad');
     const ok=d.loans.every(l=>l&&l.id&&l.name&&+l.principal>0&&+l.tenure>0&&/^\d{4}-\d{2}-\d{2}$/.test(l.firstDue));if(!ok)throw new Error('bad');
     confirmDlg('Replace your data?',`The backup has ${d.loans.length} loan${d.loans.length===1?'':'s'}. It will replace the ${db.loans.length} in this browser.`,'Replace',()=>{
-      db=Object.assign(blank(),d,{settings:Object.assign(blank().settings,d.settings)});save();applyTheme();render();toast('Backup imported')})})
+      db=normalize(d);save();applyTheme();render();toast('Backup imported')})})
   .catch(()=>toast('That file is not an EMI Tracker backup'));e.target.value='';
 });
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 
 /* ---------- router ---------- */
 function render(){
-  const h=location.hash.replace(/^#\/?/,'');const [page,arg]=h.split('/');
+  const h=location.hash.replace(/^#\/?/,'');let page=h,arg='';
+  if(h.startsWith('loan-')){page='loan';arg=h.slice(5)}else if(h.startsWith('loan/')){page='loan';arg=h.slice(5)}
+  page={overview:'',payments:'calendar',calculator:'calc',preferences:'settings'}[page]??page;
   const nav=page===''?'home':page==='loan'?'loans':page;
   document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav===nav)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   app.innerHTML=page==='loans'?viewLoans():page==='loan'?viewLoan(arg):page==='calendar'?viewCalendar():page==='calc'?viewCalc():page==='settings'?viewSettings():viewHome();
@@ -789,11 +825,11 @@ function render(){
   document.title=({loans:'Loans',loan:(loanById(arg)||{}).name||'Loan',calendar:'Payments',calc:'Calculator',settings:'Settings'}[page]||'Overview')+' · EMI Tracker';
 }
 window.addEventListener('hashchange',()=>{scheduleFilter='all';render();scrollTo(0,0)});
-window.addEventListener('storage',e=>{if(e.key===KEY){db=load();cache.clear();applyTheme();render()}});
+window.addEventListener('storage',e=>{if(e.key===KEY&&!sync.doc){db=load();cache.clear();applyTheme();render()}});
 /* refresh "today" when the app is reopened on a new day */
 let renderedDay=todayISO();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&todayISO()!==renderedDay){renderedDay=todayISO();cache.clear();render()}});
-applyTheme();render();
+applyTheme();render();startSync();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
