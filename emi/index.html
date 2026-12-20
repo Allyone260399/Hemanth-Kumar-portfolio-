@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EMI Tracker</title>
+<meta name="description" content="Track your loans and EMIs: what is due, what is left and when you will be debt free.">
+<meta name="theme-color" content="#0F766E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{
+  --bg:#F5F7F6;--surface:#FFFFFF;--surface-2:#EEF2F1;--text:#14201E;--muted:#5C6B68;--line:#DCE3E1;
+  --accent:#0F766E;--accent-ink:#FFFFFF;--accent-soft:#D5EFEC;
+  --good:#15803D;--good-soft:#DCF5E3;--warn:#B45309;--warn-soft:#FDEFD6;--bad:#B91C1C;--bad-soft:#FBE1E1;
+  --interest:#E07A3F;--principal:#0F766E;
+  --radius:14px;--shadow:0 1px 2px rgba(20,32,30,.06),0 4px 16px rgba(20,32,30,.05);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#0E1413;--surface:#161E1D;--surface-2:#1E2827;--text:#E6EEEC;--muted:#94A6A2;--line:#2A3735;
+  --accent:#2DB3A6;--accent-ink:#06201D;--accent-soft:#163C38;
+  --good:#4ADE80;--good-soft:#16321F;--warn:#F5B556;--warn-soft:#3A2B12;--bad:#F87171;--bad-soft:#3D1A1A;
+  --interest:#F0965F;--principal:#2DB3A6;
+  --shadow:none;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+@media (min-width:760px){body{padding-bottom:0}}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+h1,h2,h3{margin:0;line-height:1.25}
+h1{font-size:24px}h2{font-size:18px}h3{font-size:15px}
+
+/* header + nav */
+header.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:12px 20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;text-decoration:none;color:var(--text)}
+.brand svg{width:28px;height:28px}
+nav.tabs{display:flex;gap:4px;margin-left:8px}
+nav.tabs a{padding:7px 12px;border-radius:999px;text-decoration:none;color:var(--muted);font-weight:500}
+nav.tabs a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.top-inner .spacer{flex:1}
+@media (max-width:759px){
+  header.top{backdrop-filter:none;background:var(--bg)}
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;justify-content:space-around;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20}
+  nav.tabs a{display:flex;flex-direction:column;align-items:center;font-size:12px;padding:6px 10px;gap:2px}
+  nav.tabs a svg{display:block}
+  .hide-sm{display:none!important}
+}
+@media (min-width:760px){nav.tabs a svg{display:none}}
+nav.tabs svg{width:22px;height:22px}
+
+main{max-width:1100px;margin:0 auto;padding:20px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 0 18px;flex-wrap:wrap}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:500;text-decoration:none;color:var(--text);white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:5px 10px;font-size:13px;border-radius:8px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label.field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--muted)}
+label.field .hint{font-weight:400}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:15px;color:var(--text)}
+textarea{min-height:64px;resize:vertical}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.check input{margin-top:4px}
+.grid-form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid-form .full{grid-column:1/-1}
+@media (max-width:520px){.grid-form{grid-template-columns:1fr}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:7px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+
+/* cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.card + .card{margin-top:16px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media (max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.stat .label{font-size:13px;color:var(--muted);font-weight:500}
+.stat .value{font-size:22px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.stat .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.cols{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.cols{grid-template-columns:1fr}}
+.cols > .card + .card,.cols .card{margin-top:0}
+.stack > * + *{margin-top:16px}
+
+/* pills */
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.accent{background:var(--accent-soft);color:var(--accent)}
+
+/* lists */
+.list{list-style:none;margin:0;padding:0}
+.due-row{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.due-row:first-child{border-top:0}
+.datebox{width:46px;text-align:center;border-radius:10px;background:var(--surface-2);padding:4px 0;line-height:1.1}
+.datebox b{display:block;font-size:17px}
+.datebox span{font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}
+.datebox.bad{background:var(--bad-soft);color:var(--bad)}.datebox.bad span{color:var(--bad)}
+.datebox.warn{background:var(--warn-soft);color:var(--warn)}.datebox.warn span{color:var(--warn)}
+.due-row .who{min-width:0}
+.due-row .who a{font-weight:600;color:var(--text);text-decoration:none}
+.due-row .who a:hover{text-decoration:underline}
+.due-row .amt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+@media (max-width:520px){.due-row{grid-template-columns:auto 1fr auto}.due-row .act{grid-column:2/-1;justify-self:start}}
+
+.loan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.loan-grid > .card{margin-top:0}
+.loan-card{display:block;text-decoration:none;color:inherit;position:relative}
+.loan-card:hover{border-color:var(--accent)}
+.loan-card .top{display:flex;gap:12px;align-items:flex-start}
+.loan-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--accent-soft);color:var(--accent)}
+.loan-ico svg{width:22px;height:22px}
+.loan-card .meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:14px;font-size:13px}
+.loan-card .meta b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:14px}
+.bar > i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.bar-label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:6px}
+
+/* table */
+.table-wrap{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+thead th{position:sticky;top:0;background:var(--surface-2);font-size:12.5px;color:var(--muted);font-weight:600;z-index:1}
+tbody tr.is-paid td{color:var(--muted)}
+tbody tr.is-next{background:var(--accent-soft)}
+tbody tr.year-sep td{background:var(--surface-2);font-weight:600;font-size:12.5px;color:var(--muted);text-align:left;padding:6px 12px}
+td .pp{color:var(--good);font-size:12px;display:block}
+
+/* empty */
+.empty{text-align:center;padding:48px 20px}
+.empty svg{width:64px;height:64px;color:var(--accent);opacity:.8}
+.empty p{max-width:440px;margin:8px auto 18px;color:var(--muted)}
+
+/* dialog */
+dialog{border:0;border-radius:18px;padding:0;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--surface);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,20,18,.45)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.dlg-body{padding:18px 20px}
+.dlg-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--surface)}
+.preview{background:var(--surface-2);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.preview div{font-size:12.5px;color:var(--muted)}
+.preview b{display:block;font-size:16px;color:var(--text);font-variant-numeric:tabular-nums}
+@media (max-width:520px){.preview{grid-template-columns:1fr 1fr}}
+
+/* misc */
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.kv div{font-size:13px;color:var(--muted)}
+.kv b{display:block;font-size:16px;color:var(--text);font-variant-numeric:tabular-nums}
+@media (max-width:620px){.kv{grid-template-columns:1fr 1fr}}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-size:11px;font-family:inherit}
+.tip{position:fixed;pointer-events:none;background:var(--text);color:var(--bg);font-size:12.5px;padding:6px 9px;border-radius:8px;z-index:50;white-space:nowrap;display:none}
+.callout{border-radius:12px;padding:12px 14px;background:var(--accent-soft);font-size:14px}
+.callout.warn{background:var(--warn-soft)}
+.callout.bad{background:var(--bad-soft)}
+.callout.good{background:var(--good-soft)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 14px;border-radius:12px;z-index:60;display:flex;gap:12px;align-items:center;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.toast button{background:none;border:0;color:var(--accent-soft);font-weight:700;cursor:pointer}
+@media (min-width:760px){.toast{bottom:24px}}
+.ring{width:110px;height:110px;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="#/">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--accent)"/><path d="M9 11h14M9 16h14M13 11c5 0 5 5 0 5l7 6" stroke="var(--accent-ink)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      EMI Tracker
+    </a>
+    <nav class="tabs" aria-label="Main">
+      <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Overview</a>
+      <a href="#/loans" data-nav="loans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>Loans</a>
+      <a href="#/calendar" data-nav="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Payments</a>
+      <a href="#/calc" data-nav="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/></svg>Calculator</a>
+      <a href="#/settings" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+    </nav>
+    <span class="spacer"></span>
+    <button class="btn primary hide-sm" data-action="add-loan">+ Add loan</button>
+  </div>
+</header>
+<main id="app" tabindex="-1"></main>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<dialog id="dlg"></dialog>
+
+<script>
+'use strict';
+/* =========================================================================
+   EMI Tracker: everything is stored in this browser (localStorage).
+   ========================================================================= */
+const KEY = 'emi-tracker-v1';
+const LOAN_TYPES = {
+  home:{label:'Home loan',icon:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6"/>'},
+  car:{label:'Car / bike loan',icon:'<path d="M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 17v-4l2-5h14l2 5v4"/><path d="M3 13h18"/>'},
+  personal:{label:'Personal loan',icon:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'},
+  education:{label:'Education loan',icon:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>'},
+  gold:{label:'Gold loan',icon:'<path d="M4 18l3-8h10l3 8z"/><path d="M9 10l1.5-4h3L15 10"/>'},
+  consumer:{label:'Consumer / no-cost EMI',icon:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>'},
+  card:{label:'Credit card EMI',icon:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>'},
+  business:{label:'Business loan',icon:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'},
+  other:{label:'Other',icon:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>'}
+};
+
+/* ---------- storage ---------- */
+function blank(){return {version:1,loans:[],settings:{income:0,theme:'auto',reminderDays:5}}}
+let db = load();
+function load(){
+  try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.loans))return Object.assign(blank(),d,{settings:Object.assign(blank().settings,d.settings)})}catch(e){}
+  return blank();
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));cache.clear()}
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+
+/* ---------- formatting ---------- */
+const inr0=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
+const inr2=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2});
+const money=(v)=>inr0.format(Math.round(v||0));
+const money2=(v)=>inr2.format(v||0);
+function short(v){v=Math.round(v||0);const a=Math.abs(v);
+  if(a>=1e7)return '₹'+(v/1e7).toFixed(a>=1e8?1:2).replace(/\.?0+$/,'')+' Cr';
+  if(a>=1e5)return '₹'+(v/1e5).toFixed(a>=1e6?1:2).replace(/\.?0+$/,'')+' L';
+  if(a>=1e3)return '₹'+(v/1e3).toFixed(a>=1e4?0:1).replace(/\.0$/,'')+'k';
+  return '₹'+v}
+const esc=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* ---------- dates (local, YYYY-MM-DD strings) ---------- */
+function parseD(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function todayISO(){return iso(new Date())}
+function addMonthsISO(s,n){const d=parseD(s),day=d.getDate();const t=new Date(d.getFullYear(),d.getMonth()+n,1);
+  const last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(day,last));return iso(t)}
+function daysBetween(a,b){return Math.round((parseD(b)-parseD(a))/864e5)}
+function fmtD(s,opt){const d=parseD(s);if(opt==='my')return MONTHS[d.getMonth()]+' '+d.getFullYear();
+  return d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear()}
+function monthsLabel(n){const y=Math.floor(n/12),m=n%12;return [y?y+(y>1?' yrs':' yr'):'',m?m+(m>1?' mos':' mo'):''].filter(Boolean).join(' ')||'0 mos'}
+function relDays(n){if(n===0)return 'today';if(n===1)return 'tomorrow';if(n===-1)return 'yesterday';return n>0?'in '+n+' days':Math.abs(n)+' days ago'}
+
+/* ---------- EMI maths ---------- */
+function calcEmi(P,annualRate,n){
+  if(P<=0||n<=0)return 0;const r=annualRate/1200;
+  if(r===0)return P/n;
+  const f=Math.pow(1+r,n);return P*r*f/(f-1);
+}
+const r2=(v)=>Math.round(v*100)/100;
+
+/* Build the repayment schedule for a loan, applying prepayments.
+   A prepayment dated on or before an EMI's due date (and after the previous one)
+   is applied to the balance just before that EMI. */
+function buildSchedule(loan){
+  const P=+loan.principal, rate=+loan.rate, n=Math.round(+loan.tenure), r=rate/1200;
+  let emi = +loan.emi>0 ? +loan.emi : calcEmi(P,rate,n);
+  emi = r2(emi);
+  const pps=[...(loan.prepayments||[])].sort((a,b)=>a.date.localeCompare(b.date));
+  let bal=P, i=0, ppIdx=0, broken=false;
+  const rows=[];
+  while(bal>0.005 && i<1200){
+    i++;
+    const due=addMonthsISO(loan.firstDue,i-1);
+    let prepay=0;
+    while(ppIdx<pps.length && pps[ppIdx].date<=due){
+      const pp=pps[ppIdx++]; const amt=Math.min(+pp.amount,bal); if(amt<=0)continue;
+      /* EMIs left on the current plan, so "lower EMI" keeps today's end date */
+      const left=Math.max(1,Math.ceil((r>0?-Math.log(1-Math.min(.999999,bal*r/emi))/Math.log(1+r):bal/emi)-0.02));
+      bal=r2(bal-amt); prepay+=amt;
+      if(pp.mode==='emi' && bal>0.005){emi=r2(calcEmi(bal,rate,left))}
+    }
+    if(bal<=0.005){rows.push({no:i,date:due,emi:0,interest:0,principal:0,prepay,balance:0,closedByPrepay:true});break}
+    const interest=r2(bal*r);
+    let pay=emi, prin=r2(pay-interest);
+    if(prin<=0){broken=true;break}
+    if(prin>=bal-1){prin=bal;pay=r2(bal+interest)} /* fold paise left by rounding into the last EMI */
+    bal=r2(bal-prin);
+    rows.push({no:i,date:due,emi:pay,interest,principal:prin,prepay,balance:bal});
+  }
+  return {rows,emi,broken};
+}
+
+/* Cached derived figures per loan */
+const cache=new Map();
+function info(loan){
+  const k=loan.id; if(cache.has(k))return cache.get(k);
+  const {rows,emi,broken}=buildSchedule(loan);
+  const paid=loan.paid||{}; const today=todayISO();
+  let paidCount=0,paidPrincipal=0,paidInterest=0,remPrincipal=0,remInterest=0,overdue=[],next=null;
+  for(const row of rows){
+    row.paid=!!paid[row.no]; row.paidOn=paid[row.no]||null;
+    if(row.closedByPrepay){row.paid=true;continue}
+    if(row.paid){paidCount++;paidPrincipal+=row.principal;paidInterest+=row.interest}
+    else{remPrincipal+=row.principal;remInterest+=row.interest;
+      if(row.date<today)overdue.push(row); else if(!next)next=row;}
+  }
+  const totalPrepaid=(loan.prepayments||[]).reduce((s,p)=>s+(+p.amount||0),0);
+  const real=rows.filter(r=>!r.closedByPrepay);
+  const firstUnpaid=real.find(r=>!r.paid)||null;
+  const lastRow=real[real.length-1]||null;
+  const closed=!firstUnpaid;
+  const totalInterest=real.reduce((s,r)=>s+r.interest,0);
+  const orig=buildSchedule(Object.assign({},loan,{prepayments:[]}));
+  const origInterest=orig.rows.reduce((s,r)=>s+r.interest,0);
+  const res={rows,emi,broken,paidCount,paidPrincipal,paidInterest,remPrincipal:r2(remPrincipal),remInterest,overdue,next,
+    firstUnpaid,lastRow,closed,totalInterest,totalPrepaid,origInterest,origCount:orig.rows.length,
+    count:real.length,currentEmi:firstUnpaid?firstUnpaid.emi:0,
+    progress:+loan.principal>0?(+loan.principal-remPrincipal)/(+loan.principal):1};
+  cache.set(k,res);return res;
+}
+
+/* ---------- theme ---------- */
+function applyTheme(){
+  const t=db.settings.theme;const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  document.querySelector('meta[name=theme-color]').content=dark?'#0E1413':'#0F766E';
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
+
+/* ---------- small UI helpers ---------- */
+const $=(s,el=document)=>el.querySelector(s);
+const app=$('#app'), dlg=$('#dlg'), tip=$('#tip');
+function icon(type){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(LOAN_TYPES[type]||LOAN_TYPES.other).icon+'</svg>'}
+let toastTimer;
+function toast(msg,undo){
+  document.querySelectorAll('.toast').forEach(t=>t.remove());clearTimeout(toastTimer);
+  const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');
+  t.innerHTML='<span>'+esc(msg)+'</span>'+(undo?'<button type="button">Undo</button>':'');
+  if(undo)t.querySelector('button').onclick=()=>{undo();t.remove()};
+  document.body.appendChild(t);toastTimer=setTimeout(()=>t.remove(),5000);
+}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function activeLoans(){return db.loans.filter(l=>!info(l).closed)}
+function loanById(id){return db.loans.find(l=>l.id===id)}
+
+/* Every unpaid instalment, across loans */
+function allDues(){
+  const out=[];for(const l of db.loans){for(const row of info(l).rows){if(!row.paid&&!row.closedByPrepay)out.push({loan:l,row})}}
+  return out.sort((a,b)=>a.row.date.localeCompare(b.row.date)||a.loan.name.localeCompare(b.loan.name));
+}
+function dueStatus(row){
+  if(row.paid)return {cls:'good',label:'Paid'};
+  const d=daysBetween(todayISO(),row.date);
+  if(d<0)return {cls:'bad',label:'Overdue'};
+  if(d<=db.settings.reminderDays)return {cls:'warn',label:d===0?'Due today':'Due '+relDays(d)};
+  return {cls:'',label:'Upcoming'};
+}
+function dueRow(loan,row,showLoan=true){
+  const d=parseD(row.date),st=dueStatus(row);
+  return `<li class="due-row">
+    <div class="datebox ${st.cls==='bad'?'bad':st.cls==='warn'?'warn':''}"><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}</span></div>
+    <div class="who">${showLoan?`<a href="#/loan/${loan.id}">${esc(loan.name)}</a>`:`<b>EMI ${row.no}</b>`}
+      <div class="small muted">${showLoan?'EMI '+row.no+' of '+info(loan).count+' · ':''}${fmtD(row.date)} <span class="pill ${st.cls}">${st.label}</span></div></div>
+    <div class="amt">${money(row.emi)}</div>
+    <div class="act"><button class="btn sm" data-action="pay" data-loan="${loan.id}" data-no="${row.no}">Mark paid</button></div>
+  </li>`;
+}
+
+/* ---------- charts (SVG) ---------- */
+function outflowChart(months=24){
+  const start=todayISO().slice(0,7);const buckets=[];
+  for(let i=0;i<months;i++){const m=addMonthsISO(start+'-01',i).slice(0,7);buckets.push({m,total:0,parts:[]})}
+  const idx=Object.fromEntries(buckets.map((b,i)=>[b.m,i]));
+  const loans=db.loans.filter(l=>!info(l).closed);
+  loans.forEach((l,li)=>{for(const row of info(l).rows){if(row.paid||row.closedByPrepay)continue;
+    const k=row.date.slice(0,7);const i=idx[k];if(i==null)continue;buckets[i].total+=row.emi;buckets[i].parts.push({li,v:row.emi,l})}});
+  const overdueTotal=loans.reduce((s,l)=>s+info(l).overdue.filter(r=>r.date.slice(0,7)<start).reduce((a,r)=>a+r.emi,0),0);
+  const max=Math.max(1,...buckets.map(b=>b.total));
+  const W=720,H=220,pl=48,pb=26,pt=10,bw=(W-pl)/months;
+  const palette=['var(--principal)','#6366F1','#E07A3F','#DB2777','#0EA5E9','#84CC16','#A855F7','#F59E0B'];
+  let g='';const ticks=4;
+  for(let t=0;t<=ticks;t++){const v=max*t/ticks,y=H-pb-(H-pb-pt)*t/ticks;
+    g+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl-6}" y="${y+4}" text-anchor="end">${short(v)}</text>`}
+  buckets.forEach((b,i)=>{let y=H-pb;const x=pl+i*bw+bw*.18,w=bw*.64;
+    b.parts.forEach(p=>{const h=(H-pb-pt)*p.v/max;y-=h;g+=`<rect x="${x}" y="${y}" width="${w}" height="${Math.max(h-.5,0)}" rx="2" fill="${palette[p.li%palette.length]}"/>`});
+    g+=`<rect x="${pl+i*bw}" y="${pt}" width="${bw}" height="${H-pb-pt}" fill="transparent" data-tip="${esc(fmtD(b.m+'-01','my')+': '+money(b.total)+(b.parts.length?' · '+b.parts.map(p=>p.l.name).join(', '):''))}"/>`;
+    const mo=parseD(b.m+'-01');if(i%(months>12?3:2)===0)g+=`<text x="${pl+i*bw+bw/2}" y="${H-8}" text-anchor="middle">${MONTHS[mo.getMonth()]}${mo.getMonth()===0||i===0?" '"+String(mo.getFullYear()).slice(2):''}</text>`});
+  const legend=loans.map((l,i)=>`<span><i style="background:${palette[i%palette.length]}"></i>${esc(l.name)}</span>`).join('');
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly EMI outflow for the next ${months} months">${g}</svg></div>
+    <div class="legend" style="margin-top:8px">${legend}</div>${overdueTotal?`<p class="small" style="color:var(--bad);margin:8px 0 0">Not shown: ${money(overdueTotal)} overdue from earlier months.</p>`:''}`;
+}
+function balanceChart(loan){
+  const I=info(loan);const rows=I.rows;if(!rows.length)return '';
+  const orig=buildSchedule(Object.assign({},loan,{prepayments:[]})).rows;
+  const W=720,H=200,pl=52,pb=24,pt=10;const n=Math.max(orig.length,rows.length);const max=+loan.principal;
+  const x=(i)=>pl+(W-pl-6)*i/n, y=(v)=>H-pb-(H-pb-pt)*v/max;
+  const path=(rs)=>`M${x(0)},${y(max)} `+rs.map((r,i)=>`L${x(i+1)},${y(r.balance)}`).join(' ');
+  let g='';for(let t=0;t<=4;t++){const v=max*t/4;g+=`<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end">${short(v)}</text>`}
+  const step=Math.max(1,Math.ceil(n/8/12))*12;
+  for(let i=0;i<=n;i+=step){const d=addMonthsISO(loan.firstDue,i);g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${d.slice(0,4)}</text>`}
+  const hasPP=(loan.prepayments||[]).length>0;
+  if(hasPP)g+=`<path d="${path(orig)}" fill="none" stroke="var(--muted)" stroke-dasharray="4 4" stroke-width="1.5"/>`;
+  g+=`<path d="${path(rows)} L${x(rows.length)},${y(0)} L${x(0)},${y(0)} Z" fill="var(--accent)" opacity=".12"/><path d="${path(rows)}" fill="none" stroke="var(--accent)" stroke-width="2.2"/>`;
+  const pi=rows.findIndex(r=>!r.paid);if(pi>0){g+=`<circle cx="${x(pi)}" cy="${y(rows[pi-1].balance)}" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`}
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Outstanding balance over time">${g}</svg></div>
+   <div class="legend" style="margin-top:6px"><span><i style="background:var(--accent)"></i>Outstanding balance</span>${hasPP?'<span><i style="background:var(--muted)"></i>Without prepayments</span>':''}${pi>0?'<span>● You are here</span>':''}</div>`;
+}
+function ring(pct){const R=46,C=2*Math.PI*R;
+  return `<svg class="ring" viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="11"/>
+  <circle cx="55" cy="55" r="${R}" fill="none" stroke="var(--accent)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 55 55)"/>
+  <text x="55" y="60" text-anchor="middle" font-size="20" font-weight="700" fill="var(--text)">${Math.round(pct*100)}%</text></svg>`}
+document.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');
+  if(!t){tip.style.display='none';return}tip.textContent=t.dataset.tip;tip.style.display='block';
+  const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,Math.max(8,e.clientX-w/2))+'px';tip.style.top=(e.clientY-40)+'px'});
+
+/* ---------- views ---------- */
+function emptyState(){
+  return `<div class="card empty">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+    <h2>Track your first loan</h2>
+    <p>Add a loan with its amount, interest rate, tenure and first EMI date. You will see every EMI that is due, how much you still owe and when you will be debt free.</p>
+    <div class="row" style="justify-content:center"><button class="btn primary" data-action="add-loan">+ Add a loan</button><button class="btn" data-action="sample">Try with sample loans</button></div>
+    <p class="small">Your data stays in this browser. Nothing is sent anywhere.</p>
+  </div>`;
+}
+
+function viewHome(){
+  if(!db.loans.length)return `<div class="page-head"><h1>Overview</h1></div>`+emptyState();
+  const act=activeLoans(),today=todayISO();
+  let monthly=0,out=0,intLeft=0,intPaid=0,odAmt=0,odCount=0,last=null;
+  for(const l of db.loans){const I=info(l);intPaid+=I.paidInterest;if(I.closed)continue;monthly+=I.currentEmi;out+=I.remPrincipal;intLeft+=I.remInterest;
+    odCount+=I.overdue.length;odAmt+=I.overdue.reduce((s,r)=>s+r.emi,0);if(I.lastRow&&(!last||I.lastRow.date>last))last=I.lastRow.date}
+  const thisMonth=today.slice(0,7);
+  const dues=allDues();
+  const monthDues=dues.filter(d=>d.row.date.slice(0,7)===thisMonth);
+  const monthLeft=monthDues.reduce((s,d)=>s+d.row.emi,0);
+  const paidThisMonth=db.loans.reduce((s,l)=>s+info(l).rows.filter(r=>r.paid&&!r.closedByPrepay&&r.date.slice(0,7)===thisMonth).reduce((a,r)=>a+r.emi,0),0);
+  const upcoming=dues.filter(d=>daysBetween(today,d.row.date)<=30).slice(0,12);
+  const inc=+db.settings.income;const ratio=inc>0?monthly/inc:0;
+  let ratioNote='';
+  if(inc>0){const cls=ratio>.5?'bad':ratio>.4?'warn':'good';
+    ratioNote=`<div class="callout ${cls}" style="margin-bottom:16px"><b>${Math.round(ratio*100)}% of your monthly income</b> goes to EMIs (${money(monthly)} of ${money(inc)}). ${ratio>.5?'That is high: lenders usually look for under 40–50%. Paying off a small loan first frees up cash fastest.':ratio>.4?'That is getting high: lenders usually look for under 40–50%.':'That is in a comfortable range.'}</div>`}
+  return `<div class="page-head"><div><h1>Overview</h1><div class="muted">${act.length} active loan${act.length===1?'':'s'}${db.loans.length>act.length?' · '+(db.loans.length-act.length)+' closed':''}</div></div></div>
+  ${odCount?`<div class="callout bad" style="margin-bottom:16px"><b>${odCount} overdue EMI${odCount>1?'s':''} · ${money(odAmt)}.</b> If you have already paid ${odCount>1?'them':'it'}, mark ${odCount>1?'them':'it'} paid below. <button class="btn sm" data-action="pay-overdue" style="margin-left:6px">Mark all overdue paid</button></div>`:''}
+  ${ratioNote}
+  <div class="stats">
+    <div class="stat"><div class="label">Monthly EMIs</div><div class="value">${money(monthly)}</div><div class="sub">${inc>0?Math.round(ratio*100)+'% of income':'<a href="#/settings">Add your income</a> to see the share'}</div></div>
+    <div class="stat"><div class="label">Left to pay in ${MONTHS[+thisMonth.slice(5)-1]}</div><div class="value">${money(monthLeft)}</div><div class="sub">${money(paidThisMonth)} paid this month</div></div>
+    <div class="stat"><div class="label">Total outstanding</div><div class="value">${short(out)}</div><div class="sub">+ ${short(intLeft)} interest to come</div></div>
+    <div class="stat"><div class="label">Debt free</div><div class="value">${last?fmtD(last,'my'):'Now 🎉'}</div><div class="sub">${last?monthsLabel(Math.max(0,Math.round(daysBetween(today,last)/30.44)))+' to go':short(intPaid)+' interest paid in all'}</div></div>
+  </div>
+  <div class="cols">
+    <section class="card"><div class="card-head"><h2>Next 30 days</h2><a href="#/calendar" class="small">All payments →</a></div>
+      ${upcoming.length?`<ul class="list">${upcoming.map(d=>dueRow(d.loan,d.row)).join('')}</ul>`:`<p class="muted">No EMIs due in the next 30 days.</p>`}
+    </section>
+    <section class="card"><div class="card-head"><h2>Your loans</h2><a href="#/loans" class="small">Manage →</a></div>
+      <ul class="list">${[...act].sort((a,b)=>info(b).remPrincipal-info(a).remPrincipal).map(l=>{const I=info(l);
+        return `<li style="padding:10px 0;border-top:1px solid var(--line)"><a href="#/loan/${l.id}" style="text-decoration:none;color:inherit;display:block">
+        <div class="row" style="justify-content:space-between"><b>${esc(l.name)}</b><span class="num">${money(I.currentEmi)}/mo</span></div>
+        <div class="bar" style="margin-top:8px"><i style="width:${(I.progress*100).toFixed(1)}%"></i></div>
+        <div class="bar-label"><span>${short(I.remPrincipal)} left</span><span>ends ${I.lastRow?fmtD(I.lastRow.date,'my'):'–'}</span></div></a></li>`}).join('')||'<li class="muted">All loans are closed.</li>'}</ul>
+    </section>
+  </div>
+  ${act.length?`<section class="card" style="margin-top:16px"><div class="card-head"><h2>EMI outflow, next 24 months</h2><span class="small muted">EMIs still to pay · see when each loan ends</span></div>${outflowChart(24)}</section>`:''}`;
+}
+
+function loanCard(l){const I=info(l),t=LOAN_TYPES[l.type]||LOAN_TYPES.other;
+  const st=I.closed?'<span class="pill good">Closed</span>':I.overdue.length?`<span class="pill bad">${I.overdue.length} overdue</span>`:I.next?`<span class="pill ${dueStatus(I.next).cls}">Next ${fmtD(I.next.date).slice(0,-5)}</span>`:'';
+  return `<a class="card loan-card" href="#/loan/${l.id}">
+    <div class="top"><div class="loan-ico">${icon(l.type)}</div><div style="flex:1;min-width:0"><h3>${esc(l.name)}</h3><div class="small muted">${esc(l.lender||t.label)} · ${(+l.rate).toFixed(2).replace(/\.?0+$/,'')}%</div></div>${st}</div>
+    <div class="meta"><div class="muted">EMI<b>${money(I.closed?I.emi:I.currentEmi)}</b></div><div class="muted">Outstanding<b>${money(I.remPrincipal)}</b></div>
+      <div class="muted">EMIs paid<b>${I.paidCount} / ${I.count}</b></div><div class="muted">${I.closed?'Closed':'Ends'}<b>${I.lastRow?fmtD(I.lastRow.date,'my'):'–'}</b></div></div>
+    <div class="bar"><i style="width:${(I.progress*100).toFixed(1)}%"></i></div>
+    <div class="bar-label"><span>${Math.round(I.progress*100)}% of principal repaid</span><span>${money(l.principal)}</span></div>
+  </a>`}
+
+function viewLoans(){
+  if(!db.loans.length)return `<div class="page-head"><h1>Loans</h1></div>`+emptyState();
+  const act=db.loans.filter(l=>!info(l).closed),done=db.loans.filter(l=>info(l).closed);
+  return `<div class="page-head"><h1>Loans</h1><button class="btn primary" data-action="add-loan">+ Add loan</button></div>
+  <div class="loan-grid">${act.map(loanCard).join('')||'<p class="muted">No active loans.</p>'}</div>
+  ${done.length?`<h2 style="margin:28px 0 12px">Closed</h2><div class="loan-grid">${done.map(loanCard).join('')}</div>`:''}`;
+}
+
+let scheduleFilter='all';
+function viewLoan(id){
+  const l=loanById(id);if(!l)return `<div class="card empty"><h2>Loan not found</h2><p><a href="#/loans">Back to loans</a></p></div>`;
+  const I=info(l),t=LOAN_TYPES[l.type]||LOAN_TYPES.other;
+  const saved=I.origInterest-I.totalInterest, savedM=I.origCount-I.count;
+  let rows=I.rows;if(scheduleFilter==='due')rows=rows.filter(r=>!r.paid);if(scheduleFilter==='paid')rows=rows.filter(r=>r.paid&&!r.closedByPrepay);
+  let lastYear='';const nextNo=I.firstUnpaid&&I.firstUnpaid.no;
+  const body=rows.map(r=>{const y=r.date.slice(0,4);let sep='';if(y!==lastYear){lastYear=y;sep=`<tr class="year-sep"><td colspan="7">${y}</td></tr>`}
+    if(r.closedByPrepay)return sep+`<tr class="is-paid"><td>–</td><td>${fmtD(r.date)}</td><td colspan="4">Closed by prepayment of ${money(r.prepay)}</td><td><span class="pill good">Closed</span></td></tr>`;
+    const st=dueStatus(r);
+    return sep+`<tr class="${r.paid?'is-paid':''} ${r.no===nextNo?'is-next':''}"><td>${r.no}</td><td>${fmtD(r.date)}${r.prepay?`<span class="pp">+ ${money(r.prepay)} prepaid</span>`:''}</td>
+    <td class="num">${money2(r.emi)}</td><td class="num">${money2(r.principal)}</td><td class="num">${money2(r.interest)}</td><td class="num">${money(r.balance)}</td>
+    <td>${r.paid?`<button class="btn sm ghost" data-action="unpay" data-loan="${l.id}" data-no="${r.no}" title="Paid ${r.paidOn&&r.paidOn!==true?fmtD(r.paidOn):''} · click to undo"><span class="pill good">✓ Paid</span></button>`:`<button class="btn sm" data-action="pay" data-loan="${l.id}" data-no="${r.no}">${st.cls==='bad'?'<span style="color:var(--bad)">Overdue · pay</span>':'Mark paid'}</button>`}</td></tr>`}).join('');
+  const pps=[...(l.prepayments||[])].sort((a,b)=>a.date.localeCompare(b.date));
+  return `<div class="page-head"><div class="row" style="gap:14px;align-items:center"><div class="loan-ico" style="width:48px;height:48px">${icon(l.type)}</div>
+    <div><div class="small"><a href="#/loans">Loans</a> /</div><h1>${esc(l.name)}</h1><div class="muted small">${esc(l.lender||'')}${l.lender?' · ':''}${t.label}${l.account?' · A/c '+esc(l.account):''}</div></div></div>
+    <div class="row"><button class="btn" data-action="edit-loan" data-loan="${l.id}">Edit</button><button class="btn" data-action="prepay" data-loan="${l.id}">+ Prepayment</button>
+    <button class="btn" data-action="ics" data-loan="${l.id}" title="Download calendar reminders for the EMIs left">Add to calendar</button></div></div>
+  ${I.broken?`<div class="callout bad" style="margin-bottom:16px">The EMI you entered (${money(I.emi)}) does not cover the monthly interest, so this loan would never be repaid. Check the EMI amount or interest rate.</div>`:''}
+  ${I.overdue.length?`<div class="callout bad" style="margin-bottom:16px"><b>${I.overdue.length} EMI${I.overdue.length>1?'s':''} overdue (${money(I.overdue.reduce((s,r)=>s+r.emi,0))}).</b> Late payments can add penalty charges and hurt your credit score.</div>`:''}
+  <div class="cols">
+    <section class="card"><div class="row" style="gap:20px;align-items:center;flex-wrap:nowrap">${ring(I.progress)}
+      <div class="kv" style="flex:1"><div>Outstanding<b>${money(I.remPrincipal)}</b></div><div>EMI<b>${money(I.closed?I.emi:I.currentEmi)}</b></div><div>Next due<b>${I.closed?'Closed':I.firstUnpaid?fmtD(I.firstUnpaid.date):'–'}</b></div>
+      <div>EMIs paid<b>${I.paidCount} / ${I.count}</b></div><div>Interest paid<b>${money(I.paidInterest)}</b></div><div>Interest left<b>${money(I.remInterest)}</b></div></div></div>
+      <div style="margin-top:18px">${balanceChart(l)}</div>
+    </section>
+    <section class="card stack"><div><h2 style="margin-bottom:10px">Loan details</h2>
+      <div class="kv" style="grid-template-columns:1fr 1fr"><div>Loan amount<b>${money(l.principal)}</b></div><div>Interest rate<b>${(+l.rate)}% p.a.</b></div><div>Tenure<b>${monthsLabel(+l.tenure)}</b></div><div>First EMI<b>${fmtD(l.firstDue)}</b></div>
+      <div>Total interest<b>${money(I.totalInterest)}</b></div><div>Total payable<b>${money(+l.principal+I.totalInterest)}</b></div></div>
+      ${l.notes?`<p class="small muted" style="white-space:pre-wrap;margin:12px 0 0">${esc(l.notes)}</p>`:''}</div>
+      ${pps.length?`<div><h3 style="margin-bottom:6px">Prepayments</h3><ul class="list">${pps.map(p=>`<li class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span>${fmtD(p.date)} · <b class="num">${money(p.amount)}</b> <span class="small muted">${p.mode==='emi'?'lower EMI':'shorter tenure'}</span></span><button class="btn sm ghost danger" data-action="del-pp" data-loan="${l.id}" data-pp="${p.id}" aria-label="Remove prepayment">Remove</button></li>`).join('')}</ul>
+      ${saved>1?`<div class="callout good" style="margin-top:10px">Your prepayments save <b>${money(saved)}</b> in interest${savedM>0?` and close the loan <b>${monthsLabel(savedM)}</b> earlier`:''}.</div>`:''}</div>`:
+      `<div class="callout">Paying a lump sum early cuts interest. <button class="btn sm" data-action="prepay" data-loan="${l.id}" style="margin-left:4px">See what you'd save</button></div>`}
+    </section>
+  </div>
+  <section class="card" style="margin-top:16px">
+    <div class="card-head" style="flex-wrap:wrap"><h2>Repayment schedule</h2>
+      <div class="row"><div class="seg" role="group" aria-label="Filter schedule">${[['all','All'],['due','Remaining'],['paid','Paid']].map(([k,v])=>`<button data-action="sched-filter" data-f="${k}" aria-pressed="${scheduleFilter===k}">${v}</button>`).join('')}</div>
+      <button class="btn sm" data-action="pay-upto" data-loan="${l.id}">Mark paid up to today</button><button class="btn sm" data-action="csv" data-loan="${l.id}">Export CSV</button></div></div>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Due date</th><th>EMI</th><th>Principal</th><th>Interest</th><th>Balance</th><th>Status</th></tr></thead><tbody>${body||'<tr><td colspan="7" class="muted" style="text-align:center">Nothing here.</td></tr>'}</tbody></table></div>
+  </section>
+  <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn danger" data-action="del-loan" data-loan="${l.id}">Delete loan</button></div>`;
+}
+
+let calMonth=null;
+function viewCalendar(){
+  if(!db.loans.length)return `<div class="page-head"><h1>Payments</h1></div>`+emptyState();
+  const today=todayISO();if(!calMonth)calMonth=today.slice(0,7);
+  const items=[];for(const l of db.loans)for(const r of info(l).rows){if(!r.closedByPrepay&&r.date.slice(0,7)===calMonth)items.push({loan:l,row:r})}
+  items.sort((a,b)=>a.row.date.localeCompare(b.row.date));
+  const total=items.reduce((s,i)=>s+i.row.emi,0),paid=items.filter(i=>i.row.paid).reduce((s,i)=>s+i.row.emi,0);
+  const overdue=allDues().filter(d=>d.row.date<today&&d.row.date.slice(0,7)!==calMonth);
+  const mDate=parseD(calMonth+'-01');
+  return `<div class="page-head"><h1>Payments</h1>
+    <div class="row"><button class="btn" data-action="cal" data-d="-1" aria-label="Previous month">‹</button><b style="min-width:110px;text-align:center">${MONTHS[mDate.getMonth()]} ${mDate.getFullYear()}</b><button class="btn" data-action="cal" data-d="1" aria-label="Next month">›</button>${calMonth!==today.slice(0,7)?'<button class="btn ghost" data-action="cal" data-d="0">This month</button>':''}</div></div>
+  <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><div class="label">Due this month</div><div class="value">${money(total)}</div><div class="sub">${items.length} EMI${items.length===1?'':'s'}</div></div>
+    <div class="stat"><div class="label">Paid</div><div class="value" style="color:var(--good)">${money(paid)}</div></div><div class="stat"><div class="label">Still to pay</div><div class="value">${money(total-paid)}</div></div></div>
+  ${overdue.length&&calMonth===today.slice(0,7)?`<section class="card" style="border-color:var(--bad)"><div class="card-head"><h2 style="color:var(--bad)">Overdue from earlier months</h2></div><ul class="list">${overdue.map(d=>dueRow(d.loan,d.row)).join('')}</ul></section>`:''}
+  <section class="card"><ul class="list">${items.map(i=>i.row.paid?`<li class="due-row"><div class="datebox"><b>${parseD(i.row.date).getDate()}</b><span>${MONTHS[parseD(i.row.date).getMonth()]}</span></div>
+      <div class="who"><a href="#/loan/${i.loan.id}">${esc(i.loan.name)}</a><div class="small muted">EMI ${i.row.no} · <span class="pill good">✓ Paid${i.row.paidOn&&i.row.paidOn!==true?' '+fmtD(i.row.paidOn).slice(0,-5):''}</span></div></div>
+      <div class="amt muted">${money(i.row.emi)}</div><div class="act"><button class="btn sm ghost" data-action="unpay" data-loan="${i.loan.id}" data-no="${i.row.no}">Undo</button></div></li>`:dueRow(i.loan,i.row)).join('')||'<li class="muted">No EMIs this month.</li>'}</ul></section>`;
+}
+
+function viewCalc(){
+  const loans=activeLoans();
+  return `<div class="page-head"><h1>Calculator</h1></div>
+  <div class="cols">
+    <section class="card stack"><h2>EMI calculator</h2>
+      <div class="grid-form">
+        <label class="field">Loan amount (₹)<input type="number" id="c-p" value="1000000" min="0" step="1000" inputmode="decimal"></label>
+        <label class="field">Interest rate (% p.a.)<input type="number" id="c-r" value="9.5" min="0" step="0.05" inputmode="decimal"></label>
+        <label class="field">Tenure (years)<input type="number" id="c-y" value="5" min="0" step="1" inputmode="numeric"></label>
+        <label class="field">+ months<input type="number" id="c-m" value="0" min="0" max="11" step="1" inputmode="numeric"></label>
+      </div>
+      <div id="c-out"></div>
+    </section>
+    <section class="card stack"><h2>Prepay or invest?</h2>
+      ${loans.length?`<p class="muted small" style="margin:0">See what a lump-sum prepayment on one of your loans would save.</p>
+      <div class="grid-form">
+        <label class="field full">Loan<select id="p-l">${loans.map(l=>`<option value="${l.id}">${esc(l.name)} · ${money(info(l).remPrincipal)} left</option>`).join('')}</select></label>
+        <label class="field">Prepay amount (₹)<input type="number" id="p-a" value="100000" min="0" step="1000" inputmode="decimal"></label>
+        <label class="field">Every year?<select id="p-rep"><option value="0">Just once</option><option value="12">Every year</option></select></label>
+      </div><div id="p-out"></div>`:'<p class="muted">Add a loan to compare prepayment options.</p>'}
+    </section>
+  </div>`;
+}
+function calcUpdate(){
+  const P=+$('#c-p').value||0,r=+$('#c-r').value||0,n=(+$('#c-y').value||0)*12+(+$('#c-m').value||0);
+  const emi=calcEmi(P,r,n),tot=emi*n,int=tot-P;
+  $('#c-out').innerHTML=n>0&&P>0?`<div class="preview"><div>Monthly EMI<b>${money(emi)}</b></div><div>Total interest<b>${money(int)}</b></div><div>Total payable<b>${money(tot)}</b></div></div>
+    <div class="bar" style="height:12px;margin-top:12px"><i style="width:${(P/tot*100).toFixed(1)}%;background:var(--principal)"></i></div>
+    <div class="legend" style="margin-top:6px"><span><i style="background:var(--principal)"></i>Principal ${Math.round(P/tot*100)}%</span><span><i style="background:var(--surface-2)"></i>Interest ${Math.round(int/tot*100)}%</span></div>
+    <div class="row" style="margin-top:12px"><button class="btn" data-action="calc-to-loan">Track this as a loan</button></div>`:'<p class="muted">Enter an amount and tenure.</p>';
+}
+function prepaySim(loan,amount,mode,repeatMonths){
+  const I=info(loan);const start=I.firstUnpaid?I.firstUnpaid.date:todayISO();const pps=[...(loan.prepayments||[])];
+  const from=todayISO()>start?todayISO():start;
+  if(amount>0){pps.push({id:'sim0',date:from,amount,mode});
+    if(repeatMonths){for(let k=1;k<60;k++)pps.push({id:'sim'+k,date:addMonthsISO(from,k*repeatMonths),amount,mode})}}
+  const sim=Object.assign({},loan,{prepayments:pps});const s=buildSchedule(sim);
+  const simInt=s.rows.filter(r=>!r.closedByPrepay).reduce((a,r)=>a+r.interest,0);
+  const real=s.rows.filter(r=>!r.closedByPrepay);
+  const newEmi=(real.find(r=>r.date>=from)||{}).emi||0;
+  return {interestSaved:I.totalInterest-simInt,monthsSaved:I.count-real.length,newEnd:real.length?real[real.length-1].date:from,newEmi};
+}
+function prepayCalcUpdate(){
+  const el=$('#p-out');if(!el)return;const l=loanById($('#p-l').value);const a=+$('#p-a').value||0,rep=+$('#p-rep').value;
+  const t=prepaySim(l,a,'tenure',rep),e=prepaySim(l,a,'emi',rep),I=info(l);
+  el.innerHTML=a>0?`<div class="table-wrap" style="max-height:none"><table><thead><tr><th></th><th>Shorter tenure</th><th>Lower EMI</th></tr></thead><tbody>
+    <tr><td>Interest saved</td><td style="text-align:right;color:var(--good);font-weight:700">${money(t.interestSaved)}</td><td style="text-align:right;color:var(--good);font-weight:700">${money(e.interestSaved)}</td></tr>
+    <tr><td>New EMI</td><td class="num">${money(I.currentEmi)}</td><td class="num">${money(e.newEmi)}</td></tr>
+    <tr><td>Loan ends</td><td class="num">${fmtD(t.newEnd,'my')}${t.monthsSaved>0?` <span class="small muted">(${monthsLabel(t.monthsSaved)} sooner)</span>`:''}</td><td class="num">${fmtD(e.newEnd,'my')}</td></tr>
+    </tbody></table></div>
+    <p class="small muted" style="margin:10px 0 0">Keeping the EMI and shortening the tenure saves the most interest. Check your lender's prepayment charges first; floating-rate home loans in India usually have none.</p>`:'<p class="muted">Enter an amount.</p>';
+}
+
+function viewSettings(){
+  const s=db.settings;
+  return `<div class="page-head"><h1>Settings</h1></div>
+  <div class="cols"><section class="card stack"><h2>Preferences</h2>
+    <label class="field">Monthly take-home income (₹) <span class="hint">Optional. Used to show what share of your income goes to EMIs.</span><input type="number" id="s-inc" value="${s.income||''}" min="0" step="1000" placeholder="e.g. 85000" inputmode="decimal"></label>
+    <label class="field">Flag EMIs as "due soon" this many days ahead<input type="number" id="s-rem" value="${s.reminderDays}" min="0" max="30" step="1" inputmode="numeric"></label>
+    <div class="field">Theme<div class="seg" role="group" aria-label="Theme">${[['auto','System'],['light','Light'],['dark','Dark']].map(([k,v])=>`<button data-action="theme" data-t="${k}" aria-pressed="${s.theme===k}">${v}</button>`).join('')}</div></div>
+  </section>
+  <section class="card stack"><h2>Your data</h2>
+    <p class="muted small" style="margin:0">Loans are saved only in this browser on this device. Export a backup to move them to another device or keep them safe.</p>
+    <div class="row"><button class="btn" data-action="export">Export backup (.json)</button><label class="btn">Import backup<input type="file" id="s-imp" accept="application/json,.json" class="sr"></label></div>
+    <div class="row"><button class="btn" data-action="ics-all" ${activeLoans().length?'':'disabled'}>Add all EMIs to calendar (.ics)</button></div>
+    <hr style="border:0;border-top:1px solid var(--line);width:100%">
+    <div class="row"><button class="btn danger" data-action="erase">Erase all data</button></div>
+  </section></div>`;
+}
+
+/* ---------- loan form ---------- */
+function loanForm(l,prefill){
+  const isNew=!l;l=l||Object.assign({name:'',lender:'',type:'personal',principal:'',rate:'',tenure:'',firstDue:addMonthsISO(todayISO().slice(0,8)+'05',1),emi:'',notes:'',account:''},prefill||{});
+  const yrs=l.tenure?Math.floor(l.tenure/12):'',mos=l.tenure?l.tenure%12:'';
+  dlg.innerHTML=`<form method="dialog" id="lf">
+  <div class="dlg-head"><h2>${isNew?'Add a loan':'Edit loan'}</h2><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+  <div class="dlg-body"><div class="grid-form">
+    <label class="field full">Name<input type="text" name="name" required maxlength="60" placeholder="e.g. Home loan, iPhone EMI" value="${esc(l.name)}"></label>
+    <label class="field">Type<select name="type">${Object.entries(LOAN_TYPES).map(([k,v])=>`<option value="${k}" ${l.type===k?'selected':''}>${v.label}</option>`).join('')}</select></label>
+    <label class="field">Lender <span class="hint">optional</span><input type="text" name="lender" maxlength="60" placeholder="e.g. SBI, HDFC Bank" value="${esc(l.lender)}"></label>
+    <label class="field">Loan amount (₹)<input type="number" name="principal" required min="1" step="any" inputmode="decimal" value="${l.principal}"></label>
+    <label class="field">Interest rate (% p.a.) <span class="hint">0 for no-cost EMI</span><input type="number" name="rate" required min="0" max="60" step="any" inputmode="decimal" value="${l.rate}"></label>
+    <label class="field">Tenure: years<input type="number" name="yrs" min="0" max="40" step="1" inputmode="numeric" value="${yrs}"></label>
+    <label class="field">+ months<input type="number" name="mos" min="0" max="480" step="1" inputmode="numeric" value="${mos}"></label>
+    <label class="field">First EMI date<input type="date" name="firstDue" required value="${l.firstDue}"></label>
+    <label class="field">EMI amount (₹) <span class="hint">leave blank to calculate</span><input type="number" name="emi" min="0" step="any" inputmode="decimal" value="${l.emi||''}" placeholder="auto"></label>
+    <label class="field">Account / loan no. <span class="hint">optional</span><input type="text" name="account" maxlength="40" value="${esc(l.account||'')}"></label>
+    <label class="field full">Notes <span class="hint">optional</span><textarea name="notes" maxlength="500" placeholder="Auto-debit from salary account, prepayment rules…">${esc(l.notes)}</textarea></label>
+    ${isNew?`<label class="check full"><input type="checkbox" name="markPast" checked><span>I've already paid every EMI due before today<br><span class="small muted">Untick if you want to mark them one by one.</span></span></label>`:''}
+    <div class="full" id="lf-prev"></div>
+  </div></div>
+  <div class="dlg-foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary" type="submit">${isNew?'Add loan':'Save changes'}</button></div></form>`;
+  const f=$('#lf');
+  const read=()=>{const fd=new FormData(f);return {name:fd.get('name').trim(),lender:fd.get('lender').trim(),type:fd.get('type'),principal:+fd.get('principal'),rate:+fd.get('rate'),
+    tenure:(+fd.get('yrs')||0)*12+(+fd.get('mos')||0),firstDue:fd.get('firstDue'),emi:+fd.get('emi')||0,notes:fd.get('notes').trim(),account:fd.get('account').trim()}};
+  const prev=()=>{const v=read();const el=$('#lf-prev');
+    if(!(v.principal>0&&v.tenure>0&&v.rate>=0&&v.firstDue)){el.innerHTML='';return}
+    const s=buildSchedule(Object.assign({},v,{prepayments:[]}));const int=s.rows.reduce((a,r)=>a+r.interest,0);const calc=calcEmi(v.principal,v.rate,v.tenure);
+    const last=s.rows[s.rows.length-1];
+    el.innerHTML=s.broken?`<div class="callout bad">An EMI of ${money(v.emi)} does not cover the interest. Increase it, or leave it blank.</div>`:
+      `<div class="preview"><div>EMI<b>${money(s.emi)}</b></div><div>Total interest<b>${money(int)}</b></div><div>Last EMI<b>${last?fmtD(last.date,'my'):'–'}</b></div></div>
+      ${v.emi>0&&Math.abs(v.emi-calc)>1?`<p class="small muted" style="margin:6px 0 0">Calculated EMI would be ${money2(calc)}. Using yours: ${s.rows.length} EMIs.</p>`:''}`};
+  f.addEventListener('input',prev);prev();
+  f.addEventListener('submit',e=>{e.preventDefault();const v=read();
+    if(!v.name){f.name.focus();return}
+    if(!(v.tenure>0)){f.yrs.setCustomValidity('Enter a tenure');f.yrs.reportValidity();f.yrs.setCustomValidity('');return}
+    if(isNew){const loan=Object.assign({id:uid(),created:todayISO(),prepayments:[],paid:{}},v);
+      if(f.markPast&&f.markPast.checked){const t=todayISO();for(const r of buildSchedule(loan).rows){if(r.date<t)loan.paid[r.no]=true}}
+      db.loans.push(loan);save();dlg.close();location.hash='#/loan/'+loan.id;toast('Loan added');}
+    else{const old=JSON.stringify(l);Object.assign(l,v);
+      const n=buildSchedule(l).rows.length;for(const k of Object.keys(l.paid||{}))if(+k>n)delete l.paid[k];
+      save();dlg.close();render();toast('Changes saved',()=>{Object.assign(l,JSON.parse(old));save();render()})}
+  });
+  dlg.showModal();setTimeout(()=>f.name.focus(),30);
+}
+
+function prepayForm(l){
+  const I=info(l);
+  dlg.innerHTML=`<form method="dialog" id="pf"><div class="dlg-head"><h2>Prepayment · ${esc(l.name)}</h2><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+  <div class="dlg-body"><div class="grid-form">
+    <label class="field">Amount (₹)<input type="number" name="amount" required min="1" max="${Math.ceil(I.remPrincipal)}" step="any" inputmode="decimal"></label>
+    <label class="field">Date<input type="date" name="date" required value="${todayISO()}"></label>
+    <div class="field full">After this prepayment
+      <label class="check"><input type="radio" name="mode" value="tenure" checked><span>Keep the EMI, finish sooner <span class="small muted">(saves more interest)</span></span></label>
+      <label class="check"><input type="radio" name="mode" value="emi"><span>Keep the end date, pay a lower EMI</span></label></div>
+    <div class="full" id="pf-prev"><p class="muted small">Outstanding principal: ${money(I.remPrincipal)}</p></div>
+  </div></div>
+  <div class="dlg-foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary" type="submit">Save prepayment</button></div></form>`;
+  const f=$('#pf');
+  const read=()=>({amount:+f.amount.value||0,date:f.date.value,mode:f.mode.value});
+  f.addEventListener('input',()=>{const v=read();if(!(v.amount>0)||!v.date)return;
+    const sim=Object.assign({},l,{prepayments:[...(l.prepayments||[]),Object.assign({id:'x'},v)]});
+    const s=buildSchedule(sim);const real=s.rows.filter(r=>!r.closedByPrepay);const int=real.reduce((a,r)=>a+r.interest,0);
+    const after=real.find(r=>r.date>=v.date);
+    $('#pf-prev').innerHTML=`<div class="preview"><div>Interest saved<b style="color:var(--good)">${money(I.totalInterest-int)}</b></div><div>${v.mode==='emi'?'New EMI':'EMI'}<b>${money(after?after.emi:0)}</b></div><div>Loan ends<b>${real.length?fmtD(real[real.length-1].date,'my'):'now'}</b></div></div>`});
+  f.addEventListener('submit',e=>{e.preventDefault();const v=read();if(!(v.amount>0))return;
+    l.prepayments=l.prepayments||[];l.prepayments.push(Object.assign({id:uid()},v));
+    const n=buildSchedule(l).rows.length;for(const k of Object.keys(l.paid||{}))if(+k>n)delete l.paid[k];
+    save();dlg.close();render();toast('Prepayment saved')});
+  dlg.showModal();setTimeout(()=>f.amount.focus(),30);
+}
+
+function confirmDlg(title,msg,okLabel,onOk){
+  dlg.innerHTML=`<form method="dialog"><div class="dlg-head"><h2>${esc(title)}</h2></div><div class="dlg-body"><p style="margin:0">${msg}</p></div>
+  <div class="dlg-foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary" style="background:var(--bad);border-color:var(--bad);color:#fff" value="ok">${esc(okLabel)}</button></div></form>`;
+  dlg.onclose=()=>{dlg.onclose=null;if(dlg.returnValue==='ok')onOk()};dlg.returnValue='';dlg.showModal();
+}
+
+/* ---------- exports ---------- */
+function csvFor(l){const I=info(l);const q=(s)=>'"'+String(s).replace(/"/g,'""')+'"';
+  const lines=[['EMI no','Due date','EMI','Principal','Interest','Prepayment','Balance','Status'].join(',')];
+  for(const r of I.rows)lines.push([r.closedByPrepay?'':r.no,r.date,r.emi.toFixed(2),r.principal.toFixed(2),r.interest.toFixed(2),r.prepay.toFixed(2),r.balance.toFixed(2),r.closedByPrepay?'Closed':r.paid?'Paid':r.date<todayISO()?'Overdue':'Due'].join(','));
+  download(l.name.replace(/[^\w-]+/g,'_')+'_schedule.csv','\ufeff'+q(l.name)+'\n'+lines.join('\n'),'text/csv')}
+function ics(loans){
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';const days=Math.max(1,+db.settings.reminderDays||1);
+  const fold=(s)=>s.replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+  let out=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//EMI Tracker//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  for(const l of loans)for(const r of info(l).rows){if(r.paid||r.closedByPrepay||r.date<todayISO())continue;
+    const d=r.date.replace(/-/g,''),e=addMonthsISO(r.date,0);const nd=parseD(e);nd.setDate(nd.getDate()+1);
+    out.push('BEGIN:VEVENT','UID:'+l.id+'-'+r.no+'@emi-tracker','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+iso(nd).replace(/-/g,''),
+      'SUMMARY:'+fold('EMI due: '+l.name+' '+money(r.emi)),'DESCRIPTION:'+fold('EMI '+r.no+' of '+info(l).count+(l.lender?' · '+l.lender:'')+(l.account?' · A/c '+l.account:'')),
+      'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+fold('EMI due: '+l.name),'TRIGGER:-P'+days+'D','END:VALARM','END:VEVENT')}
+  out.push('END:VCALENDAR');return out.join('\r\n');
+}
+
+/* ---------- sample data ---------- */
+function sample(){
+  const t=todayISO(),m=(n,day)=>addMonthsISO(t.slice(0,8)+String(day).padStart(2,'0'),n);
+  const loans=[
+    {name:'Home loan',lender:'SBI',type:'home',principal:4500000,rate:8.5,tenure:240,firstDue:m(-38,5),notes:'Auto-debit from salary account.',account:'HL-30021'},
+    {name:'Car loan',lender:'HDFC Bank',type:'car',principal:650000,rate:9.2,tenure:60,firstDue:m(-22,10)},
+    {name:'iPhone 16',lender:'Bajaj Finserv',type:'consumer',principal:79900,rate:0,tenure:12,firstDue:m(-4,2)},
+    {name:'Personal loan',lender:'ICICI Bank',type:'personal',principal:300000,rate:11.5,tenure:36,firstDue:m(-9,15)}];
+  for(const v of loans){const l=Object.assign({id:uid(),created:t,prepayments:[],paid:{},emi:0,notes:'',account:''},v);
+    if(l.type==='home')l.prepayments.push({id:uid(),date:m(-14,20),amount:200000,mode:'tenure'});
+    for(const r of buildSchedule(l).rows)if(r.date<t)l.paid[r.no]=true;
+    if(l.type==='personal'){const od=buildSchedule(l).rows.filter(r=>r.date<t).pop();if(od)delete l.paid[od.no]}
+    db.loans.push(l)}
+  save();render();toast('Sample loans added. Erase them any time in Settings.');
+}
+
+/* ---------- actions ---------- */
+function setPaid(l,no,val){l.paid=l.paid||{};if(val)l.paid[no]=todayISO();else delete l.paid[no]}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-action],[data-close]');if(!b)return;
+  if(b.hasAttribute('data-close')){dlg.close();return}
+  const a=b.dataset.action,l=b.dataset.loan&&loanById(b.dataset.loan);
+  switch(a){
+    case 'add-loan':loanForm();break;
+    case 'sample':sample();break;
+    case 'edit-loan':loanForm(l);break;
+    case 'prepay':prepayForm(l);break;
+    case 'pay':{const no=+b.dataset.no;setPaid(l,no,true);save();render();toast(`${l.name}: EMI ${no} marked paid`,()=>{setPaid(l,no,false);save();render()});break}
+    case 'unpay':{const no=+b.dataset.no,was=l.paid[no];setPaid(l,no,false);save();render();toast(`EMI ${no} marked unpaid`,()=>{l.paid[no]=was;save();render()});break}
+    case 'pay-upto':{const t=todayISO(),snap=JSON.stringify(l.paid||{});let c=0;for(const r of info(l).rows)if(!r.paid&&!r.closedByPrepay&&r.date<=t){setPaid(l,r.no,true);c++}
+      save();render();toast(c?`${c} EMI${c>1?'s':''} marked paid`:'Nothing due to mark',c?()=>{l.paid=JSON.parse(snap);save();render()}:null);break}
+    case 'pay-overdue':{const snap=db.loans.map(x=>JSON.stringify(x.paid||{}));let c=0;for(const x of db.loans)for(const r of info(x).overdue){setPaid(x,r.no,true);c++}
+      save();render();toast(`${c} overdue EMI${c>1?'s':''} marked paid`,()=>{db.loans.forEach((x,i)=>x.paid=JSON.parse(snap[i]));save();render()});break}
+    case 'del-pp':{const i=l.prepayments.findIndex(p=>p.id===b.dataset.pp);const [pp]=l.prepayments.splice(i,1);save();render();toast('Prepayment removed',()=>{l.prepayments.push(pp);save();render()});break}
+    case 'del-loan':confirmDlg('Delete '+l.name+'?','This removes the loan, its payment history and prepayments.','Delete loan',()=>{const i=db.loans.indexOf(l);db.loans.splice(i,1);save();location.hash='#/loans';toast('Loan deleted',()=>{db.loans.splice(i,0,l);save();render()})});break;
+    case 'sched-filter':scheduleFilter=b.dataset.f;render();break;
+    case 'csv':csvFor(l);break;
+    case 'ics':download(l.name.replace(/[^\w-]+/g,'_')+'_EMIs.ics',ics([l]),'text/calendar');toast('Calendar file downloaded. Open it to add reminders.');break;
+    case 'ics-all':download('EMI_reminders.ics',ics(activeLoans()),'text/calendar');toast('Calendar file downloaded. Open it to add reminders.');break;
+    case 'cal':{const d=+b.dataset.d;calMonth=d===0?todayISO().slice(0,7):addMonthsISO(calMonth+'-01',d).slice(0,7);render();break}
+    case 'calc-to-loan':{const n=(+$('#c-y').value||0)*12+(+$('#c-m').value||0);loanForm(null,{principal:+$('#c-p').value,rate:+$('#c-r').value,tenure:n});break}
+    case 'theme':db.settings.theme=b.dataset.t;save();applyTheme();render();break;
+    case 'export':download('emi-tracker-backup-'+todayISO()+'.json',JSON.stringify(db,null,2),'application/json');break;
+    case 'erase':confirmDlg('Erase all data?','Every loan, payment and setting in this browser will be deleted. Export a backup first if you might need it.','Erase everything',()=>{db=blank();save();applyTheme();location.hash='#/';render();toast('All data erased')});break;
+  }
+});
+document.addEventListener('input',e=>{
+  if(e.target.closest('#c-p,#c-r,#c-y,#c-m'))calcUpdate();
+  if(e.target.closest('#p-l,#p-a,#p-rep'))prepayCalcUpdate();
+  if(e.target.id==='s-inc'){db.settings.income=+e.target.value||0;save()}
+  if(e.target.id==='s-rem'){db.settings.reminderDays=Math.max(0,Math.min(30,+e.target.value||0));save()}
+});
+document.addEventListener('change',e=>{
+  if(e.target.id!=='s-imp'||!e.target.files[0])return;const file=e.target.files[0];
+  file.text().then(t=>{const d=JSON.parse(t);if(!d||!Array.isArray(d.loans))throw new Error('bad');
+    const ok=d.loans.every(l=>l&&l.id&&l.name&&+l.principal>0&&+l.tenure>0&&/^\d{4}-\d{2}-\d{2}$/.test(l.firstDue));if(!ok)throw new Error('bad');
+    confirmDlg('Replace your data?',`The backup has ${d.loans.length} loan${d.loans.length===1?'':'s'}. It will replace the ${db.loans.length} in this browser.`,'Replace',()=>{
+      db=Object.assign(blank(),d,{settings:Object.assign(blank().settings,d.settings)});save();applyTheme();render();toast('Backup imported')})})
+  .catch(()=>toast('That file is not an EMI Tracker backup'));e.target.value='';
+});
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+
+/* ---------- router ---------- */
+function render(){
+  const h=location.hash.replace(/^#\/?/,'');const [page,arg]=h.split('/');
+  const nav=page===''?'home':page==='loan'?'loans':page;
+  document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav===nav)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  app.innerHTML=page==='loans'?viewLoans():page==='loan'?viewLoan(arg):page==='calendar'?viewCalendar():page==='calc'?viewCalc():page==='settings'?viewSettings():viewHome();
+  if(page==='calc'){calcUpdate();prepayCalcUpdate()}
+  document.title=({loans:'Loans',loan:(loanById(arg)||{}).name||'Loan',calendar:'Payments',calc:'Calculator',settings:'Settings'}[page]||'Overview')+' · EMI Tracker';
+}
+window.addEventListener('hashchange',()=>{scheduleFilter='all';render();scrollTo(0,0)});
+window.addEventListener('storage',e=>{if(e.key===KEY){db=load();cache.clear();applyTheme();render()}});
+/* refresh "today" when the app is reopened on a new day */
+let renderedDay=todayISO();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&todayISO()!==renderedDay){renderedDay=todayISO();cache.clear();render()}});
+applyTheme();render();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

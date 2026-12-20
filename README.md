@@ -48,6 +48,21 @@ A two-sided marketplace connecting college students with local employers in Pune
 
 [SkillzBridge in Figma](https://www.figma.com/design/3LVY1Xf2KYK8EpIQqpmlge/skill-bridge)
 
+## EMI Tracker (`emi/`)
+
+A personal loan and EMI tracker. Open `emi/index.html` through a local server (see below), add your loans, or try it with sample loans.
+
+- **Overview**: total monthly EMIs, what is left to pay this month, total outstanding, debt-free date, overdue alerts, the next 30 days of EMIs, and a 24-month chart of EMI outflow that shows when each loan ends
+- **EMI-to-income share**: add your take-home pay in Settings to see what share goes to EMIs
+- **Loans**: home, car, personal, education, gold, credit card and no-cost EMIs. Enter the amount, rate, tenure and first EMI date; the EMI is calculated, or you can enter your lender's figure
+- **Loan detail**: progress, interest paid and still to come, an outstanding-balance chart, and the full repayment schedule with principal and interest for each EMI. Mark EMIs paid one at a time or all up to today
+- **Prepayments**: record part-payments and choose a shorter tenure or a lower EMI; the app shows the interest saved and the new end date
+- **Payments**: a month-by-month list of every EMI, paid and unpaid
+- **Calculator**: EMI calculator, plus a one-off or yearly prepayment comparison for any of your loans
+- **Reminders and exports**: download an `.ics` file to add EMI reminders to your calendar, export a schedule as CSV, and back up or restore all data as JSON
+
+Everything is stored in this browser (localStorage); nothing is sent anywhere. It works offline and can be added to a phone's home screen.
+
 ## About this site
 
 - Single-page static site: plain HTML, CSS and a little JavaScript, with no build step
@@ -65,7 +80,7 @@ For the CutFlow app, serve the folder so the browser allows storage and video ac
 python3 -m http.server 8000
 ```
 
-then open http://localhost:8000/cutflow/.
+then open http://localhost:8000/cutflow/ (or http://localhost:8000/emi/ for the EMI Tracker).
 
 ## Contact
 
