@@ -27,6 +27,7 @@
   --shadow:none;color-scheme:dark;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 @media (min-width:760px){body{padding-bottom:0}}
@@ -218,6 +219,7 @@ const LOAN_TYPES = {
   personal:{label:'Personal loan',icon:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'},
   education:{label:'Education loan',icon:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>'},
   gold:{label:'Gold loan',icon:'<path d="M4 18l3-8h10l3 8z"/><path d="M9 10l1.5-4h3L15 10"/>'},
+  quick:{label:'Quick loan (uneven instalments)',icon:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'},
   app:{label:'Instant loan app',icon:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 7h4M12 10v6M10 12.5h3a1.5 1.5 0 0 1 0 3h-3"/>'},
   consumer:{label:'Consumer / no-cost EMI',icon:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>'},
   card:{label:'Credit card EMI',icon:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>'},
@@ -231,7 +233,7 @@ const LOAN_TYPES = {
 const LENDER_KINDS={bank:'Bank',sfb:'Small finance bank',nbfc:'NBFC',hfc:'Housing finance',app:'Loan app',paylater:'Pay later / credit line',gold:'Gold loan'};
 const LENDERS=[
   // loan and credit-line apps
-  ['mPokket','app','app personal'],['True Balance','app','app personal'],['KreditBee','app','app personal'],['MoneyView','app','app personal'],
+  ['mPokket','app','quick app personal'],['True Balance','app','app personal'],['KreditBee','app','app personal'],['MoneyView','app','app personal'],
   ['Navi','app','app personal home'],['Fibe (EarlySalary)','app','app personal'],['CASHe','app','app personal'],['PaySense','app','app personal'],
   ['Kissht','app','app personal consumer'],['Ring','paylater','app consumer'],['StashFin','app','app personal'],['MoneyTap','app','app personal'],
   ['Dhani','app','app personal'],['Prefr','app','app personal'],['Zype','app','app personal'],['Olyv (SmartCoin)','app','app personal'],
@@ -270,6 +272,16 @@ const LENDERS=[
   ['AU Small Finance Bank','sfb','home car personal gold card business'],['Ujjivan Small Finance Bank','sfb','home personal business'],
   ['Equitas Small Finance Bank','sfb','home car business gold'],['Jana Small Finance Bank','sfb','home business gold']
 ].map(([name,kind,types])=>({name,kind,types:types.split(' ')}));
+/* mPokket late-payment table (from its Key Fact Statement, Sep 2026).
+   Each row: [instalment from, to, DPD 1-10, 11-20, 21-30, 31-40, 41-50, 51-60, every 10 days from DPD 61, maximum]. */
+const MPOKKET_LATE=[[1,100,4,3,3,2,2,2,0.6,40],[101,250,10,7.5,7.5,5,5,5,1.5,100],[251,500,20,15,15,10,10,10,3,200],[501,1000,40,30,30,20,20,20,6,400],
+  [1001,1500,60,45,45,30,30,30,9,600],[1501,2000,80,60,60,40,40,40,12,800],[2001,2500,100,75,75,50,50,50,15,1000],[2501,3000,120,90,90,60,60,60,18,1200],
+  [3001,3500,140,105,105,70,70,70,21,1400],[3501,5000,200,150,150,100,100,100,30,2000],[5001,7500,300,225,225,150,150,150,45,3000],
+  [7501,10000,400,300,300,200,200,200,60,4000],[10001,12500,500,375,375,250,250,250,75,5000],[12501,15000,600,450,450,300,300,300,90,6000],
+  [15001,17500,700,525,525,350,350,350,105,7000],[17501,20000,800,600,600,400,400,400,120,8000]];
+const QUICK_DEFAULTS={firstPct:40,repayFeePct:0.1,forePct:4.75,gst:18,bounce:150,autopay:true,lateTable:'mpokket'};
+const isQuick=(l)=>l&&l.type==='quick';
+const qv=(l,k)=>l[k]!=null&&l[k]!==''?+l[k]:QUICK_DEFAULTS[k];
 const findLender=(n)=>{n=String(n||'').trim().toLowerCase();return n?LENDERS.find(x=>x.name.toLowerCase()===n||x.name.toLowerCase().split(' (')[0]===n):null};
 
 /* ---------- storage ---------- */
@@ -347,7 +359,69 @@ const r2=(v)=>Math.round(v*100)/100;
 /* Build the repayment schedule for a loan, applying prepayments.
    A prepayment dated on or before an EMI's due date (and after the previous one)
    is applied to the balance just before that EMI. */
+/* Quick loan (mPokket style): the first instalment repays firstPct% of the principal, the rest is
+   split equally. Interest is on the balance still owed: the first instalment on actual days from
+   disbursal (365-day year), later ones on 30-day months (rate/12). A small repayment fee is
+   charged on each instalment. After an early payoff, later instalments are principal plus the
+   prepayment fee (capped at that instalment's interest) and no interest. */
+function quickSchedule(loan){
+  const P=+loan.principal,rate=+loan.rate,n=Math.max(1,Math.round(+loan.tenure)),pct=qv(loan,'firstPct');
+  const first=n===1?P:Math.round(P*pct/100),rest=n>1?(P-first)/(n-1):0,fc=loan.foreclosed;
+  const feeRate=qv(loan,'forePct')/100*(1+qv(loan,'gst')/100);
+  let bal=P;const rows=[];
+  for(let i=1;i<=n;i++){
+    const due=addMonthsISO(loan.firstDue,i-1);
+    const prin=i===n?bal:i===1?first:r2(rest);
+    let interest=i===1?Math.round(P*rate*(loan.disbursed?Math.max(0,daysBetween(loan.disbursed,loan.firstDue)):30)/36500):Math.round(bal*rate/1200);
+    let foreFee=0;const closedEarly=!!(fc&&i>fc.immNo);
+    if(closedEarly){foreFee=Math.min(interest,r2(prin*feeRate));interest=0}
+    const inst=r2(prin+interest+foreFee);
+    bal=r2(bal-prin);
+    rows.push({no:i,date:due,emi:inst,interest,principal:prin,prepay:0,balance:bal,fee:r2(inst*qv(loan,'repayFeePct')/100),foreFee,closedEarly});
+  }
+  return {rows,emi:rows[0]?rows[0].emi:0,broken:!(P>0)};
+}
+
+/* Estimated amount owed today on an overdue quick-loan instalment: the late-payment charge for
+   the days past due, interest at the loan rate for those days, and the bounce charge if autopay
+   failed, within the caps in the KFS (penal charges stop at 2x the instalment, total at 3x). */
+function lateEstimate(loan,row,asOf){
+  if(!isQuick(loan)||row.paid)return null;
+  const dpd=daysBetween(row.date,asOf||todayISO());if(dpd<1)return null;
+  const inst=row.emi;let late=0;
+  if((loan.lateTable||QUICK_DEFAULTS.lateTable)==='mpokket'){
+    const t=MPOKKET_LATE.find(x=>inst<=x[1])||MPOKKET_LATE[MPOKKET_LATE.length-1];
+    [1,11,21,31,41,51].forEach((d,k)=>{if(dpd>=d)late+=t[2+k]});
+    if(dpd>=61)late+=t[8]*(Math.floor((dpd-61)/10)+1);
+    late=Math.min(late,t[9]);
+  }
+  const bounce=(loan.autopay??QUICK_DEFAULTS.autopay)&&dpd>=2?qv(loan,'bounce'):0;
+  const iadd=r2(inst*(+loan.rate)*dpd/36500);
+  const penal=Math.min(late+bounce,Math.max(0,inst-iadd));
+  const total=r2(Math.min(3*inst,inst+iadd+penal));
+  return {dpd,late,bounce,iadd,penal,extra:r2(total-inst),total};
+}
+const dueNow=(loan,row)=>{const e=lateEstimate(loan,row);return e?e.total:row.emi};
+
+/* Payoff quote for a quick loan, following the lender's foreclosure terms: overdue instalments
+   with their charges, the next instalment in full, then only the principal of later instalments
+   plus the prepayment fee (fee + GST), each capped at what that instalment would have cost. */
+function forecloseQuote(l,asOf){
+  asOf=asOf||todayISO();const paid=l.paid||{};
+  const rows=quickSchedule(Object.assign({},l,{foreclosed:null})).rows.map(r=>Object.assign(r,{paid:!!paid[r.no]}));
+  const unpaid=rows.filter(r=>!r.paid),overdue=unpaid.filter(r=>r.date<asOf),upcoming=unpaid.filter(r=>r.date>=asOf);
+  if(!upcoming.length)return null;
+  const imm=upcoming[0],later=upcoming.slice(1),feeRate=qv(l,'forePct')/100*(1+qv(l,'gst')/100),rf=qv(l,'repayFeePct')/100;
+  const overdueAmt=overdue.reduce((s,r)=>s+(lateEstimate(l,r,asOf)||{total:r.emi}).total,0);
+  const laterPrin=later.reduce((s,r)=>s+r.principal,0),laterFee=later.reduce((s,r)=>s+Math.min(r.interest,r2(r.principal*feeRate)),0);
+  const base=overdueAmt+imm.emi+laterPrin+laterFee,total=r2(base*(1+rf));
+  const scheduled=r2(overdueAmt+upcoming.reduce((s,r)=>s+r.emi,0))*(1+rf);
+  return {asOf,overdue,overdueAmt,imm,later,laterPrin,laterFee,total,scheduled:r2(scheduled),saving:r2(scheduled-total),
+    coolingOff:!!(l.disbursed&&daysBetween(l.disbursed,asOf)<=1&&!Object.keys(paid).length)};
+}
+
 function buildSchedule(loan){
+  if(isQuick(loan))return quickSchedule(loan);
   const P=+loan.principal, rate=+loan.rate, n=Math.round(+loan.tenure), r=rate/1200;
   let emi = +loan.emi>0 ? +loan.emi : calcEmi(P,rate,n);
   emi = r2(emi);
@@ -376,16 +450,17 @@ function buildSchedule(loan){
   return {rows,emi,broken};
 }
 
-/* True yearly cost (effective annual rate, %) counting the upfront fee:
-   solves for the monthly rate where EMIs and prepayments equal the cash received. */
+/* True yearly cost (APR, %) counting everything deducted upfront and per-instalment fees:
+   the monthly rate at which the repayments equal the cash received, times 12, as lenders
+   state APR in a Key Fact Statement. */
 function apr(loan){
   const got=+loan.principal-(+loan.fee||0);if(!(got>0))return null;
   const {rows,broken}=buildSchedule(loan);if(broken||!rows.length)return null;
-  const flows=rows.map(r=>r.emi+r.prepay);
+  const flows=rows.map(r=>r.emi+r.prepay+(r.fee||0));
   const pv=(m)=>flows.reduce((s,c,k)=>s+c/Math.pow(1+m,k+1),0);
   let lo=0,hi=1;if(pv(hi)>got)return null;
   for(let i=0;i<80;i++){const mid=(lo+hi)/2;if(pv(mid)>got)lo=mid;else hi=mid}
-  return (Math.pow(1+lo,12)-1)*100;
+  return lo*1200;
 }
 
 /* Cached derived figures per loan */
@@ -408,11 +483,11 @@ function info(loan){
   const lastRow=real[real.length-1]||null;
   const closed=!firstUnpaid;
   const totalInterest=real.reduce((s,r)=>s+r.interest,0);
-  const orig=buildSchedule(Object.assign({},loan,{prepayments:[]}));
+  const orig=buildSchedule(Object.assign({},loan,{prepayments:[],foreclosed:null}));
   const origInterest=orig.rows.reduce((s,r)=>s+r.interest,0);
   const res={rows,emi,broken,paidCount,paidPrincipal,paidInterest,remPrincipal:r2(remPrincipal),remInterest,overdue,next,
     firstUnpaid,lastRow,closed,totalInterest,totalPrepaid,origInterest,origCount:orig.rows.length,
-    count:real.length,currentEmi:firstUnpaid?firstUnpaid.emi:0,
+    count:real.length,currentEmi:firstUnpaid?firstUnpaid.emi:0,totalFees:real.reduce((s,r)=>s+(r.fee||0),0),totalPayable:real.reduce((s,r)=>s+r.emi+(r.fee||0),0),
     progress:+loan.principal>0?(+loan.principal-remPrincipal)/(+loan.principal):1};
   cache.set(k,res);return res;
 }
@@ -453,7 +528,7 @@ function allDues(){
 function dueStatus(row){
   if(row.paid)return {cls:'good',label:'Paid'};
   const d=daysBetween(todayISO(),row.date);
-  if(d<0)return {cls:'bad',label:'Overdue'};
+  if(d<0)return {cls:'bad',label:'Overdue · '+(-d)+(d===-1?' day':' days')};
   if(d<=db.settings.reminderDays)return {cls:'warn',label:d===0?'Due today':'Due '+relDays(d)};
   return {cls:'',label:'Upcoming'};
 }
@@ -463,7 +538,7 @@ function dueRow(loan,row,showLoan=true){
     <div class="datebox ${st.cls==='bad'?'bad':st.cls==='warn'?'warn':''}"><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}</span></div>
     <div class="who">${showLoan?`<a href="#loan-${loan.id}">${esc(loan.name)}</a>`:`<b>EMI ${row.no}</b>`}
       <div class="small muted">${showLoan?'EMI '+row.no+' of '+info(loan).count+' · ':''}${fmtD(row.date)} <span class="pill ${st.cls}">${st.label}</span></div></div>
-    <div class="amt">${money(row.emi)}</div>
+    <div class="amt">${(()=>{const e=lateEstimate(loan,row);return e?`<span data-tip="Estimate: ${money(row.emi)} instalment + ${money(e.late)} late charge${e.bounce?' + '+money(e.bounce)+' bounce charge':''} + ${money2(e.iadd)} interest for ${e.dpd} days">${money(e.total)}</span><div class="small" style="color:var(--bad);font-weight:500">incl. ~${money(e.extra)} late</div>`:money(row.emi)})()}</div>
     <div class="act"><button class="btn sm" data-action="pay" data-loan="${loan.id}" data-no="${row.no}">Mark paid</button></div>
   </li>`;
 }
@@ -531,7 +606,7 @@ function viewHome(){
   const act=activeLoans(),today=todayISO();
   let monthly=0,out=0,intLeft=0,intPaid=0,odAmt=0,odCount=0,last=null;
   for(const l of db.loans){const I=info(l);intPaid+=I.paidInterest;if(I.closed)continue;monthly+=I.currentEmi;out+=I.remPrincipal;intLeft+=I.remInterest;
-    odCount+=I.overdue.length;odAmt+=I.overdue.reduce((s,r)=>s+r.emi,0);if(I.lastRow&&(!last||I.lastRow.date>last))last=I.lastRow.date}
+    odCount+=I.overdue.length;odAmt+=I.overdue.reduce((s,r)=>s+dueNow(l,r),0);if(I.lastRow&&(!last||I.lastRow.date>last))last=I.lastRow.date}
   const thisMonth=today.slice(0,7);
   const dues=allDues();
   const monthDues=dues.filter(d=>d.row.date.slice(0,7)===thisMonth);
@@ -595,36 +670,41 @@ function viewLoan(id){
     if(r.closedByPrepay)return sep+`<tr class="is-paid"><td>–</td><td>${fmtD(r.date)}</td><td colspan="4">Closed by prepayment of ${money(r.prepay)}</td><td><span class="pill good">Closed</span></td></tr>`;
     const st=dueStatus(r);
     return sep+`<tr class="${r.paid?'is-paid':''} ${r.no===nextNo?'is-next':''}"><td>${r.no}</td><td>${fmtD(r.date)}${r.prepay?`<span class="pp">+ ${money(r.prepay)} prepaid</span>`:''}</td>
-    <td class="num">${money2(r.emi)}</td><td class="num">${money2(r.principal)}</td><td class="num">${money2(r.interest)}</td><td class="num">${money(r.balance)}</td>
+    <td class="num">${money2(r.emi)}${r.fee?`<span class="pp" style="color:var(--muted)">+ ${money2(r.fee)} fee</span>`:''}${r.closedEarly?`<span class="pp">paid early${r.foreFee?' · incl. '+money2(r.foreFee)+' prepay fee':''}</span>`:''}${(()=>{const e=lateEstimate(l,r);return e?`<span class="pp" style="color:var(--bad)">~${money(e.total)} today</span>`:''})()}</td><td class="num">${money2(r.principal)}</td><td class="num">${money2(r.interest)}</td><td class="num">${money(r.balance)}</td>
     <td>${r.paid?`<button class="btn sm ghost" data-action="unpay" data-loan="${l.id}" data-no="${r.no}" title="Paid ${r.paidOn&&r.paidOn!==true?fmtD(r.paidOn):''} · click to undo"><span class="pill good">✓ Paid</span></button>`:`<button class="btn sm" data-action="pay" data-loan="${l.id}" data-no="${r.no}">${st.cls==='bad'?'<span style="color:var(--bad)">Overdue · pay</span>':'Mark paid'}</button>`}</td></tr>`}).join('');
   const pps=[...(l.prepayments||[])].sort((a,b)=>a.date.localeCompare(b.date));
   return `<div class="page-head"><div class="row" style="gap:14px;align-items:center"><div class="loan-ico" style="width:48px;height:48px">${icon(l.type)}</div>
     <div><div class="small"><a href="#loans">Loans</a> /</div><h1>${esc(l.name)}</h1><div class="small muted">${esc(l.lender||'')}${l.lender?' · ':''}${findLender(l.lender)?LENDER_KINDS[findLender(l.lender).kind]+' · ':''}${t.label}${l.account?' · A/c '+esc(l.account):''}</div></div></div>
-    <div class="row"><button class="btn" data-action="edit-loan" data-loan="${l.id}">Edit</button><button class="btn" data-action="prepay" data-loan="${l.id}">+ Prepayment</button>
+    <div class="row"><button class="btn" data-action="edit-loan" data-loan="${l.id}">Edit</button>${isQuick(l)?(I.closed?'':`<button class="btn" data-action="foreclose" data-loan="${l.id}">Pay off early</button>`):`<button class="btn" data-action="prepay" data-loan="${l.id}">+ Prepayment</button>`}
     <button class="btn" data-action="ics" data-loan="${l.id}" title="Download calendar reminders for the EMIs left">Add to calendar</button></div></div>
   ${I.broken?`<div class="callout bad" style="margin-bottom:16px">The EMI you entered (${money(I.emi)}) does not cover the monthly interest, so this loan would never be repaid. Check the EMI amount or interest rate.</div>`:''}
-  ${I.overdue.length?`<div class="callout bad" style="margin-bottom:16px"><b>${I.overdue.length} EMI${I.overdue.length>1?'s':''} overdue (${money(I.overdue.reduce((s,r)=>s+r.emi,0))}).</b> Late payments can add penalty charges and hurt your credit score.</div>`:''}
+  ${I.overdue.length?(isQuick(l)?`<div class="callout bad" style="margin-bottom:16px"><b>${I.overdue.length} instalment${I.overdue.length>1?'s':''} overdue: about ${money(I.overdue.reduce((s,r)=>s+dueNow(l,r),0))} to pay today</b>, of which ~${money(I.overdue.reduce((s,r)=>s+(lateEstimate(l,r)||{extra:0}).extra,0))} is late charges and interest. Charges go up every 10 days. This is an estimate from the KFS; your lender's app shows the exact amount.</div>`:
+    `<div class="callout bad" style="margin-bottom:16px"><b>${I.overdue.length} EMI${I.overdue.length>1?'s':''} overdue (${money(I.overdue.reduce((s,r)=>s+r.emi,0))}).</b> Late payments can add penalty charges and hurt your credit score.</div>`):''}
+  ${l.foreclosed?`<div class="callout good" style="margin-bottom:16px"><b>Paid off early on ${fmtD(l.foreclosed.date)} for ${money(l.foreclosed.amount)}.</b> That saved about ${money(I.origInterest-I.totalInterest-I.rows.reduce((s,r)=>s+(r.foreFee||0),0))} in interest after the prepayment fee. <button class="btn sm" data-action="unforeclose" data-loan="${l.id}" style="margin-left:4px">Undo</button></div>`:''}
   <div class="cols">
     <section class="card"><div class="row" style="gap:20px;align-items:center;flex-wrap:nowrap">${ring(I.progress)}
-      <div class="kv" style="flex:1"><div>Outstanding<b>${money(I.remPrincipal)}</b></div><div>EMI<b>${money(I.closed?I.emi:I.currentEmi)}</b></div><div>Next due<b>${I.closed?'Closed':I.firstUnpaid?fmtD(I.firstUnpaid.date):'–'}</b></div>
-      <div>EMIs paid<b>${I.paidCount} / ${I.count}</b></div><div>Interest paid<b>${money(I.paidInterest)}</b></div><div>Interest left<b>${money(I.remInterest)}</b></div></div></div>
+      <div class="kv" style="flex:1"><div>Outstanding<b>${money(I.remPrincipal)}</b></div><div>${isQuick(l)?'Next instalment':'EMI'}<b>${money(I.closed?I.emi:I.currentEmi)}</b></div><div>Next due<b>${I.closed?'Closed':I.firstUnpaid?fmtD(I.firstUnpaid.date):'–'}</b></div>
+      <div>${isQuick(l)?'Instalments':'EMIs'} paid<b>${I.paidCount} / ${I.count}</b></div><div>Interest paid<b>${money(I.paidInterest)}</b></div><div>Interest left<b>${money(I.remInterest)}</b></div></div></div>
       <div style="margin-top:18px">${balanceChart(l)}</div>
     </section>
     <section class="card stack"><div><h2 style="margin-bottom:10px">Loan details</h2>
-      <div class="kv" style="grid-template-columns:1fr 1fr"><div>Loan amount<b>${money(l.principal)}</b></div><div>Interest rate<b>${(+l.rate)}% p.a.</b></div><div>Tenure<b>${monthsLabel(+l.tenure)}</b></div><div>First EMI<b>${fmtD(l.firstDue)}</b></div>
-      <div>Total interest<b>${money(I.totalInterest)}</b></div><div>Total payable<b>${money(+l.principal+I.totalInterest)}</b></div>
-      ${+l.fee>0?`<div>Processing fee<b>${money(l.fee)}</b></div><div>True yearly cost<b>${(apr(l)??0).toFixed(1)}%</b></div>`:''}</div>
+      <div class="kv" style="grid-template-columns:1fr 1fr"><div>Loan amount<b>${money(l.principal)}</b></div><div>Interest rate<b>${(+l.rate)}% p.a.</b></div><div>Tenure<b>${monthsLabel(+l.tenure)}</b></div><div>First ${isQuick(l)?'instalment':'EMI'}<b>${fmtD(l.firstDue)}</b></div>
+      ${isQuick(l)?`${l.disbursed?`<div>Disbursed<b>${fmtD(l.disbursed)}</b></div>`:''}<div>First instalment repays<b>${qv(l,'firstPct')}% of principal</b></div>`:''}
+      <div>Total interest<b>${money(I.totalInterest)}</b></div><div>Total payable<b>${money(I.totalPayable)}</b></div>
+      ${I.totalFees>0?`<div>Repayment fees<b>${money2(I.totalFees)}</b></div>`:''}
+      ${+l.fee>0?`<div>Deducted upfront<b>${money(l.fee)}</b></div><div>You received<b>${money(+l.principal-l.fee)}</b></div><div data-tip="Counts everything deducted upfront and the repayment fees. A lender's statement may show a lower APR if it leaves out GST or insurance.">True yearly cost (APR)<b>${(apr(l)??0).toFixed(1)}%</b></div>`:''}</div>
       ${l.notes?`<p class="small muted" style="white-space:pre-wrap;margin:12px 0 0">${esc(l.notes)}</p>`:''}</div>
       ${pps.length?`<div><h3 style="margin-bottom:6px">Prepayments</h3><ul class="list">${pps.map(p=>`<li class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span>${fmtD(p.date)} · <b class="num">${money(p.amount)}</b> <span class="small muted">${p.mode==='emi'?'lower EMI':'shorter tenure'}</span></span><button class="btn sm ghost danger" data-action="del-pp" data-loan="${l.id}" data-pp="${p.id}" aria-label="Remove prepayment">Remove</button></li>`).join('')}</ul>
       ${saved>1?`<div class="callout good" style="margin-top:10px">Your prepayments save <b>${money(saved)}</b> in interest${savedM>0?` and close the loan <b>${monthsLabel(savedM)}</b> earlier`:''}.</div>`:''}</div>`:
-      `<div class="callout">Paying a lump sum early cuts interest. <button class="btn sm" data-action="prepay" data-loan="${l.id}" style="margin-left:4px">See what you'd save</button></div>`}
+      (isQuick(l)?(I.closed?'':`<div class="callout">From the 2nd instalment you can pay this loan off early: the next instalment in full, then only the principal of later ones plus a ${qv(l,'forePct')}% + GST fee. <button class="btn sm" data-action="foreclose" data-loan="${l.id}" style="margin-left:4px">See your payoff amount</button></div>`)
+        :`<div class="callout">Paying a lump sum early cuts interest. <button class="btn sm" data-action="prepay" data-loan="${l.id}" style="margin-left:4px">See what you'd save</button></div>`)}
     </section>
   </div>
   <section class="card" style="margin-top:16px">
     <div class="card-head" style="flex-wrap:wrap"><h2>Repayment schedule</h2>
       <div class="row"><div class="seg" role="group" aria-label="Filter schedule">${[['all','All'],['due','Remaining'],['paid','Paid']].map(([k,v])=>`<button data-action="sched-filter" data-f="${k}" aria-pressed="${scheduleFilter===k}">${v}</button>`).join('')}</div>
       <button class="btn sm" data-action="pay-upto" data-loan="${l.id}">Mark paid up to today</button><button class="btn sm" data-action="csv" data-loan="${l.id}">Export CSV</button></div></div>
-    <div class="table-wrap"><table><thead><tr><th>#</th><th>Due date</th><th>EMI</th><th>Principal</th><th>Interest</th><th>Balance</th><th>Status</th></tr></thead><tbody>${body||'<tr><td colspan="7" class="muted" style="text-align:center">Nothing here.</td></tr>'}</tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Due date</th><th>${isQuick(l)?'Instalment':'EMI'}</th><th>Principal</th><th>Interest</th><th>Balance</th><th>Status</th></tr></thead><tbody>${body||'<tr><td colspan="7" class="muted" style="text-align:center">Nothing here.</td></tr>'}</tbody></table></div>
   </section>
   <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn danger" data-action="del-loan" data-loan="${l.id}">Delete loan</button></div>`;
 }
@@ -649,7 +729,7 @@ function viewCalendar(){
 }
 
 function viewCalc(){
-  const loans=activeLoans();
+  const loans=activeLoans().filter(l=>!isQuick(l));
   return `<div class="page-head"><h1>Calculator</h1></div>
   <div class="cols">
     <section class="card stack"><h2>EMI calculator</h2>
@@ -734,9 +814,18 @@ function loanForm(l,prefill){
     <label class="field">Tenure: years<input type="number" name="yrs" min="0" max="40" step="1" inputmode="numeric" value="${yrs}"></label>
     <label class="field">+ months<input type="number" name="mos" min="0" max="480" step="1" inputmode="numeric" value="${mos}"></label>
     <label class="field">First EMI date<input type="date" name="firstDue" required value="${l.firstDue}"></label>
-    <label class="field">EMI amount (₹) <span class="hint">leave blank to calculate</span><input type="number" name="emi" min="0" step="any" inputmode="decimal" value="${l.emi||''}" placeholder="auto"></label>
-    <label class="field">Processing fee (₹) <span class="hint">optional, incl. GST: what was deducted upfront</span><input type="number" name="fee" min="0" step="any" inputmode="decimal" value="${l.fee||''}" placeholder="0"></label>
+    <label class="field" id="lf-emi">EMI amount (₹) <span class="hint">leave blank to calculate</span><input type="number" name="emi" min="0" step="any" inputmode="decimal" value="${l.emi||''}" placeholder="auto"></label>
+    <label class="field">Deducted upfront (₹) <span class="hint">optional: processing fee, GST, insurance</span><input type="number" name="fee" min="0" step="any" inputmode="decimal" value="${l.fee||''}" placeholder="0"></label>
     <label class="field">Account / loan no. <span class="hint">optional</span><input type="text" name="account" maxlength="40" value="${esc(l.account||'')}"></label>
+    <div class="full grid-form" id="lf-quick" hidden>
+      <p class="small muted full" style="margin:0">Copy these from your loan's Key Fact Statement (KFS). The defaults are mPokket's.</p>
+      <label class="field">Disbursed on<input type="date" name="disbursed" value="${l.disbursed||todayISO()}"></label>
+      <label class="field">First instalment repays (% of principal)<input type="number" name="firstPct" min="0" max="100" step="any" inputmode="decimal" value="${l.firstPct??QUICK_DEFAULTS.firstPct}"></label>
+      <label class="field">Repayment fee (% of each instalment)<input type="number" name="repayFeePct" min="0" max="10" step="any" inputmode="decimal" value="${l.repayFeePct??QUICK_DEFAULTS.repayFeePct}"></label>
+      <label class="field">Prepayment fee (% of principal, + GST)<input type="number" name="forePct" min="0" max="20" step="any" inputmode="decimal" value="${l.forePct??QUICK_DEFAULTS.forePct}"></label>
+      <label class="check"><input type="checkbox" name="autopay" ${(l.autopay??QUICK_DEFAULTS.autopay)?'checked':''}><span>Repaid by autopay <span class="small muted">(₹${QUICK_DEFAULTS.bounce} if it bounces)</span></span></label>
+      <label class="check"><input type="checkbox" name="lateTbl" ${(l.lateTable??QUICK_DEFAULTS.lateTable)==='mpokket'?'checked':''}><span>Estimate late charges with mPokket's table</span></label>
+    </div>
     <label class="field full">Notes <span class="hint">optional</span><textarea name="notes" maxlength="500" placeholder="Auto-debit from salary account, prepayment rules…">${esc(l.notes)}</textarea></label>
     ${isNew?`<label class="check full"><input type="checkbox" name="markPast" checked><span>I've already paid every EMI due before today<br><span class="small muted">Untick if you want to mark them one by one.</span></span></label>`:''}
     <div class="full" id="lf-prev"></div>
@@ -744,19 +833,30 @@ function loanForm(l,prefill){
   <div class="dlg-foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary" type="submit">${isNew?'Add loan':'Save changes'}</button></div></form>`;
   const f=$('#lf');
   const read=()=>{const fd=new FormData(f);return {name:fd.get('name').trim(),lender:fd.get('lender').trim(),type:fd.get('type'),principal:+fd.get('principal'),rate:+fd.get('rate'),
-    tenure:(+fd.get('yrs')||0)*12+(+fd.get('mos')||0),firstDue:fd.get('firstDue'),emi:+fd.get('emi')||0,fee:+fd.get('fee')||0,notes:fd.get('notes').trim(),account:fd.get('account').trim()}};
+    tenure:(+fd.get('yrs')||0)*12+(+fd.get('mos')||0),firstDue:fd.get('firstDue'),emi:+fd.get('emi')||0,fee:+fd.get('fee')||0,notes:fd.get('notes').trim(),account:fd.get('account').trim(),
+    ...(fd.get('type')==='quick'?{emi:0,disbursed:fd.get('disbursed')||'',firstPct:+fd.get('firstPct'),repayFeePct:+fd.get('repayFeePct')||0,forePct:+fd.get('forePct')||0,
+      autopay:!!fd.get('autopay'),lateTable:fd.get('lateTbl')?'mpokket':'none'}:{})}};
   const prev=()=>{const v=read();const el=$('#lf-prev');
     if(!(v.principal>0&&v.tenure>0&&v.rate>=0&&v.firstDue)){el.innerHTML='';return}
     const s=buildSchedule(Object.assign({},v,{prepayments:[]}));const int=s.rows.reduce((a,r)=>a+r.interest,0);const calc=calcEmi(v.principal,v.rate,v.tenure);
     const last=s.rows[s.rows.length-1];const ap=v.fee>0&&!s.broken?apr(Object.assign({},v,{prepayments:[]})):null;
+    if(v.type==='quick'){const fees=s.rows.reduce((a,r)=>a+r.fee,0);
+      el.innerHTML=`<div class="preview"><div>Instalments<b style="font-size:14px">${s.rows.map(r=>money(r.emi)).join(' · ')}</b></div><div>Total interest<b>${money(int)}</b></div><div>Total to repay<b>${money(+v.principal+int+fees)}</b></div></div>
+        ${ap!=null?`<p class="small" style="margin:6px 0 0">You get <b>${money(v.principal-v.fee)}</b> after what's deducted upfront, so the true cost is about <b>${ap.toFixed(1)}% a year</b>.</p>`:''}`;return}
     el.innerHTML=s.broken?`<div class="callout bad">An EMI of ${money(v.emi)} does not cover the interest. Increase it, or leave it blank.</div>`:
       `<div class="preview"><div>EMI<b>${money(s.emi)}</b></div><div>Total interest<b>${money(int)}</b></div><div>Last EMI<b>${last?fmtD(last.date,'my'):'–'}</b></div></div>
       ${v.emi>0&&Math.abs(v.emi-calc)>1?`<p class="small muted" style="margin:6px 0 0">Calculated EMI would be ${money2(calc)}. Using yours: ${s.rows.length} EMIs.</p>`:''}
       ${ap!=null?`<p class="small" style="margin:6px 0 0">You get <b>${money(v.principal-v.fee)}</b> in hand after the fee, so the true cost is about <b>${ap.toFixed(1)}% a year</b>, not ${v.rate}%.</p>`:''}`};
-  let typeTouched=!isNew;
+  let typeTouched=!isNew,dueTouched=!isNew;
+  const quickUi=()=>{const q=f.type.value==='quick';$('#lf-quick').hidden=!q;$('#lf-emi').hidden=q;
+    if(q&&!dueTouched&&f.disbursed.value)f.firstDue.value=addMonthsISO(f.disbursed.value,1);prev()};
+  f.type.addEventListener('change',quickUi);
+  f.firstDue.addEventListener('input',()=>{dueTouched=true});
+  f.disbursed.addEventListener('input',()=>{if(!dueTouched&&f.disbursed.value)f.firstDue.value=addMonthsISO(f.disbursed.value,1)});
+  if(isNew&&l.type==='quick'&&!prefill?.firstDue)f.firstDue.value=addMonthsISO(f.disbursed.value,1);
   const lenderHint=()=>{const x=findLender(f.lender.value),h=$('#lf-lender');
     h.textContent=x?LENDER_KINDS[x.kind]+(x.kind==='app'||x.kind==='paylater'?' · check it, or its lending partner, is RBI-registered':''):'';
-    if(x&&!typeTouched&&x.types[0]&&LOAN_TYPES[x.types[0]])f.type.value=x.types[0]};
+    if(x&&!typeTouched&&x.types[0]&&LOAN_TYPES[x.types[0]]){f.type.value=x.types[0];if(x.types[0]==='quick'&&!dueTouched&&f.disbursed.value)f.firstDue.value=addMonthsISO(f.disbursed.value,1)}quickUi()};
   f.type.addEventListener('change',()=>{typeTouched=true});
   f.lender.addEventListener('input',lenderHint);lenderHint();
   f.addEventListener('input',prev);prev();
@@ -767,10 +867,35 @@ function loanForm(l,prefill){
       if(f.markPast&&f.markPast.checked){const t=todayISO();for(const r of buildSchedule(loan).rows){if(r.date<t)loan.paid[r.no]=true}}
       db.loans.push(loan);save();dlg.close();location.hash='#loan-'+loan.id;toast('Loan added');}
     else{const old=JSON.stringify(l);Object.assign(l,v);
-      const n=buildSchedule(l).rows.length;for(const k of Object.keys(l.paid||{}))if(+k>n)delete l.paid[k];
+      if(l.type!=='quick')delete l.foreclosed;const n=buildSchedule(l).rows.length;for(const k of Object.keys(l.paid||{}))if(+k>n)delete l.paid[k];
       save();dlg.close();render();toast('Changes saved',()=>{Object.assign(l,JSON.parse(old));save();render()})}
   });
   dlg.showModal();setTimeout(()=>f.name.focus(),30);
+}
+
+function forecloseDlg(l){
+  const q=forecloseQuote(l);
+  if(!q){toast('Nothing left to pay off early. Pay the overdue instalments to close the loan.');return}
+  const line=(a,b,cls='')=>`<tr><td>${a}</td><td class="num ${cls}" style="text-align:right">${b}</td></tr>`;
+  dlg.innerHTML=`<form method="dialog" id="fcf"><div class="dlg-head"><h2>Pay off ${esc(l.name)} early</h2><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+  <div class="dlg-body stack">
+    ${q.coolingOff?`<div class="callout">You may still be in the 24-hour cooling-off period after disbursal. If so, you can cancel by repaying the ${money(l.principal)} principal plus interest for the time you had it, with no prepayment fee. What was deducted upfront${+l.fee?` (${money(l.fee)})`:''} is not refunded.</div>`:''}
+    <div class="preview" style="grid-template-columns:repeat(3,1fr)"><div>Pay today<b>${money(q.total)}</b></div><div>If you pay as scheduled<b>${money(q.scheduled)}</b></div><div>You save<b style="color:${q.saving>0?'var(--good)':'var(--text)'}">${money(Math.max(0,q.saving))}</b></div></div>
+    <div class="table-wrap" style="max-height:none"><table><tbody>
+      ${q.overdue.length?line(`Overdue instalment${q.overdue.length>1?'s':''} ${q.overdue.map(r=>r.no).join(', ')} with late charges (estimate)`,money2(q.overdueAmt),'') :''}
+      ${line(`Instalment ${q.imm.no}, due ${fmtD(q.imm.date)}: paid in full`,money2(q.imm.emi))}
+      ${q.later.length?line(`Principal of instalment${q.later.length>1?'s':''} ${q.later.map(r=>r.no).join(', ')}`,money2(q.laterPrin))+line(`Prepayment fee: ${qv(l,'forePct')}% + ${qv(l,'gst')}% GST (capped at the interest saved)`,money2(q.laterFee)):''}
+      ${qv(l,'repayFeePct')?line(`Repayment fee (${qv(l,'repayFeePct')}%)`,money2(q.total-(q.overdueAmt+q.imm.emi+q.laterPrin+q.laterFee))):''}
+    </tbody></table></div>
+    <p class="small muted" style="margin:0">${q.later.length?`Interest on the later instalment${q.later.length>1?'s':''} is dropped; you pay their principal plus the fee instead. `:'Only one instalment is left, so paying early saves nothing. '}Worked out from the loan's KFS terms; pay through your lender's app, which shows the exact amount. Payment gateway charges may apply.</p>
+  </div>
+  <div class="dlg-foot"><button type="button" class="btn" data-close>Close</button><button class="btn primary" type="submit">I've paid it off</button></div></form>`;
+  $('#fcf').addEventListener('submit',e=>{e.preventDefault();
+    const snap=JSON.stringify({paid:l.paid||{},foreclosed:l.foreclosed||null});
+    l.paid=l.paid||{};for(const r of [...q.overdue,q.imm,...q.later])l.paid[r.no]=q.asOf;
+    l.foreclosed={date:q.asOf,immNo:q.imm.no,amount:q.total};
+    save();dlg.close();render();toast('Loan marked as paid off',()=>{const o=JSON.parse(snap);l.paid=o.paid;l.foreclosed=o.foreclosed;save();render()})});
+  dlg.showModal();
 }
 
 let lenderKind='all';
@@ -849,7 +974,7 @@ function sample(){
     {name:'Car loan',lender:'HDFC Bank',type:'car',principal:650000,rate:9.2,tenure:60,firstDue:m(-22,10)},
     {name:'iPhone 16',lender:'Bajaj Finserv',type:'consumer',principal:79900,rate:0,tenure:12,firstDue:m(-4,2)},
     {name:'Personal loan',lender:'ICICI Bank',type:'personal',principal:300000,rate:11.5,tenure:36,firstDue:m(-9,15)},
-    {name:'mPokket loan',lender:'mPokket',type:'app',principal:15000,rate:24,tenure:6,fee:900,firstDue:m(-1,8)}];
+    {name:'mPokket quick loan',lender:'mPokket',type:'quick',principal:3000,rate:27,tenure:6,fee:221,disbursed:m(-2,24),firstDue:m(-1,24),firstPct:40,repayFeePct:0.1,forePct:4.75,autopay:true,lateTable:'mpokket'}];
   for(const v of loans){const l=Object.assign({id:uid(),created:t,prepayments:[],paid:{},emi:0,fee:0,notes:'',account:''},v);
     if(l.type==='home')l.prepayments.push({id:uid(),date:m(-14,20),amount:200000,mode:'tenure'});
     for(const r of buildSchedule(l).rows)if(r.date<t)l.paid[r.no]=true;
@@ -867,6 +992,8 @@ document.addEventListener('click',e=>{
   switch(a){
     case 'add-loan':loanForm();break;
     case 'lenders':lendersDlg();break;
+    case 'foreclose':forecloseDlg(l);break;
+    case 'unforeclose':{const fc=l.foreclosed;for(const k of Object.keys(l.paid||{}))if(+k>=fc.immNo&&l.paid[k]===fc.date)delete l.paid[k];delete l.foreclosed;save();render();toast('Early payoff undone');break}
     case 'ld-kind':lenderKind=b.dataset.k;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#ld-q').dispatchEvent(new Event('input'));break;
     case 'ld-pick':{const x=findLender(b.dataset.name);dlg.close();loanForm(null,{lender:x.name,type:x.types[0],name:x.name.split(' (')[0]+' loan'});break}
     case 'sample':sample();break;
