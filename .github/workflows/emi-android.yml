@@ -1,0 +1,46 @@
+name: EMI Tracker Android app
+
+# Builds the EMI Tracker Android app (APK) on every push that touches the app,
+# and on demand from the Actions tab ("Run workflow").
+on:
+  push:
+    paths: ['emi/**', 'emi-mobile/**', '.github/workflows/emi-android.yml']
+  pull_request:
+    paths: ['emi/**', 'emi-mobile/**', '.github/workflows/emi-android.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: emi-android-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: emi-mobile
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: emi-mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Build APK
+        working-directory: emi-mobile/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk EMI-Tracker.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EMI-Tracker-android
+          path: emi-mobile/EMI-Tracker.apk
+          if-no-files-found: error

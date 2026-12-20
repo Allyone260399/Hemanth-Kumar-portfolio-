@@ -67,6 +67,15 @@ A personal loan and EMI tracker. Open `emi/index.html` through a local server (s
 
 Opened as a plain web page, everything is stored in this browser (localStorage) and nothing is sent anywhere; it works offline and can be added to a phone's home screen. Opened as a Claude artifact, loans also sync privately to your Claude account, so they show on every device.
 
+### EMI Tracker on Android (`emi-mobile/`)
+
+The same app, packaged as an Android app with [Capacitor](https://capacitorjs.com). GitHub Actions builds the APK on every push that changes `emi/` or `emi-mobile/` (workflow `EMI Tracker Android app`). To install it:
+
+1. Open the repository's **Actions** tab, pick the latest **EMI Tracker Android app** run and download **EMI-Tracker-android** (a zip holding `EMI-Tracker.apk`).
+2. Copy `EMI-Tracker.apk` to the phone and open it. Allow **Install unknown apps** for your file manager or browser when Android asks.
+
+Loans stay on the phone. Statements, CSV schedules, calendar files and backups open the Android share sheet, so you can save them to Files or Drive or send them on WhatsApp or by mail. Every build is signed with the same key and numbered higher, so a new APK installs over the old one and keeps your loans. Data in the app is separate from the browser version: use **Export backup** in one and **Import backup** in the other to move it. See `emi-mobile/README.md` to build it yourself.
+
 ## About this site
 
 - Single-page static site: plain HTML, CSS and a little JavaScript, with no build step

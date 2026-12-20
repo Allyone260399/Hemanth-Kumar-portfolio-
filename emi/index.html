@@ -482,7 +482,22 @@ function toast(msg,undo){
   document.body.appendChild(t);toastTimer=setTimeout(()=>t.remove(),5000);
 }
 let dlNS=null;if(window.claude&&window.claude.use)claude.use('downloads').then(d=>{dlNS=d}).catch(()=>{});
+/* In the Android app a web download goes nowhere: write the file to the app's cache and hand it
+   to the system share sheet (Save to Files, Drive, WhatsApp, Mail, ...). */
+const CAP=window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()?window.Capacitor:null;
+async function nativeSave(name,data,okMsg){
+  const {Filesystem,Share}=CAP.Plugins;
+  let opts;
+  if(typeof data==='string')opts={data,encoding:'utf8'};
+  else{const bytes=new Uint8Array(data instanceof Blob?await data.arrayBuffer():data);let bin='';
+    for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+    opts={data:btoa(bin)}}
+  const {uri}=await Filesystem.writeFile({path:name,directory:'CACHE',...opts});
+  try{await Share.share({title:name,files:[uri],dialogTitle:'Save '+name});if(okMsg)toast(okMsg)}
+  catch(e){if(!/cancel/i.test(String(e&&e.message)))throw e}
+}
 function download(name,text,type,okMsg){ /* text: a string, Blob or ArrayBuffer */
+  if(CAP&&CAP.Plugins.Filesystem&&CAP.Plugins.Share){nativeSave(name,text,okMsg).catch(()=>toast('Could not save the file. Try again.'));return}
   if(dlNS){dlNS.save({filename:name,data:text}).then(()=>{if(okMsg)toast(okMsg)}).catch(e=>{if(!e||e.code!=='declined')toast('This file could not be saved here.')});return}
   if(okMsg)setTimeout(()=>toast(okMsg),50);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
@@ -1150,7 +1165,16 @@ let renderedDay=todayISO();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&todayISO()!==renderedDay){renderedDay=todayISO();cache.clear();render()}});
 if(migrateLoans())save();
 applyTheme();render();startSync();
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!CAP&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* Android app: the Back button closes an open dialog, then steps back through screens, then leaves the app. */
+if(CAP&&CAP.Plugins.App)CAP.Plugins.App.addListener('backButton',()=>{
+  const open=[...document.querySelectorAll('dialog[open]')].pop();
+  if(open){open.close();return}
+  const h=location.hash.replace('#','')||'overview';
+  if(h==='overview')CAP.Plugins.App.exitApp();
+  else if(h.startsWith('loan-'))location.hash='#loans';
+  else location.hash='#overview';
+});
 </script>
 </body>
 </html>

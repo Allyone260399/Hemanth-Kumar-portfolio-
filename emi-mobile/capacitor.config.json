@@ -1,0 +1,16 @@
+{
+  "appId": "com.hemanthkumar.emitracker",
+  "appName": "EMI Tracker",
+  "webDir": "../emi",
+  "backgroundColor": "#F5F7F6",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "DARK",
+      "backgroundColor": "#0F766E"
+    }
+  }
+}
