@@ -1,0 +1,16 @@
+{
+  "appId": "com.hemanthkumar.takeone",
+  "appName": "TakeOne",
+  "webDir": "../takeone",
+  "backgroundColor": "#120B1F",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "DARK",
+      "backgroundColor": "#120B1F"
+    }
+  }
+}

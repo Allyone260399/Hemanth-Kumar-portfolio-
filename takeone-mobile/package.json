@@ -1,0 +1,25 @@
+{
+  "name": "takeone-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TakeOne video editor as an Android app (Capacitor wrapper around ../takeone)",
+  "scripts": {
+    "sync": "cap sync android",
+    "icons": "capacitor-assets generate --android --iconBackgroundColor '#FF7A45' --iconBackgroundColorDark '#120B1F' --splashBackgroundColor '#120B1F' --splashBackgroundColorDark '#120B1F'",
+    "android": "cap open android"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  }
+}

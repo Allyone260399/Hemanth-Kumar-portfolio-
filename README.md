@@ -39,6 +39,19 @@ Everything is stored in the browser: project data in localStorage, uploaded vide
 #### CutFlow on Android and iPhone (`mobile/`)
 CutFlow also ships as native Android and iPhone apps built with Capacitor from the same `cutflow/` code. GitHub Actions builds an Android APK and an iPhone app on every change; download them from the **CutFlow mobile apps** run on the Actions tab. In a phone browser, CutFlow can also be added to the home screen and works offline. See [`mobile/README.md`](mobile/README.md) for installing, building and publishing.
 
+### TakeOne: mobile video editor (`takeone/`, `takeone-mobile/`)
+An Android video editor that brings my production skills into one app: shoot, cut, grade, add effects and export.
+
+- **Videography**: in-app camera with a rule-of-thirds grid, zebras, a live histogram, exposure compensation, zoom and torch (where the phone supports them), 720p to 4K
+- **Photography**: photos as clips with Ken Burns pan and zoom, freeze frames from any video frame, and full-resolution stills saved from the edit
+- **Video editing**: multi-track timeline (video, overlay, text, audio) with trim handles, split, reorder, duplicate, speed 0.25× to 4×, volume, undo and redo, and 9 transitions (dissolve, dip to black, flash, wipe, slide, push, zoom, blur)
+- **VFX**: green and blue screen keying with spill removal and a colour picker, picture in picture, blur, sharpen, vignette, film grain, RGB split and glitch
+- **Lighting and colour**: exposure, contrast, highlights, shadows, whites, blacks, temperature, tint, saturation, vibrance and fade; Auto light and Auto white balance; 12 looks (Studio, Teal & Orange, Film, Golden hour, Noir, Newsroom…); histogram and waveform scopes and zebras on the preview
+- **Titles and audio**: title, lower third, caption, breaking-news and typewriter presets with animations, music with waveforms and fades, and voiceover recording
+- **Formats**: 9:16, 16:9, 1:1, 4:5 and 21:9 with a blurred, colour or white background; export at 480p, 720p or 1080p, 24 to 60 fps, as MP4 (or WebM where MP4 recording is not available)
+
+Rendering runs in WebGL 2, and export records the composited canvas and the audio mix in real time. Projects and media are stored on the device. GitHub Actions builds the Android APK; download it from the **TakeOne Android app** run on the Actions tab. See [`takeone-mobile/README.md`](takeone-mobile/README.md). To try it in a browser, serve the repository (see below) and open http://localhost:8000/takeone/.
+
 ### SkillzBridge: student and employer marketplace
 A two-sided marketplace connecting college students with local employers in Pune for gigs and internships.
 - UX and UI for both sides, desktop and mobile
@@ -65,7 +78,7 @@ For the CutFlow app, serve the folder so the browser allows storage and video ac
 python3 -m http.server 8000
 ```
 
-then open http://localhost:8000/cutflow/.
+then open http://localhost:8000/cutflow/ (or http://localhost:8000/takeone/ for the video editor).
 
 ## Contact
 
