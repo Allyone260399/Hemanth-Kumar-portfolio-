@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EMI Tracker</title>
-<meta name="claude:search" content="A personal loan and EMI tracker in Indian rupees. Add home, car, personal and no-cost EMI loans, mark EMIs paid, see overdue and upcoming payments, the full repayment schedule, prepayment savings and an EMI calculator. Clean teal dashboard with charts, light and dark themes.">
+<meta name="claude:search" content="A personal loan and EMI tracker in Indian rupees. Add home, car, personal and no-cost EMI loans, mark EMIs paid, see overdue and upcoming payments, the full repayment schedule, prepayment savings and an EMI calculator. Download monthly or yearly statements as Excel or PDF. Clean teal dashboard with charts, light and dark themes.">
 <meta name="description" content="Track your loans and EMIs: what is due, what is left and when you will be debt free.">
 <meta name="theme-color" content="#0F766E">
 <link rel="manifest" href="manifest.webmanifest">
@@ -482,7 +482,7 @@ function toast(msg,undo){
   document.body.appendChild(t);toastTimer=setTimeout(()=>t.remove(),5000);
 }
 let dlNS=null;if(window.claude&&window.claude.use)claude.use('downloads').then(d=>{dlNS=d}).catch(()=>{});
-function download(name,text,type,okMsg){
+function download(name,text,type,okMsg){ /* text: a string, Blob or ArrayBuffer */
   if(dlNS){dlNS.save({filename:name,data:text}).then(()=>{if(okMsg)toast(okMsg)}).catch(e=>{if(!e||e.code!=='declined')toast('This file could not be saved here.')});return}
   if(okMsg)setTimeout(()=>toast(okMsg),50);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
@@ -645,7 +645,7 @@ function viewLoan(id){
   return `<div class="page-head"><div class="row" style="gap:14px;align-items:center"><div class="loan-ico" style="width:48px;height:48px">${icon(l.type)}</div>
     <div><div class="small"><a href="#loans">Loans</a> /</div><h1>${esc(l.name)}</h1><div class="small muted">${esc(l.lender||'')}${l.lender?' · ':''}${findLender(l.lender)?LENDER_KINDS[findLender(l.lender).kind]+' · ':''}${t.label}${l.account?' · A/c '+esc(l.account):''}</div></div></div>
     <div class="row"><button class="btn" data-action="edit-loan" data-loan="${l.id}">Edit</button>${isManual(l)?'':`<button class="btn" data-action="prepay" data-loan="${l.id}">+ Prepayment</button>`}
-    <button class="btn" data-action="ics" data-loan="${l.id}" title="Download calendar reminders for the EMIs left">Add to calendar</button></div></div>
+    <button class="btn" data-action="ics" data-loan="${l.id}" title="Download calendar reminders for the EMIs left">Add to calendar</button><button class="btn" data-action="statement" data-loan="${l.id}">Statement</button></div></div>
   ${I.broken?`<div class="callout bad" style="margin-bottom:16px">The EMI you entered (${money(I.emi)}) does not cover the monthly interest, so this loan would never be repaid. Check the EMI amount or interest rate.</div>`:''}
   ${I.overdue.length?`<div class="callout bad" style="margin-bottom:16px"><b>${I.overdue.length} EMI${I.overdue.length>1?'s':''} overdue (${money(I.overdue.reduce((s,r)=>s+r.emi,0))}).</b> Late payments can add penalty charges and hurt your credit score.</div>`:''}
   <div class="cols">
@@ -687,7 +687,7 @@ function viewCalendar(){
   const overdue=allDues().filter(d=>d.row.date<today&&d.row.date.slice(0,7)!==calMonth);
   const mDate=parseD(calMonth+'-01');
   return `<div class="page-head"><h1>Payments</h1>
-    <div class="row"><button class="btn" data-action="cal" data-d="-1" aria-label="Previous month">‹</button><b style="min-width:110px;text-align:center">${MONTHS[mDate.getMonth()]} ${mDate.getFullYear()}</b><button class="btn" data-action="cal" data-d="1" aria-label="Next month">›</button>${calMonth!==today.slice(0,7)?'<button class="btn ghost" data-action="cal" data-d="0">This month</button>':''}</div></div>
+    <div class="row"><button class="btn" data-action="statement">Statement</button><button class="btn" data-action="cal" data-d="-1" aria-label="Previous month">‹</button><b style="min-width:110px;text-align:center">${MONTHS[mDate.getMonth()]} ${mDate.getFullYear()}</b><button class="btn" data-action="cal" data-d="1" aria-label="Next month">›</button>${calMonth!==today.slice(0,7)?'<button class="btn ghost" data-action="cal" data-d="0">This month</button>':''}</div></div>
   <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><div class="label">Due this month</div><div class="value">${money(total)}</div><div class="sub">${items.length} EMI${items.length===1?'':'s'}</div></div>
     <div class="stat"><div class="label">Paid</div><div class="value" style="color:var(--good)">${money(paid)}</div></div><div class="stat"><div class="label">Still to pay</div><div class="value">${money(total-paid)}</div></div></div>
   ${overdue.length&&calMonth===today.slice(0,7)?`<section class="card" style="border-color:var(--bad)"><div class="card-head"><h2 style="color:var(--bad)">Overdue from earlier months</h2></div><ul class="list">${overdue.map(d=>dueRow(d.loan,d.row)).join('')}</ul></section>`:''}
@@ -870,6 +870,133 @@ function loanForm(l,prefill){
   dlg.showModal();setTimeout(()=>f.name.focus(),30);
 }
 
+/* ---------- statements (Excel and PDF) ----------
+   A statement covers a month, a calendar year or an Indian financial year (April to March),
+   for all loans or one. The Excel and PDF writers are loaded from vendor/ only when needed. */
+const libs={};
+function loadScript(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>{delete libs[src];no(new Error('Could not load '+src))};document.head.appendChild(sc)}))}
+function periodOf(kind,val){
+  if(kind==='month'){const [y,m]=val.split('-').map(Number);const last=new Date(y,m,0).getDate();return {from:val+'-01',to:val+'-'+String(last).padStart(2,'0'),label:MONTHS[m-1]+' '+y,slug:val}}
+  if(kind==='fy'){const y=+val;return {from:y+'-04-01',to:(y+1)+'-03-31',label:'FY '+y+'-'+String(y+1).slice(2)+' (1 Apr '+y+' to 31 Mar '+(y+1)+')',slug:'FY'+y+'-'+String(y+1).slice(2)}}
+  return {from:val+'-01-01',to:val+'-12-31',label:'Year '+val,slug:String(val)};
+}
+function statementData(per,loanId){
+  const today=todayISO(),loans=loanId?db.loans.filter(l=>l.id===loanId):db.loans,emis=[],perLoan=[],prepays=[];
+  for(const l of loans){
+    const I=info(l),real=I.rows.filter(r=>!r.closedByPrepay);if(!real.length)continue;
+    const start=r2(real[0].balance+real[0].principal+real[0].prepay);
+    const before=real.filter(r=>r.date<per.from),inP=real.filter(r=>r.date>=per.from&&r.date<=per.to),upto=real.filter(r=>r.date<=per.to);
+    const pps=(l.prepayments||[]).filter(p=>p.date>=per.from&&p.date<=per.to);
+    if(!inP.length&&!pps.length)continue;
+    const opening=before.length?before[before.length-1].balance:start,closing=upto.length?upto[upto.length-1].balance:start;
+    const sum=(xs,k)=>r2(xs.reduce((a,r)=>a+r[k],0));
+    const paidRows=inP.filter(r=>r.paid),unpaid=inP.filter(r=>!r.paid);
+    perLoan.push({name:l.name,lender:l.lender||'',type:(LOAN_TYPES[l.type]||LOAN_TYPES.other).label,opening,count:inP.length,emi:sum(inP,'emi'),principal:sum(inP,'principal'),interest:sum(inP,'interest'),
+      prepaid:r2(pps.reduce((a,p)=>a+(+p.amount||0),0)),paid:sum(paidRows,'emi'),unpaid:sum(unpaid,'emi'),closing});
+    for(const r of inP)emis.push({date:r.date,loan:l.name,lender:l.lender||'',no:r.no,of:I.count,emi:r.emi,principal:r.principal,interest:r.interest,
+      status:r.paid?'Paid':r.date<today?'Overdue':'Due',paidOn:r.paid&&typeof r.paidOn==='string'?r.paidOn:''});
+    for(const p of pps)prepays.push({date:p.date,loan:l.name,amount:+p.amount,mode:p.mode==='emi'?'Lower EMI':'Shorter tenure'});
+  }
+  emis.sort((a,b)=>a.date.localeCompare(b.date)||a.loan.localeCompare(b.loan));prepays.sort((a,b)=>a.date.localeCompare(b.date));
+  const t=(k)=>r2(perLoan.reduce((a,x)=>a+x[k],0));
+  return {per,loanId,emis,perLoan,prepays,totals:{count:emis.length,emi:t('emi'),principal:t('principal'),interest:t('interest'),prepaid:t('prepaid'),paid:t('paid'),unpaid:t('unpaid'),
+    overdue:r2(emis.filter(e=>e.status==='Overdue').reduce((a,e)=>a+e.emi,0)),opening:t('opening'),closing:t('closing')},generated:todayISO()};
+}
+const stmtName=(d,ext)=>'EMI_statement_'+d.per.slug+(d.loanId?'_'+(loanById(d.loanId).name.replace(/[^\w-]+/g,'_')):'')+'.'+ext;
+const dmy=(iso)=>iso?iso.slice(8,10)+'-'+iso.slice(5,7)+'-'+iso.slice(0,4):'';
+async function statementXlsx(d){
+  await loadScript('vendor/xlsx.mini.min.js');
+  const X=window.XLSX,wb=X.utils.book_new(),T=d.totals,money='[>=10000000]##\\,##\\,##\\,##0.00;[>=100000]##\\,##\\,##0.00;##,##0.00'; /* Indian digit grouping: 47,03,927.40 */
+  const sheet=(rows,widths,moneyCols,dateCols,head)=>{const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=widths.map(w=>({wch:w}));
+    const rg=X.utils.decode_range(ws['!ref']);for(let R=head;R<=rg.e.r;R++){for(const C of moneyCols){const c=ws[X.utils.encode_cell({r:R,c:C})];if(c&&c.t==='n')c.z=money}
+      for(const C of dateCols){const a=X.utils.encode_cell({r:R,c:C}),c=ws[a];if(c&&typeof c.v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(c.v)){const [y,m,dd]=c.v.split('-').map(Number);ws[a]={t:'d',v:new Date(Date.UTC(y,m-1,dd)),z:'dd-mmm-yyyy'}}}}
+    return ws};
+  const who=d.loanId?loanById(d.loanId).name:'All loans';
+  X.utils.book_append_sheet(wb,sheet([
+    ['EMI statement'],['Period',d.per.label],['Loans',who],['Generated',dmy(d.generated)],[],
+    ['EMIs in this period',T.count],['Total of EMIs',T.emi],['Principal',T.principal],['Interest',T.interest],['Paid',T.paid],['Not yet paid',T.unpaid],['Of which overdue',T.overdue],
+    ['Prepayments',T.prepaid],['Outstanding at start',T.opening],['Outstanding at end',T.closing],[],
+    ['Amounts in Indian rupees. Principal and interest are from each loan\'s repayment schedule. For manual-EMI loans, interest is the amount above what was borrowed, spread across the EMIs.']
+  ],[26,40],[1],[],6),'Summary');
+  X.utils.book_append_sheet(wb,sheet([['Loan','Lender','Type','Outstanding at start','EMIs','Total of EMIs','Principal','Interest','Prepayments','Paid','Not yet paid','Outstanding at end'],
+    ...d.perLoan.map(x=>[x.name,x.lender,x.type,x.opening,x.count,x.emi,x.principal,x.interest,x.prepaid,x.paid,x.unpaid,x.closing]),
+    ['Total','','',T.opening,T.count,T.emi,T.principal,T.interest,T.prepaid,T.paid,T.unpaid,T.closing]],[24,18,22,16,7,14,14,12,12,14,14,16],[3,5,6,7,8,9,10,11],[],1),'Loans');
+  X.utils.book_append_sheet(wb,sheet([['Due date','Loan','Lender','EMI no.','EMI','Principal','Interest','Status','Paid on'],
+    ...d.emis.map(e=>[e.date,e.loan,e.lender,e.no+' of '+e.of,e.emi,e.principal,e.interest,e.status,e.paidOn]),
+    ['Total','','','',T.emi,T.principal,T.interest,'','']],[13,24,18,10,13,13,12,10,13],[4,5,6],[0,8],1),'EMIs');
+  if(d.prepays.length)X.utils.book_append_sheet(wb,sheet([['Date','Loan','Amount','After prepayment'],...d.prepays.map(p=>[p.date,p.loan,p.amount,p.mode])],[13,24,14,18],[2],[0],1),'Prepayments');
+  return X.write(wb,{bookType:'xlsx',type:'array',compression:true});
+}
+async function statementPdf(d){
+  await loadScript('vendor/jspdf.umd.min.js');await loadScript('vendor/jspdf.plugin.autotable.min.js');
+  const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4'}),T=d.totals,W=doc.internal.pageSize.getWidth();
+  /* the PDF's built-in fonts have no rupee sign, so amounts are written "Rs." */
+  const rs=(v)=>'Rs. '+(+v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const teal=[15,118,110];
+  doc.setFillColor(...teal);doc.rect(0,0,W,64,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('EMI statement',40,40);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Generated '+dmy(d.generated),W-40,40,{align:'right'});
+  doc.setTextColor(20,32,30);doc.setFontSize(12);doc.setFont('helvetica','bold');doc.text(d.per.label,40,92);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(d.loanId?loanById(d.loanId).name+(loanById(d.loanId).lender?' · '+loanById(d.loanId).lender:''):'All loans',40,108);
+  const sty={font:'helvetica',fontSize:9,cellPadding:5,lineColor:[220,227,225],lineWidth:0.5},head={fillColor:teal,textColor:255,fontStyle:'bold'};
+  doc.autoTable({startY:122,theme:'grid',styles:sty,headStyles:head,columnStyles:{1:{halign:'right'}},tableWidth:300,
+    head:[['Summary','']],body:[['EMIs in this period',String(T.count)],['Total of EMIs',rs(T.emi)],['Principal',rs(T.principal)],['Interest',rs(T.interest)],['Paid',rs(T.paid)],
+      ['Not yet paid',rs(T.unpaid)],['Of which overdue',rs(T.overdue)],['Prepayments',rs(T.prepaid)],['Outstanding at start',rs(T.opening)],['Outstanding at end',rs(T.closing)]]});
+  const right={halign:'right'};
+  if(d.perLoan.length>1||!d.loanId){doc.autoTable({startY:doc.lastAutoTable.finalY+20,theme:'grid',styles:sty,headStyles:head,
+    head:[['Loan','EMIs','Total of EMIs','Principal','Interest','Paid','Outstanding at end']],
+    body:[...d.perLoan.map(x=>[x.name+(x.lender?'\n'+x.lender:''),String(x.count),rs(x.emi),rs(x.principal),rs(x.interest),rs(x.paid),rs(x.closing)]),
+      [{content:'Total',styles:{fontStyle:'bold'}},String(T.count),rs(T.emi),rs(T.principal),rs(T.interest),rs(T.paid),rs(T.closing)]],
+    columnStyles:{1:right,2:right,3:right,4:right,5:right,6:right}})}
+  doc.autoTable({startY:doc.lastAutoTable.finalY+20,theme:'striped',styles:sty,headStyles:head,
+    head:[['Due date','Loan','EMI no.','EMI','Principal','Interest','Status']],
+    body:d.emis.length?d.emis.map(e=>[dmy(e.date),e.loan,e.no+' of '+e.of,rs(e.emi),rs(e.principal),rs(e.interest),e.status+(e.paidOn?'\n'+dmy(e.paidOn):'')]):[[{content:'No EMIs in this period.',colSpan:7}]],
+    columnStyles:{3:right,4:right,5:right},
+    didParseCell:(c)=>{if(c.section==='body'&&c.column.index===6&&/^Overdue/.test(c.cell.raw))c.cell.styles.textColor=[185,28,28]}});
+  if(d.prepays.length)doc.autoTable({startY:doc.lastAutoTable.finalY+20,theme:'grid',styles:sty,headStyles:head,head:[['Prepayment date','Loan','Amount','After prepayment']],
+    body:d.prepays.map(p=>[dmy(p.date),p.loan,rs(p.amount),p.mode]),columnStyles:{2:right}});
+  const pages=doc.getNumberOfPages();
+  for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(92,107,104);
+    doc.text('Made with EMI Tracker from the loans you entered. Your lender\'s statement is the official record.',40,doc.internal.pageSize.getHeight()-24);
+    doc.text('Page '+i+' of '+pages,W-40,doc.internal.pageSize.getHeight()-24,{align:'right'})}
+  return doc.output('arraybuffer');
+}
+let stmtPrefs={kind:'month'};
+function statementDlg(loanId){
+  const today=todayISO(),y=+today.slice(0,4),fy=+today.slice(5,7)>=4?y:y-1;
+  const years=new Set([y]);for(const l of db.loans)for(const r of info(l).rows){years.add(+r.date.slice(0,4))}
+  const ys=[...years].sort((a,b)=>b-a);
+  dlg.innerHTML=`<form method="dialog" id="sf"><div class="dlg-head"><h2>Download a statement</h2><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+  <div class="dlg-body stack">
+    <div class="field">Period<div class="seg" role="group" aria-label="Period">${[['month','Month'],['year','Year'],['fy','Financial year']].map(([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${stmtPrefs.kind===k}">${v}</button>`).join('')}</div></div>
+    <div class="grid-form">
+      <div class="field" data-for="month">Month<div class="row" style="flex-wrap:nowrap"><select id="sf-mm" aria-label="Month">${MONTHS.map((m,i)=>`<option value="${String(i+1).padStart(2,'0')}" ${(stmtPrefs.month||today.slice(0,7)).slice(5)===String(i+1).padStart(2,'0')?'selected':''}>${m}</option>`).join('')}</select>
+        <select id="sf-my" aria-label="Year">${ys.map(v=>`<option ${String(v)===(stmtPrefs.month||today.slice(0,7)).slice(0,4)?'selected':''}>${v}</option>`).join('')}</select></div></div>
+      <label class="field" data-for="year">Year<select id="sf-year">${ys.map(v=>`<option ${v===(stmtPrefs.year||y)?'selected':''}>${v}</option>`).join('')}</select></label>
+      <label class="field" data-for="fy">Financial year<select id="sf-fy">${[...new Set([...ys.map(v=>v),...ys.map(v=>v-1)])].sort((a,b)=>b-a).map(v=>`<option value="${v}" ${v===(stmtPrefs.fy||fy)?'selected':''}>FY ${v}-${String(v+1).slice(2)} (Apr ${v} to Mar ${v+1})</option>`).join('')}</select></label>
+      <label class="field">Loans<select id="sf-loan"><option value="">All loans</option>${db.loans.map(l=>`<option value="${l.id}" ${l.id===loanId?'selected':''}>${esc(l.name)}</option>`).join('')}</select></label>
+    </div>
+    <div id="sf-sum"></div>
+    <p class="small muted" style="margin:0">The financial-year statement shows the principal and interest you repaid between April and March, which is what you need for home and education loan tax deductions. Confirm figures with your lender's interest certificate.</p>
+  </div>
+  <div class="dlg-foot"><button type="button" class="btn" data-close>Close</button><button type="button" class="btn" id="sf-pdf">Download PDF</button><button type="button" class="btn primary" id="sf-xlsx">Download Excel</button></div></form>`;
+  const f=$('#sf');
+  const cur=()=>{const k=stmtPrefs.kind,val=k==='month'?$('#sf-my').value+'-'+$('#sf-mm').value:k==='year'?$('#sf-year').value:$('#sf-fy').value;return val?statementData(periodOf(k,val),$('#sf-loan').value):null};
+  const show=()=>{f.querySelectorAll('[data-for]').forEach(e=>e.hidden=e.dataset.for!==stmtPrefs.kind);
+    f.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===stmtPrefs.kind));
+    const d=cur(),el=$('#sf-sum');if(!d){el.innerHTML='';return}
+    el.innerHTML=d.emis.length||d.prepays.length?`<div class="preview"><div>${esc(d.per.label.split(' (')[0])}<b>${d.totals.count} EMI${d.totals.count===1?'':'s'}</b></div><div>Total of EMIs<b>${money(d.totals.emi)}</b></div><div>Paid<b>${money(d.totals.paid)}</b></div>
+      <div>Principal<b>${money(d.totals.principal)}</b></div><div>Interest<b>${money(d.totals.interest)}</b></div><div>Not yet paid<b>${money(d.totals.unpaid)}</b></div></div>`:`<div class="callout">No EMIs fall in this period.</div>`;
+    $('#sf-xlsx').disabled=$('#sf-pdf').disabled=!(d.emis.length||d.prepays.length)};
+  f.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{stmtPrefs.kind=b.dataset.k;show()});
+  f.addEventListener('input',()=>{stmtPrefs.month=$('#sf-my').value+'-'+$('#sf-mm').value;stmtPrefs.year=+$('#sf-year').value;stmtPrefs.fy=+$('#sf-fy').value;show()});
+  const go=async(btn,ext,make,type)=>{const d=cur();if(!d)return;const label=btn.textContent;btn.disabled=true;btn.textContent='Preparing…';
+    try{download(stmtName(d,ext),await make(d),type,'Statement saved')}catch(e){toast('Could not make the '+(ext==='pdf'?'PDF':'Excel file')+'. Check your connection and try again.')}
+    finally{btn.disabled=false;btn.textContent=label}};
+  $('#sf-xlsx').onclick=()=>go($('#sf-xlsx'),'xlsx',statementXlsx,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  $('#sf-pdf').onclick=()=>go($('#sf-pdf'),'pdf',statementPdf,'application/pdf');
+  show();dlg.showModal();
+}
+
 let lenderKind='all';
 function lendersDlg(){
   dlg.innerHTML=`<div class="dlg-head"><h2>Lenders in India</h2><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
@@ -979,6 +1106,7 @@ document.addEventListener('click',e=>{
     case 'del-loan':confirmDlg('Delete '+l.name+'?','This removes the loan, its payment history and prepayments.','Delete loan',()=>{const i=db.loans.indexOf(l);db.loans.splice(i,1);save();location.hash='#loans';toast('Loan deleted',()=>{db.loans.splice(i,0,l);save();render()})});break;
     case 'sched-filter':scheduleFilter=b.dataset.f;render();break;
     case 'csv':csvFor(l);break;
+    case 'statement':statementDlg(l?l.id:'');break;
     case 'ics':download(l.name.replace(/[^\w-]+/g,'_')+'_EMIs.ics',ics([l]),'text/calendar','Calendar file saved. Open it to add the reminders.');break;
     case 'ics-all':download('EMI_reminders.ics',ics(activeLoans()),'text/calendar','Calendar file saved. Open it to add the reminders.');break;
     case 'cal':{const d=+b.dataset.d;calMonth=d===0?todayISO().slice(0,7):addMonthsISO(calMonth+'-01',d).slice(0,7);render();break}

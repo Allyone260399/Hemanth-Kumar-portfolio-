@@ -1,5 +1,5 @@
 /* EMI Tracker service worker: keeps the app working offline once it has been opened. */
-const VERSION = 'emi-v1'; // bump whenever app files change
+const VERSION = 'emi-v2'; // bump whenever app files change
 const APP = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(APP)).then(() => self.skipWaiting()));

@@ -62,6 +62,7 @@ A personal loan and EMI tracker. Open `emi/index.html` through a local server (s
 - **Prepayments**: record part-payments and choose a shorter tenure or a lower EMI; the app shows the interest saved and the new end date
 - **Payments**: a month-by-month list of every EMI, paid and unpaid
 - **Calculator**: EMI calculator, plus a one-off or yearly prepayment comparison for any of your loans
+- **Statements**: download a statement for a month, a calendar year or a financial year (April to March), for all loans or one, as an Excel file (Summary, Loans, EMIs and Prepayments sheets) or a PDF. It lists every EMI in the period with principal, interest and paid status, and the outstanding balance at the start and end. The Excel and PDF writers (SheetJS and jsPDF, in `emi/vendor/`) load only when a statement is downloaded
 - **Reminders and exports**: download an `.ics` file to add EMI reminders to your calendar, export a schedule as CSV, and back up or restore all data as JSON
 
 Opened as a plain web page, everything is stored in this browser (localStorage) and nothing is sent anywhere; it works offline and can be added to a phone's home screen. Opened as a Claude artifact, loans also sync privately to your Claude account, so they show on every device.
