@@ -32,3 +32,7 @@ In Android Studio: Build, Generate Signed App Bundle, then upload the `.aab` in 
 ## Icons and splash screen
 
 Replace the PNGs in `assets/` (icon 1024×1024, splash 2732×2732) and run `npm run icons`.
+
+## Needs an up-to-date Android System WebView
+
+The app runs in Android System WebView. Frame-by-frame export, 4K and Reverse use WebCodecs, which needs WebView 94 or newer (any phone updated from the Play Store in recent years). On an older WebView, export falls back to real time and Reverse is unavailable. Auto captions download the speech model once (about 40 MB for Fast, 80 MB for Accurate), so the first run needs internet.

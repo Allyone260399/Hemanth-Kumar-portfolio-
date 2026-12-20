@@ -44,13 +44,18 @@ An Android video editor that brings my production skills into one app: shoot, cu
 
 - **Videography**: in-app camera with a rule-of-thirds grid, zebras, a live histogram, exposure compensation, zoom and torch (where the phone supports them), 720p to 4K
 - **Photography**: photos as clips with Ken Burns pan and zoom, freeze frames from any video frame, and full-resolution stills saved from the edit
-- **Video editing**: multi-track timeline (video, overlay, text, audio) with trim handles, split, reorder, duplicate, speed 0.25× to 4×, volume, undo and redo, and 9 transitions (dissolve, dip to black, flash, wipe, slide, push, zoom, blur)
-- **VFX**: green and blue screen keying with spill removal and a colour picker, picture in picture, blur, sharpen, vignette, film grain, RGB split and glitch
-- **Lighting and colour**: exposure, contrast, highlights, shadows, whites, blacks, temperature, tint, saturation, vibrance and fade; Auto light and Auto white balance; 12 looks (Studio, Teal & Orange, Film, Golden hour, Noir, Newsroom…); histogram and waveform scopes and zebras on the preview
-- **Titles and audio**: title, lower third, caption, breaking-news and typewriter presets with animations, music with waveforms and fades, and voiceover recording
-- **Formats**: 9:16, 16:9, 1:1, 4:5 and 21:9 with a blurred, colour or white background; export at 480p, 720p or 1080p, 24 to 60 fps, as MP4 (or WebM where MP4 recording is not available)
+- **Video editing**: multi-track timeline (video, overlay, text, audio) with trim handles, split, reorder, duplicate, undo and redo, markers, and snapping to markers, beats and clip edges; 9 transitions (dissolve, dip to black, flash, wipe, slide, push, zoom, blur)
+- **Motion**: keyframes for position, scale, rotation and opacity on clips, titles, shapes and blur areas, with smooth, linear or hold easing and quick presets; speed 0.25× to 4× and speed ramps (Montage, Hero, Bullet, Flash in and out, Jump cut, Slow-mo, or your own curve); reverse
+- **VFX**: green and blue screen keying with spill removal, picture in picture, masks (rectangle, rounded, circle, split screen, inverted), blur, sharpen, vignette, film grain, RGB split and glitch
+- **Stickers, shapes and areas**: emoji stickers, shapes (rectangle, circle, arrow, line, star, speech bubble, frame), and areas that blur, pixelate, spotlight, brighten or desaturate part of the frame, which keyframes can make follow a moving subject
+- **Lighting and colour**: exposure, contrast, highlights, shadows, whites, blacks, temperature, tint, saturation, vibrance and fade; Auto light and Auto white balance; 12 looks; RGB curves; colour wheels for shadows, midtones and highlights; HSL for eight colour ranges; 3D .cube LUT import plus built-in LUTs; histogram and waveform scopes and zebras on the preview
+- **Captions and titles**: auto captions from speech, made on the phone with Whisper (the model downloads once, about 40 or 80 MB, then works offline; nothing is uploaded), in four caption styles; SRT import and export; title, lower third, caption, breaking-news and typewriter presets that wrap to fit the frame
+- **Audio**: music with waveforms and fades, voiceover recording, auto-ducking of music under voiceover, beat detection with "cut the video to the beat", and audio effects (Clean up, Voice boost, Radio, Phone call, Echo, Hall reverb, Bass boost, Next room)
+- **Templates**: Beat Reel, News intro, Vlog, Travel, Trailer and Product promo: pick your clips (and a song) and they are cut, graded and titled
+- **Export and drafts**: frame-by-frame export with WebCodecs at 480p to 4K and 24 to 60 fps as MP4 (H.264 and AAC, or WebM where needed), with no dropped frames; a real-time fallback for older devices; back up a project with all its media to one `.takeone` file and restore it on another device
+- **Formats**: 9:16, 16:9, 1:1, 4:5 and 21:9 with a blurred, colour or white background
 
-Rendering runs in WebGL 2, and export records the composited canvas and the audio mix in real time. Projects and media are stored on the device. GitHub Actions builds the Android APK; download it from the **TakeOne Android app** run on the Actions tab. See [`takeone-mobile/README.md`](takeone-mobile/README.md). To try it in a browser, serve the repository (see below) and open http://localhost:8000/takeone/.
+Rendering runs in WebGL 2. Projects and media are stored on the device. GitHub Actions builds the Android APK; download it from the **TakeOne Android app** run on the Actions tab. See [`takeone-mobile/README.md`](takeone-mobile/README.md). To try it in a browser, serve the repository (see below) and open http://localhost:8000/takeone/.
 
 ### SkillzBridge: student and employer marketplace
 A two-sided marketplace connecting college students with local employers in Pune for gigs and internships.
