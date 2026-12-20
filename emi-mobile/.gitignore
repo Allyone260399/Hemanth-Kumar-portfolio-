@@ -1,1 +1,4 @@
 node_modules/
+# Play Store upload keys are never committed (see PLAY_STORE.md)
+*.jks
+out/

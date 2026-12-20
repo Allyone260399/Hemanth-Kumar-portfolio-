@@ -44,3 +44,63 @@ jobs:
           name: EMI-Tracker-android
           path: emi-mobile/EMI-Tracker.apk
           if-no-files-found: error
+
+  # Play Store build: a signed app bundle (.aab) to upload to Google Play, and a signed APK.
+  # Runs once the four EMI_* secrets are saved in the repository's Actions secrets
+  # (see emi-mobile/PLAY_STORE.md); until then it only says how to add them.
+  release:
+    name: Play Store bundle
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.EMI_KEYSTORE_BASE64 != '' }}
+    steps:
+      - name: No upload key yet
+        if: env.HAS_KEY != 'true'
+        working-directory: .
+        run: echo "::notice::Add the EMI_KEYSTORE_BASE64, EMI_KEYSTORE_PASSWORD, EMI_KEY_ALIAS and EMI_KEY_PASSWORD secrets to build the Play Store bundle (see emi-mobile/PLAY_STORE.md)."
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+      - uses: actions/setup-node@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: emi-mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: env.HAS_KEY == 'true'
+        run: npm ci
+      - if: env.HAS_KEY == 'true'
+        run: npx cap sync android
+      - name: Write upload key
+        if: env.HAS_KEY == 'true'
+        env:
+          KEY_B64: ${{ secrets.EMI_KEYSTORE_BASE64 }}
+        run: echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+      - name: Build signed bundle and APK
+        if: env.HAS_KEY == 'true'
+        working-directory: emi-mobile/android
+        env:
+          EMI_KEYSTORE_PASSWORD: ${{ secrets.EMI_KEYSTORE_PASSWORD }}
+          EMI_KEY_ALIAS: ${{ secrets.EMI_KEY_ALIAS }}
+          EMI_KEY_PASSWORD: ${{ secrets.EMI_KEY_PASSWORD }}
+        run: EMI_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks" ./gradlew bundleRelease assembleRelease --no-daemon
+      - name: Collect files
+        if: env.HAS_KEY == 'true'
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/bundle/release/app-release.aab out/EMI-Tracker.aab
+          cp android/app/build/outputs/apk/release/app-release.apk out/EMI-Tracker-release.apk
+      - name: Remove upload key
+        if: always() && env.HAS_KEY == 'true'
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          name: EMI-Tracker-play-store
+          path: emi-mobile/out/
+          if-no-files-found: error

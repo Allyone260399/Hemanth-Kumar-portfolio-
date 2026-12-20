@@ -162,7 +162,7 @@ dialog{border:0;border-radius:18px;padding:0;width:min(620px,calc(100vw - 24px))
 dialog::backdrop{background:rgba(10,20,18,.45)}
 .dlg-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
 .dlg-body{padding:18px 20px}
-.dlg-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--surface)}
+.dlg-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--surface)}
 .preview{background:var(--surface-2);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .preview div{font-size:12.5px;color:var(--muted)}
 .preview b{display:block;font-size:16px;color:var(--text);font-variant-numeric:tabular-nums}
@@ -298,7 +298,7 @@ const sync={doc:null,ready:false,timer:0,last:'',state:'local',
   push(){if(!this.ready)return;clearTimeout(this.timer);this.timer=setTimeout(()=>{const s=JSON.stringify(db);if(s===this.last)return;this.last=s;
     setSync('saving');this.doc.set({json:s,at:Date.now()}).then(()=>setSync('synced')).catch(()=>setSync('error'))},400)}};
 function setSync(st){sync.state=st;const el=document.getElementById('sync-state');if(el)el.textContent=syncText()}
-function syncText(){return {local:'Saved in this browser on this device. Export a backup to move your loans to another device.',
+function syncText(){return {local:CAP?'Saved on this phone only. Export a backup to keep a copy or to move your loans to another phone.':'Saved in this browser on this device. Export a backup to move your loans to another device.',
   loading:'Connecting to your Claude account…',saving:'Saving to your Claude account…',synced:'Saved to your Claude account, private to you. Open this page on any device to see your loans.',
   error:'Could not save to your Claude account just now. Your changes are kept in this browser; they will sync on your next change.'}[sync.state]}
 async function startSync(){
@@ -778,6 +778,7 @@ function viewSettings(){
     <div class="row"><button class="btn" data-action="ics-all" ${activeLoans().length?'':'disabled'}>Add all EMIs to calendar (.ics)</button></div>
     <hr style="border:0;border-top:1px solid var(--line);width:100%">
     <div class="row"><button class="btn danger" data-action="erase">Erase all data</button></div>
+    ${CAP?'<p class="muted small" style="margin:0">EMI Tracker sends nothing over the internet. <a href="privacy.html">Privacy policy</a></p>':''}
   </section></div>`;
 }
 

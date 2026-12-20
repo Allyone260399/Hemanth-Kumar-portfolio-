@@ -74,7 +74,7 @@ The same app, packaged as an Android app with [Capacitor](https://capacitorjs.co
 1. Open the repository's **Actions** tab, pick the latest **EMI Tracker Android app** run and download **EMI-Tracker-android** (a zip holding `EMI-Tracker.apk`).
 2. Copy `EMI-Tracker.apk` to the phone and open it. Allow **Install unknown apps** for your file manager or browser when Android asks.
 
-Loans stay on the phone. Statements, CSV schedules, calendar files and backups open the Android share sheet, so you can save them to Files or Drive or send them on WhatsApp or by mail. Every build is signed with the same key and numbered higher, so a new APK installs over the old one and keeps your loans. Data in the app is separate from the browser version: use **Export backup** in one and **Import backup** in the other to move it. See `emi-mobile/README.md` to build it yourself.
+Loans stay on the phone. Statements, CSV schedules, calendar files and backups open the Android share sheet, so you can save them to Files or Drive or send them on WhatsApp or by mail. Every build is signed with the same key and numbered higher, so a new APK installs over the old one and keeps your loans. Data in the app is separate from the browser version: use **Export backup** in one and **Import backup** in the other to move it. See `emi-mobile/README.md` to build it yourself, and `emi-mobile/PLAY_STORE.md` to publish it on Google Play (signed bundle, privacy policy in `emi/privacy.html`, listing text and store graphics).
 
 ## About this site
 

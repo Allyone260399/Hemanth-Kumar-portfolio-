@@ -32,13 +32,25 @@ android {
             keyAlias "androiddebugkey"
             keyPassword "android"
         }
+        // Play Store upload key. Never in the repository: CI writes it from the repository's
+        // secrets and passes its path and passwords in these environment variables.
+        if (System.getenv("EMI_KEYSTORE_FILE")) {
+            release {
+                storeFile file(System.getenv("EMI_KEYSTORE_FILE"))
+                storePassword System.getenv("EMI_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("EMI_KEY_ALIAS")
+                keyPassword System.getenv("EMI_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            minifyEnabled true
+            if (System.getenv("EMI_KEYSTORE_FILE")) signingConfig signingConfigs.release
+            // The app is a web page in a small shell: shrinking saves little and can strip plugin classes.
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

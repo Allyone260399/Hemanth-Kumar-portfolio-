@@ -28,4 +28,6 @@ After changing anything in `../emi`, run `npx cap sync android` again. To redraw
 
 ## Signing
 
-`android/app/emi-debug.keystore` signs every build with the same debug key (password `android`), so a newer APK installs over the old one and keeps the data. It is fine for installing on your own phones. To publish on the Play Store, make a private release key, keep it out of the repository, and build a release bundle with it.
+`android/app/emi-debug.keystore` signs every build with the same debug key (password `android`), so a newer APK installs over the old one and keeps the data. It is fine for installing on your own phones.
+
+Play Store builds are signed with a private upload key that lives only in the repository's Actions secrets. The workflow's **Play Store bundle** job builds the signed `.aab` once those secrets exist. [PLAY_STORE.md](PLAY_STORE.md) covers the key, the privacy policy, the Play Console forms and the store listing text, and `store/` holds the icon, feature graphic and screenshots.
