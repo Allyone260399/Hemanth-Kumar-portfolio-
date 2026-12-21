@@ -16,7 +16,8 @@ import { detectBeats } from './beats.js';
 import { backupProject } from './backup.js';
 import { uid } from './db.js';
 
-const ROW = { main: 58, overlay: 40, text: 32, audio: 40 };
+const ROW = { main: 58, overlay: 40, text: 36, audio: 40 };
+const LANE_GAP = 3;
 const LABEL = { main: 'Video', overlay: 'Overlay', text: 'Text', audio: 'Audio' };
 
 export async function openEditor(root, project, goHome) {
@@ -149,19 +150,23 @@ export async function openEditor(root, project, goHome) {
     const ruler = h('<div class="ruler"></div>');
     const stepS = pickStep(pps);
     for (let t = 0; t <= dur + stepS; t += stepS) {
-      ruler.appendChild(h(`<span style="left:${pad + t * pps}px">${fmt(t)}</span>`));
+      const whole = Math.abs(t - Math.round(t)) < 1e-6;
+      ruler.appendChild(h(`<span class="${whole ? '' : 'half'}" style="left:${pad + t * pps}px">${whole ? fmt(t) : ''}</span>`));
     }
     for (const m of P.markers) ruler.appendChild(h(`<i class="marker" style="left:${pad + m.t * pps}px" title="Marker ${fmt(m.t)}"></i>`));
     inner.appendChild(ruler);
     let top = 22;
     for (const track of ['main', 'overlay', 'text', 'audio']) {
-      const row = h(`<div class="trk trk-${track}" style="top:${top}px;height:${ROW[track]}px"><span class="trk-label">${LABEL[track]}</span></div>`);
+      const lanes = track === 'main' ? { lane: new Map(), n: 1 } : lanesFor(track);
+      const rowH = lanes.n * ROW[track] + (lanes.n - 1) * LANE_GAP;
+      const row = h(`<div class="trk trk-${track}" style="top:${top}px;height:${rowH}px"><span class="trk-label">${LABEL[track]}</span></div>`);
       inner.appendChild(row);
       if (track === 'main') {
         const L = layoutMain(P);
         L.forEach((e) => row.appendChild(clipEl('main', e.clip, e.start, e.end - e.start, pad)));
+        const si = sel && sel.track === 'main' ? L.findIndex((e) => e.clip.id === sel.id) : -1;
         L.forEach((e, i) => {
-          if (i === 0) return;
+          if (i === 0 || i === si || i === si + 1) return; // keep the selected clip's trim handles free
           const t = e.clip.transition, x = pad + (e.start + e.tin / 2) * pps;
           const b = h(`<button class="tr-btn${t.type !== 'none' ? ' on' : ''}" style="left:${x}px" aria-label="Transition into clip ${i + 1}: ${t.type}">${t.type === 'none' ? '+' : '⧓'}</button>`);
           b.onclick = (ev) => { ev.stopPropagation(); select('main', e.clip.id); transitionPanel(e.clip); };
@@ -169,12 +174,28 @@ export async function openEditor(root, project, goHome) {
         });
         if (!L.length) row.appendChild(h(`<button class="trk-add" style="left:${pad}px" data-add="main">${ic('plus')} Add video or photos</button>`));
       } else {
-        for (const c of P[track]) row.appendChild(clipEl(track, c, c.start, track === 'text' ? c.duration : clipLen(c), pad));
+        for (const c of P[track]) {
+          const el = clipEl(track, c, c.start, track === 'text' ? c.duration : clipLen(c), pad);
+          const ln = lanes.lane.get(c.id) || 0;
+          el.style.top = ln * (ROW[track] + LANE_GAP) + 'px'; el.style.height = ROW[track] + 'px'; el.style.bottom = 'auto';
+          row.appendChild(el);
+        }
       }
-      top += ROW[track] + 6;
+      top += rowH + 6;
     }
     inner.style.height = top + 'px';
     scrollToTime();
+  }
+  // Overlapping clips on the same track go on separate lanes so each one can be tapped.
+  function lanesFor(track) {
+    const items = P[track].map((c) => ({ c, s: c.start, e: c.start + (track === 'text' ? c.duration : clipLen(c)) })).sort((a, b) => a.s - b.s);
+    const ends = [], lane = new Map();
+    for (const it of items) {
+      let i = ends.findIndex((e) => e <= it.s + 1e-3);
+      if (i < 0) { i = ends.length; ends.push(0); }
+      ends[i] = it.e; lane.set(it.c.id, i);
+    }
+    return { lane, n: Math.max(1, ends.length) };
   }
   function pickStep(p) { for (const s of [0.5, 1, 2, 5, 10, 15, 30, 60, 120]) if (s * p >= 70) return s; return 300; }
 
@@ -193,7 +214,7 @@ export async function openEditor(root, project, goHome) {
       if (m && m.thumbs.length) for (let i = 0; i < Math.min(n, 60); i++) {
         let idx = 0;
         if (c.kind === 'video') { const src = c.in + ((i + .5) * tw / pps) * c.speed; idx = Math.min(m.thumbs.length - 1, Math.max(0, Math.floor(src / m.duration * m.thumbs.length))); }
-        strip.appendChild(h(`<img alt="" src="${m.thumbs[idx]}" style="width:${tw}px">`));
+        strip.appendChild(h(`<img alt="" draggable="false" src="${m.thumbs[idx]}" style="width:${tw}px">`));
       }
       e.appendChild(strip);
       const badges = [];
@@ -225,64 +246,159 @@ export async function openEditor(root, project, goHome) {
       e.appendChild(h('<span class="hdl r" data-h="r" aria-label="Trim end"></span>'));
     }
     e.addEventListener('pointerdown', (ev) => clipPointer(ev, track, c));
+    e.addEventListener('touchstart', (ev) => clipLongPress(ev, track, c, e), { passive: true });
+    e.addEventListener('contextmenu', (ev) => ev.preventDefault());
     return e;
   }
 
-  // Tap to select. On a selected clip, drag the handles to trim, or drag the body to move (not on the main track).
+  // Tap a clip to select it; tap it again to edit text, shapes and effect areas.
+  // On a selected clip, drag the handles to trim. Press and hold any clip, then drag, to move it
+  // (main-track clips are reordered). With a mouse, a selected clip can be dragged straight away.
   function clipPointer(ev, track, c) {
     const hdl = ev.target.dataset && ev.target.dataset.h;
     const isSel = sel && sel.id === c.id;
-    if (!isSel) {
-      const x0 = ev.clientX, y0 = ev.clientY;
-      const up = (e2) => { window.removeEventListener('pointerup', up); if (Math.hypot(e2.clientX - x0, e2.clientY - y0) < 8) select(track, c.id); };
-      window.addEventListener('pointerup', up);
-      return;
+    const el = ev.currentTarget;
+    if (hdl && isSel) { ev.preventDefault(); ev.stopPropagation(); pointerDrag(ev, startDrag(track, c, hdl, el, ev.clientX)); return; }
+    if (isSel && ev.pointerType === 'mouse' && ev.button === 0) { ev.preventDefault(); pointerDrag(ev, startDrag(track, c, null, el, ev.clientX)); return; }
+    const x0 = ev.clientX, y0 = ev.clientY, id = ev.pointerId;
+    const done = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', done); };
+    const up = (e2) => {
+      if (e2.pointerId !== id) return;
+      done();
+      if (dragging || Math.hypot(e2.clientX - x0, e2.clientY - y0) >= 8) return;
+      if (!isSel) select(track, c.id);
+      else if (c.kind === 'text' || track === 'text') textPanel(c);
+      else if (c.kind === 'shape') shapePanel(c);
+      else if (c.kind === 'region') regionPanel(c);
+    };
+    window.addEventListener('pointerup', up); window.addEventListener('pointercancel', done);
+  }
+  function pointerDrag(ev, d) {
+    const id = ev.pointerId, el = ev.currentTarget, x0 = ev.clientX, y0 = ev.clientY;
+    try { el.setPointerCapture(id); } catch (e) { /* element may be gone */ }
+    const move = (e2) => { if (e2.pointerId === id) d.move(e2.clientX); };
+    const up = (e2) => {
+      if (e2.pointerId !== id) return;
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      d.end();
+      // A tap on a trim handle that hangs over a neighbouring clip selects that clip instead.
+      if (e2.type === 'pointerup' && Math.hypot(e2.clientX - x0, e2.clientY - y0) < 8) {
+        const other = document.elementsFromPoint(e2.clientX, e2.clientY).map((n) => n.closest && n.closest('.clip')).find((n) => n && n.dataset.id !== el.dataset.id);
+        const tr = other && /clip-(main|overlay|text|audio)/.exec(other.className);
+        if (tr) select(tr[1], other.dataset.id);
+      }
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  }
+  let dragging = false;
+  function clipLongPress(ev, track, c, el) {
+    if (ev.touches.length !== 1 || (ev.target.closest && ev.target.closest('.hdl'))) return;
+    const x0 = ev.touches[0].clientX, y0 = ev.touches[0].clientY;
+    let d = null;
+    const timer = setTimeout(() => {
+      if (pz) { stop(); return; }
+      if (!sel || sel.id !== c.id) { sel = { track, id: c.id }; closeSheet(); drawTools(); inner.querySelectorAll('.clip.sel').forEach((x) => x.classList.remove('sel')); el.classList.add('sel'); }
+      if (navigator.vibrate) navigator.vibrate(12);
+      d = startDrag(track, c, null, el, x0);
+    }, 380);
+    const move = (e) => {
+      const t = e.touches[0];
+      if (!d) { if (e.touches.length > 1 || Math.hypot(t.clientX - x0, t.clientY - y0) > 10) stop(); return; }
+      if (e.cancelable) e.preventDefault();
+      d.move(t.clientX);
+    };
+    const stop = () => { clearTimeout(timer); el.removeEventListener('touchmove', move); el.removeEventListener('touchend', fin); el.removeEventListener('touchcancel', fin); };
+    const fin = () => { stop(); if (d) d.end(); };
+    el.addEventListener('touchmove', move, { passive: false }); el.addEventListener('touchend', fin); el.addEventListener('touchcancel', fin);
+  }
+  const timeAtX = (x) => (x - scroller.getBoundingClientRect().left + scroller.scrollLeft - scroller.clientWidth / 2) / pps;
+
+  // Returns {move(clientX), end()}. The timeline DOM is not rebuilt until the drag ends,
+  // so the finger keeps its touch target on Android.
+  function startDrag(track, c, hdl, el, x0) {
+    dragging = true;
+    const pad = scroller.clientWidth / 2;
+    if (!hdl && track === 'main') {
+      const L = layoutMain(P), others = L.filter((e) => e.clip !== c);
+      const from = P.main.indexOf(c); let to = from;
+      el.classList.add('lift');
+      const ind = h('<i class="drop-ind" aria-hidden="true"></i>'); inner.appendChild(ind);
+      const place = (x) => {
+        const t = timeAtX(x);
+        to = others.filter((e) => (e.start + e.end) / 2 < t).length;
+        const xi = to < others.length ? others[to].start : (others.length ? others[others.length - 1].end : 0);
+        ind.style.left = pad + xi * pps + 'px';
+      };
+      place(x0);
+      return {
+        move(x) { el.style.transform = `translateX(${x - x0}px)`; place(x); },
+        end() {
+          dragging = false; ind.remove(); el.classList.remove('lift'); el.style.transform = '';
+          if (to !== from) {
+            P.main.splice(from, 1); P.main.splice(to, 0, c);
+            P.main[0].transition = { type: 'none', dur: .5 };
+            const e = layoutMain(P).find((x) => x.clip === c); engine.seek(e.start + .01);
+            commit(); toast(`Moved to position ${to + 1}`);
+          } else drawTimeline();
+        },
+      };
     }
-    if (!hdl && track === 'main') return;
-    ev.preventDefault(); ev.stopPropagation();
-    const target = ev.currentTarget; target.setPointerCapture(ev.pointerId);
-    const x0 = ev.clientX, orig = JSON.parse(JSON.stringify(c));
+    const orig = JSON.parse(JSON.stringify(c));
     const m = c.mediaId ? media.get(c.mediaId) : null, maxSrc = m && c.kind !== 'image' ? m.duration : Infinity;
     let moved = false;
+    if (!hdl) el.classList.add('lift');
     // Snap edges to markers, beats, the playhead and other clip edges within 10 px.
-    const snaps = [engine.time, ...P.markers.map((m) => m.t)];
+    const snaps = [engine.time, ...P.markers.map((mk) => mk.t)];
     for (const a of P.audio) { const am = media.get(a.mediaId); if (am && am.beats) for (const b of am.beats.beats) if (b >= a.in && b <= a.out) snaps.push(a.start + (b - a.in) / (a.speed || 1)); }
-    for (const e of layoutMain(P)) snaps.push(e.start, e.end);
+    for (const e of layoutMain(P)) if (e.clip !== c) snaps.push(e.start, e.end);
     for (const tr2 of ['overlay', 'text', 'audio']) for (const o of P[tr2]) if (o !== c) snaps.push(o.start, o.start + (tr2 === 'text' ? o.duration : clipLen(o)));
     const snapDt = (edge, dt) => { let best = dt, bd = 10 / pps; for (const sv of snaps) { const d = Math.abs(edge + dt - sv); if (d < bd) { bd = d; best = sv - edge; } } return best; };
     const len0 = track === 'text' ? orig.duration : clipLen(orig);
     const start0 = track === 'main' ? (layoutMain(P).find((x) => x.clip === c) || { start: 0 }).start : orig.start;
-    const move = (e2) => {
-      let dt = (e2.clientX - x0) / pps;
-      if (hdl === 'r') dt = snapDt(start0 + len0, dt);
-      else if (hdl === 'l' && track !== 'main') dt = snapDt(start0, dt);
-      else if (!hdl) { const a = snapDt(start0, dt), b = snapDt(start0 + len0, dt); dt = Math.abs(a - dt) <= Math.abs(b - dt) ? a : b; }
-      if (Math.abs(e2.clientX - x0) > 3) moved = true;
-      Object.assign(c, JSON.parse(JSON.stringify(orig)));
-      const sp = c.speed || 1;
-      if (track === 'text') {
-        if (hdl === 'l') { const d = Math.min(dt, orig.duration - .3); c.start = Math.max(0, orig.start + d); c.duration = orig.duration - (c.start - orig.start); }
-        else if (hdl === 'r') c.duration = Math.max(.3, orig.duration + dt);
-        else c.start = Math.max(0, orig.start + dt);
-      } else if (isStill(c)) {
-        if (hdl === 'l') { const d = Math.min(dt, orig.duration - .3); if (track !== 'main') c.start = Math.max(0, orig.start + d); c.duration = orig.duration - d; }
-        else if (hdl === 'r') c.duration = Math.max(.3, orig.duration + dt);
-        else c.start = Math.max(0, orig.start + dt);
+    const paint = () => {
+      engine.invalidate(); updateTime();
+      if (track === 'main') {
+        for (const e of layoutMain(P)) { const d = inner.querySelector(`.clip[data-id="${e.clip.id}"]`); if (d) { d.style.left = pad + e.start * pps + 'px'; d.style.width = Math.max(6, (e.end - e.start) * pps) + 'px'; } }
+        inner.querySelectorAll('.tr-btn').forEach((b) => { b.style.visibility = 'hidden'; });
       } else {
-        if (hdl === 'l') {
-          let d = dt * sp; d = Math.max(-orig.in, Math.min(d, orig.out - orig.in - .1 * sp));
-          if (track !== 'main') { d = Math.max(d, -orig.start * sp); c.start = orig.start + d / sp; }
-          c.in = orig.in + d;
-        } else if (hdl === 'r') c.out = Math.min(maxSrc, Math.max(orig.in + .1 * sp, orig.out + dt * sp));
-        else c.start = Math.max(0, orig.start + dt);
+        el.style.left = pad + c.start * pps + 'px';
+        el.style.width = Math.max(6, (track === 'text' ? c.duration : clipLen(c)) * pps) + 'px';
       }
-      if (hdl === 'l' && track === 'main') { const L = layoutMain(P).find((x) => x.clip === c); if (L) engine.seek(L.start); }
-      else if (hdl === 'r') engine.seek((track === 'main' ? layoutMain(P).find((x) => x.clip === c).end : (c.start + (track === 'text' ? c.duration : clipLen(c)))) - 0.01);
-      else if (!hdl) engine.seek(c.start + .01);
-      live();
     };
-    const up = () => { target.removeEventListener('pointermove', move); target.removeEventListener('pointerup', up); target.removeEventListener('pointercancel', up); if (moved) commit(); };
-    target.addEventListener('pointermove', move); target.addEventListener('pointerup', up); target.addEventListener('pointercancel', up);
+    return {
+      move(x) {
+        let dt = (x - x0) / pps;
+        if (hdl === 'r') dt = snapDt(start0 + len0, dt);
+        else if (hdl === 'l' && track !== 'main') dt = snapDt(start0, dt);
+        else if (!hdl) { const a = snapDt(start0, dt), b = snapDt(start0 + len0, dt); dt = Math.abs(a - dt) <= Math.abs(b - dt) ? a : b; }
+        if (Math.abs(x - x0) > 3) moved = true;
+        Object.assign(c, JSON.parse(JSON.stringify(orig)));
+        const sp = c.speed || 1;
+        if (track === 'text') {
+          if (hdl === 'l') { const d = Math.min(dt, orig.duration - .3); c.start = Math.max(0, orig.start + d); c.duration = orig.duration - (c.start - orig.start); }
+          else if (hdl === 'r') c.duration = Math.max(.3, orig.duration + dt);
+          else c.start = Math.max(0, orig.start + dt);
+        } else if (isStill(c)) {
+          if (hdl === 'l') { const d = Math.min(dt, orig.duration - .3); if (track !== 'main') c.start = Math.max(0, orig.start + d); c.duration = orig.duration - d; }
+          else if (hdl === 'r') c.duration = Math.max(.3, orig.duration + dt);
+          else c.start = Math.max(0, orig.start + dt);
+        } else {
+          if (hdl === 'l') {
+            let d = dt * sp; d = Math.max(-orig.in, Math.min(d, orig.out - orig.in - .1 * sp));
+            if (track !== 'main') { d = Math.max(d, -orig.start * sp); c.start = orig.start + d / sp; }
+            c.in = orig.in + d;
+          } else if (hdl === 'r') c.out = Math.min(maxSrc, Math.max(orig.in + .1 * sp, orig.out + dt * sp));
+          else c.start = Math.max(0, orig.start + dt);
+        }
+        // Show the frame at the edge being trimmed, without scrolling the timeline under the finger.
+        if (hdl === 'l' && track === 'main') { const L = layoutMain(P).find((q2) => q2.clip === c); if (L) engine.seek(L.start); }
+        else if (hdl === 'l') engine.seek(c.start);
+        else if (hdl === 'r') engine.seek((track === 'main' ? layoutMain(P).find((q2) => q2.clip === c).end : (c.start + (track === 'text' ? c.duration : clipLen(c)))) - 0.01);
+        else engine.seek(c.start + .01);
+        paint();
+      },
+      end() { dragging = false; el.classList.remove('lift'); if (moved) commit(); else drawTimeline(); },
+    };
   }
 
   inner.addEventListener('click', (e) => {
@@ -291,25 +407,35 @@ export async function openEditor(root, project, goHome) {
     if (!e.target.closest('.clip') && !e.target.closest('.tr-btn') && sel) { sel = null; closeSheet(); drawTimeline(); drawTools(); }
   });
 
-  // Pinch to zoom the timeline.
-  const pts = new Map(); let pinch0 = 0, pps0 = pps;
-  scroller.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') pts.set(e.pointerId, e.clientX); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.abs(a - b); pps0 = pps; } });
-  scroller.addEventListener('pointermove', (e) => {
-    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e.clientX);
-    if (pts.size === 2 && pinch0 > 20) { const [a, b] = [...pts.values()]; zoomTo(pps0 * Math.abs(a - b) / pinch0); }
-  });
-  const pend = (e) => { pts.delete(e.pointerId); };
-  scroller.addEventListener('pointerup', pend); scroller.addEventListener('pointercancel', pend);
+  // Pinch with two fingers to zoom the timeline (touch events, so native scrolling cannot cancel it).
+  let pz = null;
+  const span = (t) => Math.abs(t[0].clientX - t[1].clientX);
+  // While pinching, the timeline is only stretched with a transform: rebuilding it would detach the
+  // element under the fingers and Android would stop sending the touch moves.
+  scroller.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 2) return;
+    pz = { d: Math.max(1, span(e.touches)), k: 1 };
+    inner.style.transformOrigin = `${scroller.scrollLeft + scroller.clientWidth / 2}px 0`;
+  }, { passive: true });
+  scroller.addEventListener('touchmove', (e) => {
+    if (!pz || e.touches.length !== 2) return;
+    if (e.cancelable) e.preventDefault();
+    if (pz.d < 20) return;
+    pz.k = Math.max(8 / pps, Math.min(400 / pps, span(e.touches) / pz.d));
+    inner.style.transform = `scaleX(${pz.k})`;
+  }, { passive: false });
+  const pzEnd = (e) => {
+    if (!pz || e.touches.length >= 2) return;
+    const k = pz.k; pz = null; inner.style.transform = '';
+    if (Math.abs(k - 1) > .01) zoomTo(pps * k);
+  };
+  scroller.addEventListener('touchend', pzEnd); scroller.addEventListener('touchcancel', pzEnd);
   scroller.addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomTo(pps * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); } }, { passive: false });
   function zoomTo(v) { pps = Math.max(8, Math.min(400, v)); drawTimeline(); }
 
   function select(track, id) {
     if (engine.playing) { engine.pause(); updateTime(); }
     sel = { track, id }; closeSheet(); drawTimeline(); drawTools();
-    if (track === 'text') textPanel(find('text', id));
-    const c = find(track, id);
-    if (c && c.kind === 'region') regionPanel(c);
-    else if (c && c.kind === 'shape') shapePanel(c);
   }
 
   /* ---------- tools ---------- */

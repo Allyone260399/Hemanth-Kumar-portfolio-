@@ -52,7 +52,14 @@ export function sheet(title, body, { onClose, wide } = {}) {
   if (typeof body === 'string') s.querySelector('.sheet-body').innerHTML = body; else s.querySelector('.sheet-body').appendChild(body);
   s.querySelector('[data-close]').onclick = () => closeSheet();
   s._onClose = onClose;
-  (document.querySelector('.editor') || document.body).appendChild(s);
+  const ed = document.querySelector('.editor');
+  (ed || document.body).appendChild(s);
+  // On phones, keep the preview visible: the sheet covers only the controls below it.
+  const tp = ed && ed.querySelector('.transport');
+  if (tp && innerWidth < 900) {
+    const r = ed.getBoundingClientRect(), room = r.bottom - tp.getBoundingClientRect().top;
+    if (room > 200) s.style.maxHeight = Math.round(room) + 'px';
+  }
   requestAnimationFrame(() => s.classList.add('in'));
   return s;
 }
