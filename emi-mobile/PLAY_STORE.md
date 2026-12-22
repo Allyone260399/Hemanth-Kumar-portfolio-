@@ -72,6 +72,7 @@ EMI Tracker keeps all your loans and EMIs in one place, so you always know what 
 • Every kind of loan: home, car, personal, education, gold, credit card, no-cost EMIs, and instant loans from apps
 • 100+ Indian banks, NBFCs and loan apps to pick from
 • EMI calculated for you, or enter your lender's figure
+• Import all your loans from your credit report PDF or an Excel sheet: you check each one before it's added
 • Manual EMIs for loans with uneven instalments: type each due date and amount
 • Overview of monthly EMIs, this month's dues, total outstanding and your debt-free date
 • Overdue and due-soon alerts, and a full repayment schedule with principal and interest for each EMI
@@ -81,7 +82,7 @@ EMI Tracker keeps all your loans and EMIs in one place, so you always know what 
 • Add EMI reminders to your calendar, export schedules as CSV, and back up or restore your data
 • Light and dark themes
 
-Private by design: no sign-up, no ads, no tracking. Your loans stay on your phone and are never sent anywhere.
+Private by design: no sign-up, no ads, no tracking, and it never asks for your bank or loan-app login. Your loans stay on your phone and are never sent anywhere.
 
 EMI Tracker is a personal record-keeping tool. It is not a lender and does not offer or arrange loans.
 
