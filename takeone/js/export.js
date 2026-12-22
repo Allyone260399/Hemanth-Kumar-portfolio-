@@ -1,6 +1,6 @@
 // Export. Frame by frame (WebCodecs, up to 4K, every frame exact) where the device supports it,
 // otherwise real time (the edit plays through once into a MediaRecorder).
-import { h, ic, toast, modal, saveBlob, isNative, esc, chips } from './ui.js';
+import { h, ic, toast, modal, saveBlob, shareBlob, openSaved, isNative, esc, chips } from './ui.js';
 import { outputSize, fmt, totalDuration } from './model.js';
 import { recorderMime } from './camera.js';
 import { canEncode, encodeMovie } from './encode.js';
@@ -86,7 +86,8 @@ async function finish(blob, project, ext, after, media) {
     <p class="lbl">Share to</p>
     <div class="share-row">${[['sh-chats', 'Chats'], ['sh-stories', 'Stories'], ['sh-video', 'Video sites'], ['sh-more', 'More']].map(([i, n]) => `<button data-share="${n}"><span>${ic(i)}</span>${n}</button>`).join('')}</div>
     ${credits.length ? `<button class="link center" data-cr>${ic('music', 18)} Music credits for the description</button>` : ''}
-    <div class="row2"><button class="pill-btn" data-n>Close</button><button class="pill-btn primary" data-y>${ic('export18')} ${isNative() ? 'Save' : 'Download'}</button></div>
+    ${isNative() ? '<p class="save-state" role="status"></p>' : ''}
+    <div class="row2"><button class="pill-btn" data-n>Close</button><button class="pill-btn primary" data-y>${ic('export18')} ${isNative() ? 'Save to gallery' : 'Download'}</button></div>
     <button class="link center" data-again>Edit again</button>`, { cls: 'ready' });
   const v = m.querySelector('video'), pb = m.querySelector('.ex-play');
   pb.onclick = () => { if (v.paused) { v.play(); pb.hidden = true; } };
@@ -96,13 +97,34 @@ async function finish(blob, project, ext, after, media) {
   m.querySelector('[data-n]').onclick = close;
   m.querySelector('[data-again]').onclick = close;
   const cr = m.querySelector('[data-cr]'); if (cr) cr.onclick = () => creditsBox(project, media);
-  const save = async () => { try { await saveBlob(blob, name); } catch (e) { toast('Could not save the video. ' + (e.message || ''), 'error'); } };
-  m.querySelector('[data-y]').onclick = save;
+  const y = m.querySelector('[data-y]'), state = m.querySelector('.save-state');
+  if (!isNative()) {
+    y.onclick = async () => { try { await saveBlob(blob, name); } catch (e) { toast('Could not download the video. ' + (e.message || ''), 'error'); } };
+  } else {
+    // In the app the video goes straight into the phone's gallery, like a camera recording.
+    let saved = null, busy = false;
+    const show = (cls, html) => { state.className = 'save-state ' + cls; state.innerHTML = html; };
+    const save = async () => {
+      if (busy) return; busy = true; y.disabled = true;
+      show('saving', '<span class="spin sm"></span> Saving to your gallery…');
+      try {
+        saved = await saveBlob(blob, name, { quiet: true });
+        show('ok', `${ic('check', 16)} Saved to your gallery · ${esc(saved.folder || 'Movies/TakeOne')}`);
+        y.innerHTML = `${ic('gallery', 18)} Open in gallery`;
+        y.onclick = () => openSaved(saved).catch(() => toast('Open your Gallery or Files app and look in Movies, TakeOne'));
+      } catch (e) {
+        show('err', `Could not save: ${esc(e.message || 'unknown error')}`);
+        y.innerHTML = `${ic('export18')} Try again`;
+        y.onclick = save;
+      }
+      y.disabled = false; busy = false;
+    };
+    y.onclick = save;
+    save();
+  }
   // Every share target opens the phone's share sheet with the video (WhatsApp, Instagram, YouTube...).
   m.querySelectorAll('[data-share]').forEach((b) => b.onclick = async () => {
-    const file = new File([blob], name, { type: blob.type || 'video/mp4' });
-    if (!isNative() && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: project.name }); } catch (e) { /* cancelled */ } return; }
-    save();
+    try { await shareBlob(blob, name, project.name); } catch (e) { toast('Could not share the video. ' + (e.message || ''), 'error'); }
   });
   if (after) after();
 }

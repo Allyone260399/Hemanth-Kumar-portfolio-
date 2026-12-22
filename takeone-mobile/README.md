@@ -6,7 +6,8 @@ The TakeOne video editor (`../takeone`) packaged as a native Android app with [C
 - Android 8.0 (API 26) and newer
 - Asks for camera and microphone the first time you open the camera or record a voiceover
 - Projects and media stay on the phone (IndexedDB); nothing is uploaded
-- Exported videos and stills open the share sheet: save to Photos or Files, or send to WhatsApp, Instagram, Drive…
+- Exported videos are saved straight to the gallery (Movies/TakeOne) and can be opened from the export screen. Photos go to Pictures/TakeOne, music downloads to Music/TakeOne, backups and subtitles to Download/TakeOne. Android 10 and newer need no permission for this; Android 8 and 9 ask for storage access once.
+- The share buttons send the video to WhatsApp, Instagram, YouTube, Drive and other apps
 
 ## What's in the app
 

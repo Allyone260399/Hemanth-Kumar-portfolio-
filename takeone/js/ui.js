@@ -151,34 +151,89 @@ export function chips(options, value, onPick) {
   return el;
 }
 
-/* ---------- saving files ---------- */
-const native = () => { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Filesystem && C.Plugins.Share ? C.Plugins : null; };
+/* ---------- saving and sharing files ---------- */
+const plugins = () => { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins ? C.Plugins : null; };
+const native = () => { const P = plugins(); return P && P.Filesystem && P.Share ? P : null; };
 export const isNative = () => !!native();
+
+const MIME = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac', srt: 'application/x-subrip', takeone: 'application/octet-stream' };
+const mimeOf = (blob, name) => {
+  const ext = (name.match(/\.(\w+)$/) || [])[1];
+  const t = (blob.type || '').split(';')[0];
+  return (ext && MIME[ext.toLowerCase()]) || t || 'application/octet-stream';
+};
+const FOLDER = (m) => m.startsWith('video/') ? 'Movies/TakeOne' : m.startsWith('image/') ? 'Pictures/TakeOne' : m.startsWith('audio/') ? 'Music/TakeOne' : 'Download/TakeOne';
 
 function b64(buf) {
   let s = ''; const b = new Uint8Array(buf);
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
   return btoa(s);
 }
-// In the Android app the file is written to the app cache in chunks and handed to the share sheet
-// (Save to Photos, Files, Drive, WhatsApp...). In a browser it downloads.
-export async function saveBlob(blob, name) {
+// Writes the blob to the app's cache in chunks. The cache name keeps only safe characters, so that Android
+// can tell the file type from its extension (a space makes the share sheet treat a video as "any file").
+let seq = 0;
+async function toCache(N, blob, name) {
+  const safe = `${Date.now().toString(36)}${seq++}-${name.replace(/[^\w.\-]+/g, '_')}`;
+  const CH = 3 * 1024 * 1024;
+  let uri;
+  for (let o = 0; o < blob.size; o += CH) {
+    const data = b64(await blob.slice(o, o + CH).arrayBuffer());
+    if (o === 0) uri = (await N.Filesystem.writeFile({ path: safe, data, directory: 'CACHE' })).uri;
+    else await N.Filesystem.appendFile({ path: safe, data, directory: 'CACHE' });
+  }
+  if (!uri) uri = (await N.Filesystem.writeFile({ path: safe, data: '', directory: 'CACHE' })).uri;
+  return { uri, path: safe };
+}
+const dropCache = (N, path) => N.Filesystem.deleteFile({ path, directory: 'CACHE' }).catch(() => {});
+
+/**
+ * Saves a file where the person can find it. In the Android app: videos go straight into the gallery
+ * (Movies/TakeOne), pictures to Pictures/TakeOne, sound to Music/TakeOne, anything else to Download/TakeOne.
+ * In a browser it downloads. Resolves to { folder, uri } on Android ({} in a browser).
+ * Pass { quiet: true } to skip the "Saved" toast.
+ */
+export async function saveBlob(blob, name, o = {}) {
   const N = native();
   if (N) {
-    const { Filesystem, Share } = N;
-    const CH = 3 * 1024 * 1024;
-    let uri;
-    for (let o = 0; o < blob.size; o += CH) {
-      const data = b64(await blob.slice(o, o + CH).arrayBuffer());
-      if (o === 0) uri = (await Filesystem.writeFile({ path: name, data, directory: 'CACHE' })).uri;
-      else await Filesystem.appendFile({ path: name, data, directory: 'CACHE' });
-    }
-    if (!uri) uri = (await Filesystem.writeFile({ path: name, data: '', directory: 'CACHE' })).uri;
-    try { await Share.share({ title: name, files: [uri], dialogTitle: `Save ${name}` }); }
-    catch (e) { if (!/cancel/i.test(String(e && e.message))) throw e; }
-    return;
+    const mime = mimeOf(blob, name);
+    if (!N.GallerySaver) { await shareBlob(blob, name); return {}; } // an older app shell: hand it to the share sheet
+    const f = await toCache(N, blob, name);
+    let r;
+    try { r = await N.GallerySaver.save({ path: f.uri, name, mime, deleteSource: true }); }
+    catch (e) { dropCache(N, f.path); throw e; }
+    const out = { folder: r.folder || FOLDER(mime), uri: r.uri || '', mime };
+    if (!o.quiet) toast(`Saved to ${out.folder.startsWith('Download') ? '' : 'your gallery, '}${out.folder}`);
+    return out;
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return {};
+}
+
+// Opens something saved with saveBlob in the phone's gallery or file viewer.
+export async function openSaved(saved) {
+  const N = native();
+  if (N && N.GallerySaver && saved && saved.uri) await N.GallerySaver.open({ uri: saved.uri, mime: saved.mime || '*/*' });
+}
+
+// Opens the share sheet (WhatsApp, Instagram, YouTube, Drive...). Falls back to a download in browsers
+// that cannot share files.
+let lastShared = null;
+export async function shareBlob(blob, name, title) {
+  const N = native();
+  if (N) {
+    if (lastShared) { dropCache(N, lastShared); lastShared = null; }
+    const f = await toCache(N, blob, name);
+    lastShared = f.path;
+    try { await N.Share.share({ title: title || name, files: [f.uri], dialogTitle: 'Share with' }); }
+    catch (e) { if (!/cancel/i.test(String(e && e.message))) throw e; }
+    return;
+  }
+  const file = new File([blob], name, { type: mimeOf(blob, name) });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: title || name }); } catch (e) { /* cancelled */ }
+    return;
+  }
+  await saveBlob(blob, name);
 }

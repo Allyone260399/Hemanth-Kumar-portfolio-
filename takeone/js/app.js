@@ -2,7 +2,7 @@
 import { db, uid } from './db.js';
 import { newProject, fmt, totalDuration, ASPECTS } from './model.js';
 import { openEditor } from './editor.js';
-import { h, ic, esc, toast, modal, confirmBox, prompt, closeSheet, saveBlob, menu, segmented } from './ui.js';
+import { h, ic, esc, toast, modal, confirmBox, prompt, closeSheet, saveBlob, shareBlob, menu, segmented } from './ui.js';
 import { TEMPLATES, TEMPLATE_CATS, applyTemplate, tplThumb } from './templates.js';
 import { importFile, pickFiles } from './media.js';
 import { backupProject, restoreProject } from './backup.js';
@@ -234,7 +234,7 @@ function projMenu(p, anchor) {
     { icon: 'edit', label: 'Open', fn: () => open(p) },
     { icon: 'text', label: 'Rename', fn: async () => { const n = await prompt('Project name', p.name); if (n) { p.name = n; await db.put('projects', p); home(); } } },
     { icon: 'copy', label: 'Duplicate', fn: async () => { const c = { ...JSON.parse(JSON.stringify(p)), id: uid(), name: p.name + ' copy', updatedAt: Date.now() }; await db.put('projects', c); home(); } },
-    { icon: 'sh-more', label: 'Share', fn: () => backup(p) },
+    { icon: 'sh-more', label: 'Share', fn: () => backup(p, true) },
     { icon: 'export', label: 'Export video', fn: () => open(p, { start: 'export' }) },
     { icon: 'file', label: 'Back up to a file', fn: () => backup(p) },
     '-',
@@ -243,9 +243,14 @@ function projMenu(p, anchor) {
     } },
   ]);
 }
-async function backup(p) {
+// Back up to Download/TakeOne, or share the backup file (to Drive, WhatsApp, another phone...).
+async function backup(p, share) {
   const busy = busyBox('Packing the backup…');
-  try { const b2 = await backupProject(p); busy.remove(); await saveBlob(b2, `${p.name.replace(/[^\w\- ]+/g, '') || 'TakeOne'}.takeone`); } catch (e) { busy.remove(); toast('Backup failed: ' + e.message, 'error'); }
+  try {
+    const b2 = await backupProject(p); busy.remove();
+    const name = `${p.name.replace(/[^\w\- ]+/g, '') || 'TakeOne'}.takeone`;
+    await (share ? shareBlob(b2, name, p.name) : saveBlob(b2, name));
+  } catch (e) { busy.remove(); toast('Backup failed: ' + e.message, 'error'); }
 }
 
 // Remove imported files that no project uses any more.
