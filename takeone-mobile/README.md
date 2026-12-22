@@ -28,7 +28,11 @@ The AI models are bundled in the app and work offline, except the HD people mode
 
 ## Get the APK without installing anything
 
-Every push that changes `takeone/` or `takeone-mobile/` runs **TakeOne Android app** in GitHub Actions. Open the run on the Actions tab and download the `TakeOne-android` artifact (`TakeOne-debug.apk`). Copy it to the phone and open it; allow "Install unknown apps" when asked. You can also start a build by hand: Actions, TakeOne Android app, Run workflow.
+Every push that changes `takeone/` or `takeone-mobile/` runs **TakeOne Android app** in GitHub Actions. Open the run on the Actions tab and download the `TakeOne-<version>-android` artifact, which holds `TakeOne-<version>.apk` (for example `TakeOne-3.1.apk`). Copy it to the phone and open it; allow "Install unknown apps" when asked. You can also start a build by hand: Actions, TakeOne Android app, Run workflow.
+
+Settings (the gear on the home screen) shows which version is installed.
+
+From version 3.1, test builds are signed with a fixed key (`android/app/debug.keystore`), so a new build installs over the old one as an update and keeps your projects. Builds made before 3.1 were each signed with a different key: remove those first (back up any projects you want to keep), otherwise Android says "App not installed" and keeps the old version. The test key is public, so use your own private key for a Google Play release.
 
 ## Build on your own computer
 

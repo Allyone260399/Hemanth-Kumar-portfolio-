@@ -11,7 +11,7 @@ import { LOOPS, renderSound, toWav } from './synth.js';
 
 const root = document.getElementById('root');
 let current = null;
-const VERSION = '3.0';
+const VERSION = '3.1';
 
 const SKILLS = [
   ['anim', 'Motion', 'Keyframes for position, scale, rotation and opacity, speed ramps and reverse.', 'motion', '0:12'],

@@ -37,10 +37,15 @@ jobs:
       - name: Build debug APK
         working-directory: takeone-mobile/android
         run: ./gradlew assembleDebug --no-daemon
-      - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk TakeOne-debug.apk
+      - name: Name the APK after its version
+        run: |
+          v=$(grep -oP 'versionName "\K[^"]+' android/app/build.gradle)
+          cp android/app/build/outputs/apk/debug/app-debug.apk "TakeOne-$v.apk"
+          # The screens inside the APK must be the same version as the app itself.
+          unzip -p "TakeOne-$v.apk" assets/public/js/app.js | grep -q "const VERSION = '$v'" || { echo "::error::The web app inside the APK is not version $v"; exit 1; }
+          echo "APK_VERSION=$v" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
-          name: TakeOne-android
-          path: takeone-mobile/TakeOne-debug.apk
+          name: TakeOne-${{ env.APK_VERSION }}-android
+          path: takeone-mobile/TakeOne-${{ env.APK_VERSION }}.apk
           if-no-files-found: error

@@ -1,5 +1,5 @@
 /* TakeOne service worker: keeps the web version working offline once it has been opened. */
-const VERSION = 'takeone-v4';
+const VERSION = 'takeone-v5';
 // Code, styles and icons are cached on install. Fonts, pictures, AI models and their WebAssembly
 // are cached the first time they are used (see fetch below), so the first install stays small.
 const APP = [
