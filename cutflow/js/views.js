@@ -183,7 +183,7 @@
           return `<div class="card flush mb"><div class="card-head pad"><h2><a href="#/p/${p.id}">${esc(p.name)}</a> <small class="muted">${esc(p.client || '')}</small></h2><a class="btn sm ghost" href="#/p/${p.id}/checklist">Checklist</a></div>
             <ul class="checklist">${byProject[pid].map(({ c, v }) => `<li class="${c.status}">
               <label class="cb"><input type="checkbox" data-change="taskDone" data-p="${p.id}" data-id="${c.id}" ${c.status === 'resolved' ? 'checked' : ''} ${canRes ? '' : 'disabled'} aria-label="Mark done"><span></span></label>
-              <a class="tc" href="#/p/${p.id}/review/${v.id}?c=${c.id}" title="Open at this frame">${CF.tc(c.frame, v.fps)}</a>
+              <a class="tc" href="#/p/${p.id}/review/${v.id}?c=${c.id}" title="Open at this frame">${CF.tcSpan(c, v.fps)}</a>
               <div class="ck-body"><p>${fmtText(c.text, p)}</p><small>${tab === 'sent' ? `Assigned to ${esc(S.user(c.assigneeId).name)}` : `From ${esc(S.user(c.authorId).name)}`} · ${esc(v.name)} · ${rel(c.createdAt)}${c.replies.length ? ` · ${c.replies.length} repl${c.replies.length === 1 ? 'y' : 'ies'}` : ''}</small></div>
               <div class="ck-meta">${pri(c.priority)}<a class="btn sm" href="#/p/${p.id}/review/${v.id}?c=${c.id}">Open</a></div></li>`).join('')}</ul></div>`;
         }).join('') : `<div class="card">${empty('checks', tab === 'open' ? 'Nothing assigned to you' : tab === 'done' ? 'No finished tasks yet' : 'You have not assigned anything', tab === 'sent' ? 'Assign a comment to a teammate in the review screen and it shows up here and in their task list.' : 'When someone assigns you a comment in a review, it appears here.')}</div>`}
@@ -440,7 +440,7 @@
             <div class="card">
               <div class="card-head"><h2>Fixed in this version</h2><span class="muted small">${opens.length} open on ${prev ? 'V' + prev.n : '—'}</span></div>
               ${opens.length ? `<p class="muted small">Tick the comments this cut addresses. They are resolved when you publish.</p>
-                <ul class="fixlist">${opens.map((c) => `<li><label><input type="checkbox" name="fix" value="${c.id}"><span class="tc">${CF.tc(c.frame, prev.fps)}</span><span>${esc(CF.clip(c.text, 90))}<small>${esc(S.user(c.authorId).name)} ${pri(c.priority)}</small></span></label></li>`).join('')}</ul>
+                <ul class="fixlist">${opens.map((c) => `<li><label><input type="checkbox" name="fix" value="${c.id}"><span class="tc">${CF.tcSpan(c, prev.fps)}</span><span>${esc(CF.clip(c.text, 90))}<small>${esc(S.user(c.authorId).name)} ${pri(c.priority)}</small></span></label></li>`).join('')}</ul>
                 <button class="btn sm ghost" type="button" data-act="checkAll">Select all</button>` : '<p class="muted small">No open comments on the previous version.</p>'}
             </div>
             <div class="card">
@@ -626,7 +626,7 @@
       title: 'Edit checklist',
       html: shell(`
         <div class="page-head"><div><h1>Edit checklist</h1><p class="muted">${vf === 'all' ? 'All versions' : esc(S.version(p, vf).name)} · ${scope.length - done} open of ${scope.length} comment${scope.length === 1 ? '' : 's'}</p></div>
-          <div class="row"><button class="btn" data-act="exportCsv" type="button">${ic('download')} Export CSV</button>${S.can(p, me.id, 'upload') ? `<a class="btn primary" href="#/p/${p.id}/upload">${ic('upload')} Upload Version ${p.versions.length + 1}</a>` : ''}</div></div>
+          <div class="row"><button class="btn" data-act="exportMenu" type="button" aria-haspopup="menu">${ic('download')} Export</button>${S.can(p, me.id, 'upload') ? `<a class="btn primary" href="#/p/${p.id}/upload">${ic('upload')} Upload Version ${p.versions.length + 1}</a>` : ''}</div></div>
         <div class="bar big"><i style="width:${scope.length ? (done / scope.length) * 100 : 0}%"></i></div>
         <p class="muted small mt-s">${done} of ${scope.length} done</p>
         <div class="grid-2 wide-left">
@@ -643,7 +643,7 @@
               const v = S.version(p, c.versionId);
               return `<li class="${c.status}">
                 <label class="cb"><input type="checkbox" data-change="toggleDone" data-id="${c.id}" ${c.status === 'resolved' ? 'checked' : ''} ${canResolve || c.assigneeId === me.id ? '' : 'disabled'} aria-label="Mark done"><span></span></label>
-                <a class="tc" href="#/p/${p.id}/review/${v.id}?c=${c.id}" title="Open at this frame">${CF.tc(c.frame, v.fps)}</a>
+                <a class="tc" href="#/p/${p.id}/review/${v.id}?c=${c.id}" title="Open at this frame">${CF.tcSpan(c, v.fps)}</a>
                 <div class="ck-body"><p>${fmtText(c.text, p)}</p><small>${esc(S.user(c.authorId).name)} · V${v.n} · ${rel(c.createdAt)}${c.replies.length ? ` · ${c.replies.length} repl${c.replies.length === 1 ? 'y' : 'ies'}` : ''}${c.annotation && c.annotation.length ? ' · drawing' : ''}</small></div>
                 <div class="ck-meta">${c.assigneeId ? avatar(c.assigneeId, 'sm') : '<span class="muted small">Unassigned</span>'}${pri(c.priority)}</div>
               </li>`;
@@ -660,9 +660,16 @@
       actions: {
         qset(el) { location.hash = setQ(el.dataset.k, el.value); },
         toggleDone(el) { const c = S.comment(p, el.dataset.id); S.setCommentStatus(p, c, el.checked ? 'resolved' : 'open', me.id); },
+        exportMenu(el) {
+          CF.popmenu(el, `<button role="menuitem" data-act="exportMarkers" type="button">${ic('flag')} Markers for Resolve or Premiere</button>
+            <a role="menuitem" href="#/p/${p.id}/report${vf === 'all' ? '' : '/' + vf}">${ic('film')} Review report with frames</a>
+            <button role="menuitem" data-act="exportCsv" type="button">${ic('list')} Spreadsheet (CSV)</button>`);
+        },
+        exportMarkers() { CF.closeMenus(); CF.markersDialog(p, vf); },
         exportCsv() {
-          const rows = [['Version', 'Timecode', 'Frame', 'Status', 'Priority', 'Author', 'Assignee', 'Comment', 'Replies', 'Created']];
-          scope.forEach((c) => { const v = S.version(p, c.versionId); rows.push([v.name, CF.tc(c.frame, v.fps), c.frame, c.status, c.priority, S.user(c.authorId).name, c.assigneeId ? S.user(c.assigneeId).name : '', c.text, c.replies.map((r) => S.user(r.authorId).name + ': ' + r.text).join(' | '), new Date(c.createdAt).toISOString()]); });
+          CF.closeMenus();
+          const rows = [['Version', 'Timecode', 'End timecode', 'Frame', 'Status', 'Priority', 'Author', 'Assignee', 'Comment', 'Replies', 'Created']];
+          scope.forEach((c) => { const v = S.version(p, c.versionId); rows.push([v.name, CF.tc(c.frame, v.fps), c.endFrame != null ? CF.tc(c.endFrame, v.fps) : '', c.frame, c.status, c.priority, S.user(c.authorId).name, c.assigneeId ? S.user(c.assigneeId).name : '', c.text, c.replies.map((r) => S.user(r.authorId).name + ': ' + r.text).join(' | '), new Date(c.createdAt).toISOString()]); });
           download(`${p.name.replace(/\W+/g, '-')}-checklist.csv`, rows.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
         },
       },
@@ -823,7 +830,7 @@
           const lines = [`CutFlow approval record`, ``, `Project: ${p.name}`, `Client: ${p.client || '-'}`, `Version: ${v.name} (${v.width}x${v.height}, ${v.fps} fps, ${fmtDur(v.duration)})`,
             `Approved by: ${S.user(v.approvedBy).name} <${S.user(v.approvedBy).email}>`, `Approved at: ${new Date(v.approvedAt).toISOString()}`, v.approvalNote ? `Note: ${v.approvalNote}` : '', ``, `Sections:`,
             ...v.sections.map((s) => `  - ${s.name} ${CF.tc(s.start * v.fps, v.fps)}-${CF.tc(s.end * v.fps, v.fps)}: ${s.status}${s.by ? ` by ${S.user(s.by).name} at ${new Date(s.at).toISOString()}` : ''}`),
-            ``, `Comments: ${vc.length} total, ${vc.length - openV} resolved, ${openV} open`, ...vc.map((c) => `  [${CF.tc(c.frame, v.fps)}] ${c.status.toUpperCase()} ${S.user(c.authorId).name}: ${c.text}`)];
+            ``, `Comments: ${vc.length} total, ${vc.length - openV} resolved, ${openV} open`, ...vc.map((c) => `  [${CF.tcSpan(c, v.fps)}] ${c.status.toUpperCase()} ${S.user(c.authorId).name}: ${c.text}`)];
           download(`${p.name.replace(/\W+/g, '-')}-${v.name.replace(/\W+/g, '-')}-approval.txt`, lines.filter((x) => x !== '').join('\n'));
         },
       },

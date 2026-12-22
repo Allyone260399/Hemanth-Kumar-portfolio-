@@ -97,6 +97,7 @@
     download: '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>', logout: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h11"/>',
     help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    cc: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10.5 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', flag: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
   };
   const ic = (n, cls) => n === 'logo' ? `<span class="logo-ic ${cls || ''}">${I.logo}</span>` : `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n] || ''}</svg>`;
@@ -316,6 +317,8 @@
     <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>First or last frame</td></tr>
     <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Previous or next comment</td></tr>
     <tr><td><kbd>C</kbd></td><td>Write a comment on this frame</td></tr>
+    <tr><td><kbd>I</kbd> <kbd>O</kbd></td><td>Start or end a range for your comment</td></tr>
+    <tr><td><kbd>X</kbd></td><td>Clear the range</td></tr>
     <tr><td><kbd>A</kbd></td><td>Draw on the frame</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Post comment</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Cancel drawing or close</td></tr>

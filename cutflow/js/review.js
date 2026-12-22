@@ -58,9 +58,9 @@
     const prefs = S.prefs();
     const st = {
       selected: query.get('c') || null, tab: 'all', q: '', prio: 'any', mine: false,
-      draft: [], annotating: false, annoFrame: null, tool: 'arrow', color: COLORS[0],
+      draft: [], annotating: false, annoFrame: null, in: null, out: null, tool: 'arrow', color: COLORS[0],
     };
-    let player = null, overlay = null, keyH = null, lastFrame = -1, missing = false;
+    let player = null, overlay = null, capEl = null, keyH = null, lastFrame = -1, missing = false;
 
     const crumbs = [['Projects', '#/projects'], [p.name, '#/p/' + p.id], ['Review']];
     const body = `
@@ -86,12 +86,13 @@
               <select id="rate" aria-label="Playback speed" title="Speed">${[0.25, 0.5, 1, 1.5, 2].map((r) => `<option value="${r}" ${r === 1 ? 'selected' : ''}>${r}×</option>`).join('')}</select>
               <button class="icon-btn ${prefs.loop ? 'on' : ''}" data-act="loop" type="button" aria-label="Loop" aria-pressed="${prefs.loop}" title="Loop">${ic('loop')}</button>
               <button class="icon-btn ${prefs.showAnnotations ? 'on' : ''}" data-act="showAnno" type="button" aria-label="Show drawings" aria-pressed="${prefs.showAnnotations}" title="Show drawings">${ic('eye')}</button>
+              <span id="cc-wrap"></span>
               <button class="icon-btn" data-act="mute" type="button" aria-label="Mute" id="mute-btn" title="Sound">${ic('vol')}</button>
               <button class="icon-btn" data-act="full" type="button" aria-label="Full screen" title="Full screen">${ic('full')}</button>
             </div>
             <div class="timeline" id="timeline">
               <div class="tl-sections" id="tl-sections"></div>
-              <div class="tl-track" id="tl-track"><i class="tl-fill" id="tl-fill"></i><div class="tl-markers" id="tl-markers"></div><b class="tl-head" id="tl-head"></b></div>
+              <div class="tl-track" id="tl-track"><i class="tl-fill" id="tl-fill"></i><i class="tl-range" id="tl-range" hidden></i><div class="tl-markers" id="tl-markers"></div><b class="tl-head" id="tl-head"></b></div>
               <div class="tl-tip" id="tl-tip" hidden></div>
             </div>
             <div id="composer-wrap"></div>
@@ -136,7 +137,8 @@
       w.innerHTML = `<form class="composer" data-form="post" id="composer">
         ${avatar(me)}
         <div class="cmp-body">
-          <div class="cmp-top"><span class="tcchip" id="cmp-tc" title="Comment is pinned to this frame">${ic('clock')} <span>00:00:00:00</span></span><span class="muted small" id="cmp-hint">Pinned to the current frame</span></div>
+          <div class="cmp-top"><span class="tcchip" id="cmp-tc" title="Comment is pinned to this frame">${ic('clock')} <span>00:00:00:00</span></span><span class="muted small" id="cmp-hint">Pinned to the current frame</span><span class="grow"></span>
+            <button type="button" class="btn sm" data-act="markIn" title="Start a range at this frame (I)">Set start</button><button type="button" class="btn sm" data-act="markOut" title="End the range at this frame (O)">Set end</button><button type="button" class="btn sm ghost" data-act="markClear" id="cmp-clear" title="Clear the range (X)" hidden>Clear</button></div>
           <textarea name="text" id="cmp-text" rows="2" placeholder="Leave feedback on this frame. Use @name to mention someone." maxlength="2000"></textarea>
           <div class="cmp-row">
             <button type="button" class="btn sm ${st.draft.length ? 'on' : ''}" data-act="annotate" id="anno-btn" title="Draw on the frame (A)">${ic('pen')} <span>${st.draft.length ? `Drawing (${st.draft.length})` : 'Draw'}</span></button>
@@ -176,7 +178,7 @@
         return `<li class="cm ${c.status} ${sel ? 'sel' : ''}" data-id="${c.id}" id="cm-${c.id}">
           <div class="cm-card" data-act="select" data-id="${c.id}" tabindex="0" role="button" aria-expanded="${sel}">
             <div class="cm-top">${avatar(c.authorId, 'sm')}<b>${esc(S.user(c.authorId).name)}</b><small class="muted">${rel(c.createdAt)}</small><span class="grow"></span>${pri(c.priority)}</div>
-            <div class="cm-meta"><button class="tc" type="button" data-act="seekC" data-id="${c.id}">${CF.tc(c.frame, v.fps)}</button>${c.annotation && c.annotation.length ? `<span class="muted small">${ic('pen')} drawing</span>` : ''}${c.assigneeId ? `<span class="muted small">→ ${esc(S.user(c.assigneeId).name.split(' ')[0])}</span>` : ''}${c.status === 'resolved' ? `<span class="pill green">${ic('check')} Resolved</span>` : ''}</div>
+            <div class="cm-meta"><button class="tc" type="button" data-act="seekC" data-id="${c.id}">${CF.tcSpan(c, v.fps)}</button>${c.annotation && c.annotation.length ? `<span class="muted small">${ic('pen')} drawing</span>` : ''}${c.assigneeId ? `<span class="muted small">→ ${esc(S.user(c.assigneeId).name.split(' ')[0])}</span>` : ''}${c.status === 'resolved' ? `<span class="pill green">${ic('check')} Resolved</span>` : ''}</div>
             <p>${fmtText(c.text, p)}</p>
             ${!sel && c.replies.length ? `<small class="muted">${c.replies.length} repl${c.replies.length === 1 ? 'y' : 'ies'}</small>` : ''}
           </div>
@@ -187,6 +189,7 @@
               ${canRes ? `<button class="btn sm ${c.status === 'open' ? 'primary' : ''}" data-act="resolve" data-id="${c.id}" type="button">${c.status === 'open' ? ic('check') + ' Resolve' : 'Reopen'}</button>` : ''}
               ${canRes || mine ? `<select data-change="setPri" data-id="${c.id}" aria-label="Priority">${['low', 'medium', 'high'].map((x) => `<option value="${x}" ${c.priority === x ? 'selected' : ''}>${x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select>` : ''}
               ${canResAll ? `<select data-change="assign" data-id="${c.id}" aria-label="Assignee"><option value="">Unassigned</option>${assignees.map((m) => `<option value="${m.userId}" ${c.assigneeId === m.userId ? 'selected' : ''}>${esc(S.user(m.userId).name)}</option>`).join('')}</select>` : ''}
+              ${c.endFrame != null && player ? `<button class="btn sm" data-act="playRange" data-id="${c.id}" type="button">${ic('loop')} Loop range</button>` : ''}
               <span class="grow"></span>
               ${!guest ? `<button class="icon-btn" data-act="copyC" data-id="${c.id}" type="button" aria-label="Copy link to comment" title="Copy link">${ic('link')}</button>` : ''}
               ${mine || S.can(p, me.id, 'manage') ? `<button class="icon-btn" data-act="delC" data-id="${c.id}" type="button" aria-label="Delete comment" title="Delete">${ic('trash')}</button>` : ''}
@@ -199,7 +202,9 @@
     function renderMarkers() {
       if (!player) return;
       const tf = player.totalFrames;
-      $('#tl-markers').innerHTML = S.comments(p, v.id).map((c) => `<button type="button" class="mk ${c.priority} ${c.status} ${c.id === st.selected ? 'sel' : ''}" style="left:${(c.frame / Math.max(1, tf - 1)) * 100}%" data-act="select" data-id="${c.id}" aria-label="Comment at ${CF.tc(c.frame, v.fps)}" title="${esc(CF.tc(c.frame, v.fps) + ' · ' + S.user(c.authorId).name + ': ' + CF.clip(c.text, 60))}"></button>`).join('');
+      const at = (f) => (f / Math.max(1, tf - 1)) * 100;
+      const shown = filtered(); // the timeline follows the comment filters
+      $('#tl-markers').innerHTML = shown.filter((c) => c.endFrame != null).map((c) => `<i class="mk-range ${c.priority} ${c.status} ${c.id === st.selected ? 'sel' : ''}" style="left:${at(c.frame)}%;width:${at(c.endFrame) - at(c.frame)}%"></i>`).join('') + shown.map((c) => `<button type="button" class="mk ${c.priority} ${c.status} ${c.id === st.selected ? 'sel' : ''}" style="left:${(c.frame / Math.max(1, tf - 1)) * 100}%" data-act="select" data-id="${c.id}" aria-label="Comment at ${CF.tcSpan(c, v.fps)}" title="${esc(CF.tcSpan(c, v.fps) + ' · ' + S.user(c.authorId).name + ': ' + CF.clip(c.text, 60))}"></button>`).join('');
       const d = player.duration;
       $('#tl-sections').innerHTML = v.sections.map((s) => `<span class="sec ${s.status}" style="left:${(s.start / d) * 100}%;width:${((Math.min(s.end, d) - s.start) / d) * 100}%" title="${esc(s.name)} · ${CF.STATUS[s.status][0]}">${esc(s.name)}</span>`).join('');
     }
@@ -215,22 +220,45 @@
       lastFrame = f;
       $('#tcd').textContent = CF.tc(f, v.fps);
       $('#framed').textContent = `Frame ${f} / ${tf - 1}`;
-      const cmp = $('#cmp-tc span'); if (cmp) cmp.textContent = CF.tc(st.draft.length && st.annoFrame != null ? st.annoFrame : f, v.fps);
+      updPin(f);
+      if (capEl) { const t = S.prefs().showCaptions ? CF.captionAt(v, (f + 0.5) / v.fps) : ''; capEl.hidden = !t; capEl.firstChild.textContent = t; }
       // highlight comments near the playhead
       const win = Math.max(1, Math.round(v.fps / 2));
-      $$('#cm-list .cm').forEach((li) => { const c = S.comment(p, li.dataset.id); li.classList.toggle('live', !!c && Math.abs(c.frame - f) <= win); });
+      $$('#cm-list .cm').forEach((li) => { const c = S.comment(p, li.dataset.id); li.classList.toggle('live', !!c && (c.endFrame != null ? f >= c.frame && f <= c.endFrame : Math.abs(c.frame - f) <= win)); });
       // drawings
       if (overlay && !st.annotating) {
         const show = S.prefs().showAnnotations;
         const shapes = [];
         S.comments(p, v.id).forEach((c) => {
           if (!c.annotation || !c.annotation.length) return;
-          const near = player.playing ? Math.abs(c.frame - f) <= win : c.frame === f;
+          const near = c.endFrame != null ? f >= c.frame && f <= c.endFrame : player.playing ? Math.abs(c.frame - f) <= win : c.frame === f;
           if ((show || c.id === st.selected) && near) shapes.push(...c.annotation);
         });
         if (st.draft.length && st.annoFrame === f) shapes.push(...st.draft);
         overlay.show(shapes);
       }
+    }
+
+    /* The frames the next comment will cover. An unfinished range follows the playhead. */
+    function pinned(f) {
+      if (st.in != null) return [st.in, Math.max(st.in, st.out != null ? st.out : f)];
+      const a = st.draft.length && st.annoFrame != null ? st.annoFrame : f;
+      return [a, a];
+    }
+    function updPin(f) {
+      const cmp = $('#cmp-tc span'); if (!cmp) return;
+      const [a, b] = pinned(f);
+      cmp.textContent = CF.tcSpan({ frame: a, endFrame: b > a ? b : null }, v.fps);
+      $('#cmp-hint').textContent = st.in != null ? (st.out != null ? `Covers ${b - a + 1} frames` : 'Move to the last frame, then set the end')
+        : st.draft.length || st.annotating ? 'Pinned to the frame you drew on' : 'Pinned to the current frame';
+      $('#cmp-clear').hidden = st.in == null;
+      const bar = $('#tl-range'), n = Math.max(1, player.totalFrames - 1);
+      bar.hidden = st.in == null;
+      bar.style.left = (a / n) * 100 + '%'; bar.style.width = ((b - a) / n) * 100 + '%';
+    }
+    function renderCC() {
+      const on = S.prefs().showCaptions, edit = can('upload');
+      $('#cc-wrap').innerHTML = v.captions || edit ? `<button class="icon-btn ${v.captions && on ? 'on' : ''}" data-act="cc" type="button" aria-label="Captions" ${v.captions && !edit ? `aria-pressed="${on}"` : ''} title="Captions">${ic('cc')}</button>` : '';
     }
 
     /* ---------- actions ---------- */
@@ -266,11 +294,11 @@
       const b = $('#anno-btn'); if (!b) return;
       b.classList.toggle('on', st.annotating || st.draft.length > 0);
       b.querySelector('span').textContent = st.annotating ? 'Done drawing' : st.draft.length ? `Drawing (${st.draft.length})` : 'Draw';
-      const h = $('#cmp-hint'); if (h) h.textContent = st.draft.length || st.annotating ? 'Pinned to the frame you drew on' : 'Pinned to the current frame';
       lastFrame = -1; tick();
     };
     const jumpComment = (dir) => {
-      const list = S.comments(p, v.id); if (!list.length || !player) return;
+      const list = filtered(); if (!list.length || !player) return;
+      player.range = null;
       const f = player.frame;
       const c = dir > 0 ? list.find((x) => x.frame > f) || list[0] : list.slice().reverse().find((x) => x.frame < f) || list[list.length - 1];
       select(c.id);
@@ -299,7 +327,39 @@
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); done(true); } if (e.key === 'Escape') done(false); e.stopPropagation(); });
         inp.addEventListener('blur', () => inp.isConnected && done(false));
       },
-      tab(el) { st.tab = el.dataset.t; renderList(); },
+      markIn() {
+        if (!player || !can('comment')) return;
+        st.in = player.frame; if (st.out != null && st.out <= st.in) st.out = null;
+        lastFrame = -1; tick();
+      },
+      markOut() {
+        if (!player || !can('comment')) return;
+        if (st.in == null) { toast('Set the start of the range first.', 'error'); return; }
+        if (player.frame <= st.in) { toast('The end must come after the start.', 'error'); return; }
+        st.out = player.frame; player.pause(); lastFrame = -1; tick();
+      },
+      markClear() { st.in = st.out = null; lastFrame = -1; tick(); },
+      playRange(el) {
+        const c = S.comment(p, el.dataset.id); if (!player || !c) return;
+        if (st.annotating) stopAnno();
+        player.pause(); player.seekFrame(c.frame);
+        // Stop just short of the end of the file: a video that ends would leave the loop.
+        const start = (c.frame + 0.5) / v.fps;
+        player.range = { start, end: Math.max(start + 0.02, Math.min((c.endFrame + 1) / v.fps, player.duration - 0.1)) };
+        player.play();
+      },
+      cc(el) {
+        if (!v.captions) { CF.captionsDialog(p, v); return; }
+        if (!can('upload')) { actions.ccToggle(); return; }
+        CF.popmenu(el, `<div class="pm-label">${esc(v.captions.name)}</div>
+          <button role="menuitem" data-act="ccToggle" type="button">${ic('eye')} ${S.prefs().showCaptions ? 'Hide' : 'Show'} captions</button>
+          <button role="menuitem" data-act="ccReplace" type="button">${ic('upload')} Replace file</button>
+          <button role="menuitem" data-act="ccRemove" type="button">${ic('trash')} Remove captions</button>`);
+      },
+      ccToggle() { CF.closeMenus(); S.setPref('showCaptions', !S.prefs().showCaptions); },
+      ccReplace() { CF.closeMenus(); CF.captionsDialog(p, v); },
+      async ccRemove() { CF.closeMenus(); if (await CF.confirm('Remove captions?', 'They are removed for everyone reviewing this version.', 'Remove', true)) { delete v.captions; S.save(); } },
+      tab(el) { st.tab = el.dataset.t; renderList(); renderMarkers(); },
       select(el, e) { if (e.target.closest('.tc,select,input,form,.cm-actions')) return; select(el.dataset.id, { seek: st.selected !== el.dataset.id }); },
       seekC(el) { select(el.dataset.id); },
       resolve(el) { const c = S.comment(p, el.dataset.id); S.setCommentStatus(p, c, c.status === 'open' ? 'resolved' : 'open', me.id); toast(c.status === 'resolved' ? 'Comment resolved' : 'Comment reopened'); },
@@ -325,17 +385,18 @@
         if (st.annotating) stopAnno();
         if (!text && !st.draft.length) { toast('Write a comment or draw on the frame first.', 'error'); f.text.focus(); return; }
         if (!player) return;
-        const frame = st.draft.length && st.annoFrame != null ? st.annoFrame : player.frame;
+        const [frame, end] = pinned(player.frame);
+        if (st.in != null && st.draft.length && (st.annoFrame < frame || st.annoFrame > end)) { toast('Your drawing is outside the range. Move the range or clear it.', 'error'); return; }
         const c = S.addComment(p, {
-          versionId: v.id, frame, text: text || '(drawing)', priority: f.priority.value,
+          versionId: v.id, frame, endFrame: end > frame ? end : null, text: text || '(drawing)', priority: f.priority.value,
           assigneeId: (f.assignee && f.assignee.value) || null, annotation: st.draft.length ? st.draft : null,
         }, me.id);
-        st.draft = []; st.annoFrame = null; st.selected = c.id;
+        st.draft = []; st.annoFrame = null; st.in = st.out = null; st.selected = c.id;
         if (st.tab === 'resolved') st.tab = 'all';
         f.text.value = '';
         renderList(); renderMarkers(); updAnnoBtn();
         const el = $('#cm-' + c.id); if (el) el.scrollIntoView({ block: 'nearest' });
-        toast(`Comment pinned at ${CF.tc(frame, v.fps)}`);
+        toast(`Comment pinned at ${CF.tcSpan(c, v.fps)}`);
       },
       reply(f, d) { const c = S.comment(p, f.dataset.id); if (d.text.trim()) S.addReply(p, c, d.text.trim(), me.id); },
     };
@@ -344,14 +405,17 @@
     function mount() {
       renderHead();
       renderComposer();
+      renderCC();
       const stage = $('#stage');
       player = CF.createPlayer(v);
       player.loop = S.prefs().loop;
       stage.insertBefore(player.el, stage.firstChild);
       player.ready.then(() => {
         overlay = new CF.Overlay(player);
+        capEl = document.createElement('div'); capEl.className = 'captions'; capEl.hidden = true;
+        capEl.appendChild(document.createElement('span')); player.el.appendChild(capEl);
         player.on('time', tick);
-        player.on('state', () => { const b = $('#play-btn'); if (b) { b.innerHTML = ic(player.playing ? 'pause' : 'play'); b.setAttribute('aria-label', player.playing ? 'Pause' : 'Play'); } lastFrame = -1; tick(); });
+        player.on('state', () => { if (!player.playing && !(player.video && !player.video.paused)) player.range = null; /* a late pause event must not cancel a loop that just started */ const b = $('#play-btn'); if (b) { b.innerHTML = ic(player.playing ? 'pause' : 'play'); b.setAttribute('aria-label', player.playing ? 'Pause' : 'Play'); } lastFrame = -1; tick(); });
         const c = st.selected && S.comment(p, st.selected);
         const t = parseFloat(query.get('t'));
         if (c) player.seekFrame(c.frame); else if (!isNaN(t)) player.seek(t + 0.5 / v.fps); else player.seekFrame(0);
@@ -365,9 +429,9 @@
         renderList();
       });
       $('#rate').addEventListener('change', (e) => player && player.setRate(parseFloat(e.target.value)));
-      $('#cm-q').addEventListener('input', (e) => { st.q = e.target.value; renderList(); });
-      $('#cm-prio').addEventListener('change', (e) => { st.prio = e.target.value; renderList(); });
-      $('#cm-mine').addEventListener('change', (e) => { st.mine = e.target.checked; renderList(); });
+      $('#cm-q').addEventListener('input', (e) => { st.q = e.target.value; renderList(); renderMarkers(); });
+      $('#cm-prio').addEventListener('change', (e) => { st.prio = e.target.value; renderList(); renderMarkers(); });
+      $('#cm-mine').addEventListener('change', (e) => { st.mine = e.target.checked; renderList(); renderMarkers(); });
       $('#cm-list').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.cm-card')) { e.preventDefault(); select(e.target.dataset.id, { seek: true }); } });
 
       // timeline scrubbing
@@ -399,10 +463,13 @@
         if (k === ' ' || k === 'k' || k === 'K') { e.preventDefault(); actions.toggle(); }
         else if (k === 'ArrowLeft') { e.preventDefault(); if (st.annotating) stopAnno(); player.pause(); player.seekFrame(player.frame - (e.shiftKey ? Math.round(fps) : 1)); }
         else if (k === 'ArrowRight') { e.preventDefault(); if (st.annotating) stopAnno(); player.pause(); player.seekFrame(player.frame + (e.shiftKey ? Math.round(fps) : 1)); }
-        else if (k === 'j' || k === 'J') player.seekFrame(player.frame - Math.round(fps * 5));
-        else if (k === 'l' || k === 'L') player.seekFrame(player.frame + Math.round(fps * 5));
-        else if (k === 'Home') { e.preventDefault(); player.seekFrame(0); }
-        else if (k === 'End') { e.preventDefault(); player.seekFrame(player.totalFrames - 1); }
+        else if (k === 'j' || k === 'J') { player.range = null; player.seekFrame(player.frame - Math.round(fps * 5)); }
+        else if (k === 'l' || k === 'L') { player.range = null; player.seekFrame(player.frame + Math.round(fps * 5)); }
+        else if (k === 'Home') { player.range = null; e.preventDefault(); player.seekFrame(0); }
+        else if (k === 'End') { player.range = null; e.preventDefault(); player.seekFrame(player.totalFrames - 1); }
+        else if (k === 'i' || k === 'I') actions.markIn();
+        else if (k === 'o' || k === 'O') actions.markOut();
+        else if (k === 'x' || k === 'X') actions.markClear();
         else if (k === '[') jumpComment(-1);
         else if (k === ']') jumpComment(1);
         else if ((k === 'c' || k === 'C') && $('#cmp-text')) { e.preventDefault(); $('#cmp-text').focus(); }
@@ -416,7 +483,7 @@
       // Data changed (here or in another tab): re-resolve objects, then update panels without touching the player.
       p = S.project(pid); v = p && S.version(p, vid);
       if (!p || !v || !S.role(p, me.id) || !S.me()) { R.render(); return; }
-      renderHead(); renderList(); renderMarkers();
+      renderHead(); renderCC(); renderList(); renderMarkers();
       // nav badges
       if (!guest) {
         const side = $('#side'); if (side) {

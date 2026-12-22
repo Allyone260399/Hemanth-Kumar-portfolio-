@@ -70,7 +70,7 @@
       replies: [{ id: CF.uid('r_'), authorId: meId, text: 'Agreed. I will shift it to land on the kick.', createdAt: ago(3 * H) }],
     });
     c(v3, 312, kartik, 'Please spell out the title: “Founder and Creative Director”.', { at: ago(3 * H), priority: 'medium', assigneeId: meera });
-    c(v3, 470, meera, '@Ananya should the interview end on this line or the next one?', { at: ago(2 * H), priority: 'low' });
+    c(v3, 470, meera, '@Ananya should the interview end on this line or the next one?', { at: ago(2 * H), priority: 'low', endFrame: 526 });
     c(v3, 655, ananya, 'Tagline looks great. Approved from my side for the end card.', { at: ago(1 * H), priority: 'low', status: 'resolved', resolvedBy: meId, resolvedAt: ago(40 * 60000) });
 
     p.activity = [
