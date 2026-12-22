@@ -1,14 +1,14 @@
 {
   "name": "TakeOne",
   "short_name": "TakeOne",
-  "description": "Shoot, cut, grade, add VFX, titles and music, then export.",
+  "description": "Free video editor with AI background remover, noise remover, AI effects, transitions, templates, keyframes and a music library.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#120B1F",
-  "theme_color": "#120B1F",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "categories": ["photo", "video", "entertainment"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

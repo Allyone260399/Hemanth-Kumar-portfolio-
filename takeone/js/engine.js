@@ -1,8 +1,14 @@
 // Playback and rendering engine. Every frame is composited in WebGL 2: main track (with transitions),
 // region effects, overlays (media, shapes, stickers), then titles. Grading, colour and VFX run in one shader.
-import { layoutMain, totalDuration, clipLen, effectiveGrade, FONTS, srcAt, speedAt, anim, isStill } from './model.js';
+import { layoutMain, totalDuration, clipLen, effectiveGrade, srcAt, speedAt, anim, isStill, AI_FX } from './model.js';
 import { afxChain, duckAt } from './audiofx.js';
 import { curveTable, wheelRGB } from './color.js';
+import { entry, paintText } from './textfx.js';
+import { loadSegmenter, segmenterReady, segmentFrame, cachedMatte } from './ai/segment.js';
+import { liveNode, whenReady, denoiseChain } from './ai/denoise.js';
+
+const AI_ID = Object.fromEntries(AI_FX.map((f, i) => [f.id, i]));
+const AI_MASK = new Set(AI_FX.filter((f) => f.mask).map((f) => f.id));
 
 const VS = `#version 300 es
 in vec2 aPos;
@@ -32,7 +38,11 @@ uniform vec4 uWipe; uniform vec4 uFadeTo; uniform float uRaw;
 uniform float uCurveOn, uLutAmt, uLutSize, uHslOn, uWheelsOn;
 uniform vec3 uHsl[8]; uniform vec3 uLift, uGamma, uGain;
 uniform vec4 uMask; uniform vec4 uMaskR; uniform float uMaskSpace;
+uniform sampler2D uMatte; uniform float uMatteOn, uMatteCut; uniform vec2 uMatteEdge;
+uniform vec4 uAi; uniform vec3 uAiCol;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float lum(vec3 c){ return dot(c, vec3(.2126,.7152,.0722)); }
+float matte(vec2 uv){ if (uMatteOn<0.5) return 1.0; return smoothstep(uMatteEdge.x, uMatteEdge.y, texture(uMatte, uv).r); }
 vec4 tap(vec2 uv, float lod){ return textureLod(uTex, uv, lod); }
 vec4 samp(vec2 uv){
   float lod = uBgLod;
@@ -60,8 +70,48 @@ float maskA(){
   return uMask.z>0.5 ? 1.0-a : a;
 }
 const float HUES[8]=float[8](0.0,0.083,0.166,0.333,0.5,0.666,0.777,0.888);
+float edges(vec2 uv){
+  vec2 px = 1.25/uTexSize;
+  float tl=lum(tap(uv+px*vec2(-1,1),0.).rgb), t=lum(tap(uv+px*vec2(0,1),0.).rgb), tr=lum(tap(uv+px*vec2(1,1),0.).rgb);
+  float l=lum(tap(uv+px*vec2(-1,0),0.).rgb), r=lum(tap(uv+px*vec2(1,0),0.).rgb);
+  float bl=lum(tap(uv+px*vec2(-1,-1),0.).rgb), b=lum(tap(uv+px*vec2(0,-1),0.).rgb), br=lum(tap(uv+px*vec2(1,-1),0.).rgb);
+  float gx = -tl-2.0*l-bl+tr+2.0*r+br, gy = -bl-2.0*b-br+tl+2.0*t+tr;
+  return clamp(length(vec2(gx,gy)), 0.0, 1.0);
+}
+vec3 thermal(float t){
+  vec3 a = mix(vec3(0.0,0.0,0.15), vec3(0.25,0.0,0.6), smoothstep(0.0,0.25,t));
+  a = mix(a, vec3(0.9,0.0,0.3), smoothstep(0.25,0.5,t)); a = mix(a, vec3(1.0,0.6,0.0), smoothstep(0.5,0.75,t));
+  return mix(a, vec3(1.0,1.0,0.85), smoothstep(0.75,1.0,t));
+}
+// AI effects that change the picture after grading. m is the person / subject matte (1 where no matte).
+vec3 aiFx(vec3 c, vec2 uv, float m){
+  int id = int(uAi.x+0.5); float k = uAi.y;
+  vec3 o = c;
+  if (id==1){ vec4 bb = tap(uv,4.5)*0.2; for(int i=0;i<8;i++){ float an=float(i)*0.7854; bb += tap(uv+vec2(cos(an),sin(an))*0.025*vec2(uTexSize.y/uTexSize.x,1.0),4.0)*0.1; } o = mix(bb.rgb/max(bb.a,0.001), c, m); }
+  else if (id==2){ o = mix(vec3(lum(c)), c, m); }
+  else if (id==3){ float dv = distance(vQ, vec2(0.5)); o = mix(c*0.22*(1.0-dv*0.6), c*1.06, m); }
+  else if (id==4){ float mb = uMatteOn>0.5 ? textureLod(uMatte, uv, 3.0).r : 0.0; float ring = clamp((mb - m)*3.5, 0.0, 1.0) + clamp((textureLod(uMatte, uv, 1.5).r - m)*5.0,0.0,1.0)*0.6; o = c + uAiCol*ring*1.6; }
+  else if (id==5){ vec2 off = vec2(0.07,0.0); float m1 = uMatteOn>0.5 ? smoothstep(0.4,0.6,texture(uMatte, uv+off).r) : 0.0; float m2 = uMatteOn>0.5 ? smoothstep(0.4,0.6,texture(uMatte, uv+off*2.0).r) : 0.0;
+    vec3 c1 = tap(uv+off,0.).rgb, c2 = tap(uv+off*2.0,0.).rgb; o = mix(c, mix(c1, uAiCol, 0.35), m1*(1.0-m)*0.75); o = mix(o, mix(c2, uAiCol, 0.6), m2*(1.0-m)*(1.0-m1)*0.5); }
+  else if (id==6){ vec3 q = floor(c*6.0+0.5)/6.0; float e = smoothstep(0.25,0.6,edges(uv)); o = mix(q*1.08, vec3(0.05), e); }
+  else if (id==7){ float e = edges(uv); float g = 1.0 - smoothstep(0.08,0.5,e); o = vec3(g)*vec3(0.98,0.96,0.92); }
+  else if (id==8){ float l = lum(c); vec3 q = floor(c*3.0+0.5)/3.0; vec2 cell = fract(gl_FragCoord.xy/7.0)-0.5; float dot2 = step(length(cell), (1.0-l)*0.55);
+    o = mix(q*1.15, q*0.55, dot2*0.6); o = mix(o, vec3(0.0), smoothstep(0.3,0.55,edges(uv))); }
+  else if (id==9){ float e = edges(uv); vec3 hue = 0.5+0.5*cos(6.2832*(uv.y*0.7+uTime*0.15+vec3(0.0,0.33,0.67))); o = c*0.12 + hue*smoothstep(0.1,0.5,e)*1.6; }
+  else if (id==10){ o = floor(c*5.0+0.5)/5.0; }
+  else if (id==11){ o = thermal(clamp(lum(c)*1.1,0.0,1.0)); }
+  else if (id==12){ float l = lum(c); o = vec3(0.12,1.0,0.25)*pow(clamp(l*1.7,0.0,1.0),0.8); o += (h(gl_FragCoord.xy*0.5+fract(uTime*9.1)*40.0)-0.5)*0.16; o *= smoothstep(0.85,0.3,distance(vQ,vec2(0.5))); }
+  else if (id==13){ o = c*(0.86+0.14*sin(gl_FragCoord.y*3.1416)); o.r = tap(uv+vec2(0.004,0.0),0.).r; o = mix(o, vec3(lum(o)), 0.15) + (h(vec2(floor(gl_FragCoord.y*0.5), floor(uTime*30.0)))-0.5)*0.06; }
+  else if (id==14){ float l = lum(c); o = vec3(l*1.07, l*0.93, l*0.72); float f = 0.92+0.08*h(vec2(floor(uTime*18.0),3.0)); o *= f;
+    float sx = step(0.996, h(vec2(floor(uv.x*220.0), floor(uTime*12.0)))); o = mix(o, vec3(0.85), sx*0.5); o *= smoothstep(0.9,0.35,distance(vQ,vec2(0.5))); o += (h(gl_FragCoord.xy*0.37+fract(uTime*7.13)*91.0)-0.5)*0.12; }
+  else if (id==15){ float l = lum(c); vec2 cell = fract(gl_FragCoord.xy/6.0)-0.5; float r = sqrt(1.0-l)*0.62; o = mix(vec3(0.97,0.95,0.9), c*0.9, step(length(cell), r)); }
+  return mix(c, o, k);
+}
 void main(){
   vec2 uv = vUV;
+  int aid = int(uAi.x+0.5);
+  if (aid==16 && uAi.y>0.0){ uv.x = uv.x<0.5 ? uv.x : 1.0-uv.x; }
+  if (aid==17 && uAi.y>0.0){ vec2 p = uv-0.5; p.x *= uTexSize.x/uTexSize.y; float r = length(p), an = atan(p.y,p.x); float seg = 6.2832/6.0; an = mod(an, seg); an = abs(an - seg*0.5); p = vec2(cos(an),sin(an))*r; p.x *= uTexSize.y/uTexSize.x; uv = clamp(p+0.5, 0.001, 0.999); }
   if (uGlitch>0.0){
     float band = floor(uv.y*24.0); float tt = floor(uTime*14.0);
     float k = step(0.82, h(vec2(band, tt)));
@@ -123,6 +173,7 @@ void main(){
       vec3 q = c*((uLutSize-1.0)/uLutSize)+0.5/uLutSize;
       c = mix(c, texture(uLut,q).rgb, uLutAmt);
     }
+    if (uAi.x>0.5 && uAi.x<15.5) c = aiFx(c, uv, matte(uv));
     if (uVig>0.0){ float dv = distance(vQ, vec2(0.5)); c *= mix(1.0, smoothstep(0.85,0.2,dv), uVig); }
     if (uGrain>0.0) c += (h(gl_FragCoord.xy*0.37+fract(uTime*7.13)*91.0)-0.5)*uGrain*0.22;
   }
@@ -133,23 +184,12 @@ void main(){
     vec2 sp = gl_FragCoord.xy/uRes; float e = uWipe.z>0.5 ? sp.y : sp.x;
     a *= 1.0 - smoothstep(uWipe.y-0.02, uWipe.y+0.02, e);
   }
+  if (uMatteCut>0.5) a *= matte(uv);
   a *= uOpacity * maskA();
   o = vec4(c*a, a);
 }`;
 
 const ease = (k) => 1 - Math.pow(1 - k, 3);
-const back = (k) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
-// Entry and exit animation for titles, shapes and stickers.
-function entry(animName, local, dur, H) {
-  const inK = Math.min(1, local / .4), outK = Math.min(1, Math.max(0, dur - local) / .3);
-  let alpha = 1, sc = 1, dy = 0;
-  if (animName === 'fade') alpha = Math.min(inK, outK);
-  else if (animName === 'pop') { sc = inK < 1 ? back(inK) : 1; alpha = Math.min(1, inK * 2) * outK; }
-  else if (animName === 'slide') { dy = (1 - ease(inK)) * H * .06; alpha = inK * outK; }
-  else if (animName === 'type' || animName === 'lower') alpha = outK;
-  return { alpha, sc, dy, inK, outK };
-}
-
 export class Engine {
   constructor(canvas) {
     this.canvas = canvas;
@@ -160,7 +200,7 @@ export class Engine {
     this.u = {};
     const n = gl.getProgramParameter(this.prog, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(this.prog, i); this.u[a.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(this.prog, a.name); }
-    gl.uniform1i(this.u.uTex, 0); gl.uniform1i(this.u.uCurve, 1); gl.uniform1i(this.u.uLut, 2);
+    gl.uniform1i(this.u.uTex, 0); gl.uniform1i(this.u.uCurve, 1); gl.uniform1i(this.u.uLut, 2); gl.uniform1i(this.u.uMatte, 3);
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
@@ -171,7 +211,7 @@ export class Engine {
     this.textCanvas = document.createElement('canvas');
     this.tctx = this.textCanvas.getContext('2d');
     this.tex = new Map(); this.els = new Map(); this.media = new Map(); this.shapeCv = new Map();
-    this.curveTex = new Map(); this.lutTex = new Map();
+    this.curveTex = new Map(); this.lutTex = new Map(); this.matteTex = new Map();
     this._defaults();
     this.project = null;
     this.time = 0; this.playing = false; this.zebra = false; this.hold = false;
@@ -203,6 +243,8 @@ export class Engine {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.white.tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    this.idMatte = this._matteTexture();
+    this._uploadMatte(this.idMatte, new Uint8Array([255]), 1, 1);
   }
   _curveTexture(data) {
     const gl = this.gl, t = gl.createTexture();
@@ -227,6 +269,48 @@ export class Engine {
     gl.activeTexture(gl.TEXTURE0);
     return { tex: t, size };
   }
+  _matteTexture() {
+    const gl = this.gl, t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0);
+    return t;
+  }
+  _uploadMatte(t, data, w, h) {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+  // The AI matte for a clip at its current frame: computed once per source frame and cached.
+  _matte(c) {
+    const br = c.bgRemove, ai = c.ai;
+    const needCut = br && br.mode && br.mode !== 'off', needAi = ai && AI_MASK.has(ai.id);
+    if (!needCut && !needAi) return null;
+    const model = (br && br.model) || 'person';
+    if (!segmenterReady(model)) { if (!this._segLoad) { this._segLoad = loadSegmenter(model).then(() => { this._dirty = true; }, (e) => { this.segError = e.message || String(e); }).finally(() => { this._segLoad = null; }); } return null; }
+    let src, sw, sh, key;
+    if (c.kind === 'image') {
+      const m = this.media.get(c.mediaId); if (!m || !m.img || !m.img.naturalWidth) return null;
+      src = m.img; sw = m.img.naturalWidth; sh = m.img.naturalHeight; key = c.mediaId + '|' + model;
+    } else if (c.kind === 'video') {
+      const el = this.els.get(c.id); if (!el || el.readyState < 2 || !el.videoWidth) return this.matteTex.get(c.id) || null;
+      src = el; sw = el.videoWidth; sh = el.videoHeight; key = c.mediaId + '|' + model + '|' + Math.round(el.currentTime * 30);
+    } else return null;
+    let mt = this.matteTex.get(c.id);
+    if (mt && mt.key === key) return mt;
+    // While playing live, segment at most about 30 times a second per clip.
+    if (mt && this.playing && !this.exporting && performance.now() - mt.at < 30) return mt;
+    const v = cachedMatte(key, () => segmentFrame(model, src, sw, sh));
+    if (!v) return mt || null;
+    if (!mt) { mt = { tex: this._matteTexture(), key: '', at: 0 }; this.matteTex.set(c.id, mt); }
+    this._uploadMatte(mt.tex, v.data, v.w, v.h); mt.key = key; mt.at = performance.now();
+    return mt;
+  }
   setSize(w, h) {
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w; this.canvas.height = h;
@@ -250,7 +334,8 @@ export class Engine {
   audio() {
     if (!this.ac) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      this.ac = new AC();
+      // 48 kHz so the AI noise removal models run at their native rate.
+      try { this.ac = new AC({ sampleRate: 48000, latencyHint: 'interactive' }); } catch (e) { this.ac = new AC(); }
       this.master = this.ac.createGain(); this.master.connect(this.ac.destination);
       this.recDest = this.ac.createMediaStreamDestination();
       this.master.connect(this.recDest);
@@ -278,20 +363,34 @@ export class Engine {
     try {
       e._src = this.ac.createMediaElementSource(e);
       e._gain = this.ac.createGain(); e._gain.connect(this.master);
-      e._fx = null; this._setFx(e, 'none');
+      e._fx = null; this._setFx(e, 'none', null);
     } catch (_) { /* element already wired */ }
   }
-  _setFx(e, type) {
-    if (!e._src || e._fxType === type) return;
+  // src -> [AI noise removal] -> effect chain -> gain
+  _setFx(e, type, dn) {
+    if (!e._src) return;
+    const want = dn && dn.on ? dn.model + ':' + dn.mix : '';
+    const key = type + '|' + want;
+    if (e._fxType === key) return;
+    let node = null;
+    if (want) {
+      node = liveNode(this.ac, dn.model);
+      if (!node) { whenReady(this.ac, dn.model).then(() => { e._fxType = null; this._dirty = true; }); }
+    }
     e._src.disconnect();
     if (e._fx) e._fx.output.disconnect();
-    e._fx = afxChain(this.ac, type); e._fxType = type;
-    e._src.connect(e._fx.input); e._fx.output.connect(e._gain);
+    if (e._dn) { e._dn.output.disconnect(); e._dn.destroy(); e._dn = null; }
+    e._fx = afxChain(this.ac, type);
+    if (node) { e._dn = denoiseChain(this.ac, dn.model, dn.mix, node); e._src.connect(e._dn.input); e._dn.output.connect(e._fx.input); }
+    else e._src.connect(e._fx.input);
+    e._fx.output.connect(e._gain);
+    e._fxType = node || !want ? key : 'pending';
   }
   _drop(id) {
     const e = this.els.get(id); if (!e) return;
     e.pause(); e.removeAttribute('src'); e.load();
     if (e._gain) e._gain.disconnect();
+    if (e._dn) { e._dn.destroy(); e._dn = null; }
     this.els.delete(id); this.tex.delete('c' + id);
   }
   gc() {
@@ -339,17 +438,18 @@ export class Engine {
   }
 
   _wanted(t) {
-    const A = this.active(t), want = new Map(), p = this.project;
+    const A = this.active(t), want = new Map(), p = this.project, T = p.tracks || {};
     const need = (c, local, vol) => want.set(c.id, { c, src: srcAt(c, local), rate: speedAt(c, local), vol });
-    for (const e of A.main) if (e.clip.kind === 'video') need(e.clip, t - e.start, e.clip.muted ? 0 : e.clip.volume * this._xfade(e, t, A.main));
-    for (const c of A.ov) if (c.kind === 'video') need(c, t - c.start, c.muted ? 0 : c.volume);
+    const mv = T.main && T.main.muted ? 0 : 1, ov = T.overlay && T.overlay.muted ? 0 : 1, av = T.audio && T.audio.muted ? 0 : 1;
+    for (const e of A.main) if (e.clip.kind === 'video') need(e.clip, t - e.start, e.clip.muted ? 0 : mv * e.clip.volume * this._xfade(e, t, A.main));
+    for (const c of A.ov) if (c.kind === 'video') need(c, t - c.start, c.muted ? 0 : ov * c.volume);
     for (const c of A.au) {
       const local = t - c.start, len = clipLen(c);
       let g = c.volume;
       if (c.fadeIn > 0 && local < c.fadeIn) g *= local / c.fadeIn;
       if (c.fadeOut > 0 && len - local < c.fadeOut) g *= Math.max(0, (len - local) / c.fadeOut);
       if (c.duck) g *= duckAt(p, t);
-      need(c, local, g);
+      need(c, local, g * av);
     }
     return { A, want };
   }
@@ -364,7 +464,7 @@ export class Engine {
     for (const { c, src, rate, vol } of want.values()) {
       const el = this._el(c); if (!el) continue;
       const v = this.muteAll ? 0 : Math.max(0, Math.min(2, vol));
-      if (el._gain) { el._gain.gain.value = v; this._setFx(el, c.afx || 'none'); } else el.volume = Math.min(1, v);
+      if (el._gain) { el._gain.gain.value = v; this._setFx(el, c.afx || 'none', c.denoise); } else el.volume = Math.min(1, v);
       if (this.playing) {
         const r = Math.max(.0625, Math.min(16, rate));
         if (Math.abs(el.playbackRate - r) > .01) el.playbackRate = r;
@@ -383,6 +483,18 @@ export class Engine {
     return e === b ? p : 1 - p;
   }
   // Frame-exact rendering for export: seek every visible video to its frame, wait, then draw.
+  // Loads every AI model the project uses (cut-out, fonts) so exported frames never miss them.
+  async prepare() {
+    const p = this.project, models = new Set();
+    for (const c of [...p.main, ...p.overlay]) {
+      if (c.bgRemove && c.bgRemove.mode !== 'off') models.add(c.bgRemove.model || 'person');
+      else if (c.ai && AI_MASK.has(c.ai.id)) models.add((c.bgRemove && c.bgRemove.model) || 'person');
+    }
+    for (const m of models) await loadSegmenter(m);
+    if (document.fonts) { try { await document.fonts.ready; } catch (e) { /* ignore */ } }
+    const { fontCss } = await import('./textfx.js');
+    await Promise.all(p.text.map((c) => document.fonts ? document.fonts.load(fontCss(c.font, 40)).catch(() => null) : null));
+  }
   async renderAt(t) {
     this.time = t;
     const { want } = this._wanted(t);
@@ -466,9 +578,9 @@ export class Engine {
     gl.uniform2f(this.u.uRes, W, H);
     gl.uniform1f(this.u.uTime, this.time);
     gl.uniform1f(this.u.uZebra, this.zebra && !this.exporting ? 1 : 0);
-    const t = this.time, A = this.active(t);
-    this._drawMain(A, t, null);
-    for (const c of A.ov) {
+    const t = this.time, A = this.active(t), T = p.tracks || {};
+    if (!(T.main && T.main.hidden)) this._drawMain(A, t, null);
+    for (const c of (T.overlay && T.overlay.hidden ? [] : A.ov)) {
       const local = t - c.start, len = clipLen(c);
       if (c.kind === 'region') { this._region(c, A, t, local); continue; }
       const tex = this._source(c); if (!tex) continue;
@@ -476,7 +588,7 @@ export class Engine {
       if (c.kind === 'shape') { const en = entry(c.anim || 'pop', local, len, H); tr = { opacity: en.alpha, dx: 0, dy: -en.dy, zoom: en.sc }; }
       this._drawLayer(c, tex, tr, len ? local / len : 0, local);
     }
-    if (A.tx.length) {
+    if (A.tx.length && !(T.text && T.text.hidden)) {
       this._drawText(A.tx, t);
       const tt = this._texture('text', this.textCanvas, W, H, true);
       if (tt) this._draw(tt, { cx: 0, cy: 0, hw: W / 2, hh: H / 2, rot: 0, crop: [0, 0, 1, 1], flip: [0, 0], raw: true, opacity: 1 });
@@ -503,9 +615,22 @@ export class Engine {
         else if (type === 'push') { if (isB) tr.dy = -(1 - ease(k)) * H; else tr.dy = ease(k) * H; }
         else if (type === 'zoom') { if (isB) { tr.opacity = k; tr.zoom = 1 + (1 - ease(k)) * .35; } else tr.zoom = 1 + ease(k) * .15; }
         else if (type === 'blur') { const b = 1 - Math.abs(k * 2 - 1); tr.blur = b * .8; if (isB) tr.opacity = k; }
+        else {
+          const peak = 1 - Math.abs(k * 2 - 1), half = k >= .5;
+          if (type === 'whip') { const kk = ease(k); tr.dx = isB ? (1 - kk) * W : -kk * W; tr.blur = peak; }
+          else if (type === 'spin') {
+            if (isB) { tr.opacity = half ? 1 : 0; const u = ease(Math.max(0, k * 2 - 1)); tr.rot = -(1 - u) * Math.PI * .6; tr.zoom = 1 + (1 - u) * .5; }
+            else { const u = ease(Math.min(1, k * 2)); tr.rot = u * Math.PI * .6; tr.zoom = 1 + u * .5; }
+            tr.blur = peak * .8;
+          } else if (type === 'glitch') { if (isB) tr.opacity = half ? 1 : 0; tr.fxOverride = { glitch: Math.min(1, peak * 1.4), rgbsplit: Math.min(1, peak * 1.6) }; }
+          else if (type === 'pixel') { if (isB) tr.opacity = half ? 1 : 0; tr.pixel = peak > .03 ? Math.max(10, 180 * (1 - peak)) : 0; }
+          else if (type === 'iris') { if (isB) { const R = Math.max(1, ease(k) * Math.hypot(W, H) * .52); tr.trMask = { shape: 2, feather: .015, invert: false, round: 0, rect: [.5, .5, R / W, R / H], screen: true }; } }
+          else if (type === 'doors') { if (isB) tr.trMask = { shape: 1, feather: .004, invert: false, round: 0, rect: [.5, .5, Math.max(.001, ease(k) / 2), .52], screen: true }; }
+          else if (type === 'leak') { if (isB) tr.opacity = k; tr.fadeTo = [1, .66, .3, peak * .6]; tr.gradeAdd = { exposure: peak * .25 }; }
+        }
       }
       if (override) Object.assign(tr, override);
-      if (p.background === 'blur' && tr.opacity > 0 && !override) this._drawLayer(c, tex, { ...tr, bgFill: true }, prog, local);
+      if (p.background === 'blur' && tr.opacity > 0 && !override && !(c.bgRemove && c.bgRemove.mode !== 'off')) this._drawLayer(c, tex, { ...tr, bgFill: true }, prog, local);
       this._drawLayer(c, tex, tr, prog, local);
     }
   }
@@ -550,14 +675,37 @@ export class Engine {
     const M = c.mask && c.mask.shape !== 'none' && !tr.bgFill
       ? { shape: c.mask.shape === 'circle' || c.mask.shape === 'ellipse' ? 2 : 1, feather: c.mask.feather, invert: c.mask.invert, round: c.mask.shape === 'round' ? c.mask.round : 0, rect: [c.mask.x, 1 - c.mask.y, c.mask.w / 2, c.mask.h / 2] }
       : null;
+    // AI: cut-out matte, background replacement and AI effects (not on the blurred letterbox fill or area effects).
+    const full = !tr.bgFill && !tr.maskOverride && !raw;
+    const ai = full && c.ai && c.ai.id !== 'none' ? c.ai : null;
+    const br = full && c.bgRemove && c.bgRemove.mode !== 'off' ? c.bgRemove : null;
+    const mt = full && (br || ai) ? this._matte(c) : null;
+    if (ai && ai.id === 'vhs') fx = { ...(fx || {}), rgbsplit: Math.max(fx ? fx.rgbsplit : 0, .45 * ai.amount), glitch: Math.max(fx ? fx.glitch : 0, .2 * ai.amount), grain: Math.max(fx ? fx.grain : 0, .3 * ai.amount) };
+    const geo = { cx: ox + tr.dx, cy: -oy + tr.dy, hw, hh, rot: tr.bgFill ? 0 : -anim(c, 'rotate', local) * Math.PI / 180 + (tr.rot || 0) };
+    const opacity = tr.opacity * (tr.bgFill ? 0.85 : 1) * (tr.bgFill ? 1 : anim(c, 'opacity', local));
+    const cropUV = [crop[0], crop[1], 1 - crop[2], 1 - crop[3]], flip = [T.flipH ? 1 : 0, T.flipV ? 1 : 0];
+    if (br && mt && br.mode !== 'cut') {
+      const under = { ...geo, crop: cropUV, flip, raw: true, opacity, mask: tr.trMask || M, wipe: tr.wipe };
+      if (br.mode === 'blur') this._draw(tex, { ...under, raw: false, g, fx: { blur: .25 + br.blur * .75 }, split: G && G.split, color: G && G.color });
+      else if (br.mode === 'color') this._draw(this.white, { ...under, fadeTo: [...hex(br.color), 1] });
+      else if (br.mode === 'image') {
+        const bt = this._bgImage(br.imageId);
+        if (bt) { const ra = hw / hh, ia = bt.w / bt.h; let cw2 = 1, ch2 = 1; if (ia > ra) cw2 = ra / ia; else ch2 = ia / ra; this._draw(bt, { ...under, crop: [(1 - cw2) / 2, (1 - ch2) / 2, (1 + cw2) / 2, (1 + ch2) / 2], flip: [0, 0] }); }
+      }
+    }
     this._draw(tex, {
-      cx: ox + tr.dx, cy: -oy + tr.dy, hw, hh, rot: tr.bgFill ? 0 : -anim(c, 'rotate', local) * Math.PI / 180,
-      crop: [crop[0], crop[1], 1 - crop[2], 1 - crop[3]], flip: [T.flipH ? 1 : 0, T.flipV ? 1 : 0],
+      ...geo, crop: cropUV, flip,
       g, fx, split: G && G.split, color: tr.bgFill ? null : G && G.color, raw,
-      opacity: tr.opacity * (tr.bgFill ? 0.85 : 1) * (tr.bgFill ? 1 : anim(c, 'opacity', local)), bgLod: tr.bgFill ? 6 : 0, dim: tr.bgFill,
+      opacity, bgLod: tr.bgFill ? 6 : 0, dim: tr.bgFill,
       key: !tr.bgFill && c.key && c.key.on ? c.key : null, fadeTo: tr.fadeTo, wipe: tr.wipe,
-      mask: tr.maskOverride || M, pixel: tr.pixel || 0,
+      mask: tr.maskOverride || tr.trMask || M, pixel: tr.pixel || (ai && ai.id === 'pixel' ? 110 - ai.amount * 84 : 0),
+      matte: mt, cut: !!(br && mt), edge: br ? br.edge : .5, ai,
     });
+  }
+  _bgImage(id) {
+    const m = id && this.media.get(id);
+    if (!m || !m.img || !m.img.complete || !m.img.naturalWidth) return null;
+    return this._texture('m' + id, m.img, m.img.naturalWidth, m.img.naturalHeight, false);
   }
 
   _draw(t, o) {
@@ -599,6 +747,12 @@ export class Engine {
     const lt = col && col.lut && col.lut.id ? this.lutTex.get(col.lut.id) : null;
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_3D, (lt || this.idLut).tex);
     gl.uniform1f(u.uLutAmt, lt ? col.lut.amount : 0); gl.uniform1f(u.uLutSize, (lt || this.idLut).size);
+    // AI matte and effects
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, o.matte ? o.matte.tex : this.idMatte);
+    gl.uniform1f(u.uMatteOn, o.matte ? 1 : 0); gl.uniform1f(u.uMatteCut, o.cut ? 1 : 0);
+    const e = Math.max(.04, o.edge ?? .5); gl.uniform2f(u.uMatteEdge, .5 - .32 * e, .5 + .32 * e);
+    const ai = o.ai;
+    gl.uniform4f(u.uAi, ai ? AI_ID[ai.id] || 0 : 0, ai ? ai.amount : 0, 0, 0); gl.uniform3f(u.uAiCol, ...hex(ai && ai.color || '#20d5ec'));
     gl.activeTexture(gl.TEXTURE0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
@@ -606,45 +760,7 @@ export class Engine {
   _drawText(list, t) {
     const ctx = this.tctx, W = this.textCanvas.width, H = this.textCanvas.height;
     ctx.clearRect(0, 0, W, H);
-    for (const c of list) {
-      const local = t - c.start;
-      const en = entry(c.anim, local, c.duration, H);
-      let txt = c.text;
-      if (c.anim === 'type') txt = c.text.slice(0, Math.ceil(c.text.length * Math.min(1, local / Math.max(.6, c.text.length * .05))));
-      const size = Math.round(anim(c, 'size', local) / 100 * H);
-      const font = (FONTS.find((f) => f.id === c.font) || FONTS[0]).css.replace('{s}', size);
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, en.alpha * anim(c, 'opacity', local));
-      ctx.translate(anim(c, 'x', local) * W, anim(c, 'y', local) * H + en.dy); ctx.rotate((anim(c, 'rotate', local) || 0) * Math.PI / 180); ctx.scale(en.sc, en.sc);
-      ctx.font = font; ctx.textAlign = c.align; ctx.textBaseline = 'middle';
-      // Wrap to 92% of the frame width so long titles and captions never run off the edge.
-      const ax = anim(c, 'x', local), room = c.align === 'left' ? 1 - ax : c.align === 'right' ? ax : 2 * Math.min(ax, 1 - ax);
-      const maxW = Math.max(W * .3, W * room * .94) / Math.max(.2, en.sc), lines = [];
-      for (const para of txt.split('\n')) {
-        let cur = '';
-        for (const w of para.split(' ')) { const t2 = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(t2).width > maxW) { lines.push(cur); cur = w; } else cur = t2; }
-        lines.push(cur);
-      }
-      const lh = size * 1.18;
-      const widths = lines.map((l) => ctx.measureText(l).width), mw = Math.max(1, ...widths);
-      const y0 = -(lines.length - 1) * lh / 2;
-      if (c.bg !== 'none') {
-        const pad = size * .35, bx = c.align === 'center' ? -mw / 2 : c.align === 'right' ? -mw : 0;
-        let bw = mw + pad * 2;
-        if (c.anim === 'lower') bw *= ease(en.inK);
-        ctx.fillStyle = c.bgColor;
-        roundRect(ctx, bx - pad, y0 - lh / 2 - pad * .4, bw, lines.length * lh + pad * .8, c.bg === 'pill' ? size * .6 : size * .12);
-        ctx.fill();
-      }
-      lines.forEach((l, i) => {
-        const y = y0 + i * lh;
-        if (c.shadow) { ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = size * .18; ctx.shadowOffsetY = size * .05; }
-        if (c.outline) { ctx.lineWidth = size * .1; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round'; ctx.strokeText(l, 0, y); }
-        ctx.fillStyle = c.color; ctx.fillText(l, 0, y);
-        ctx.shadowColor = 'transparent';
-      });
-      ctx.restore();
-    }
+    for (const c of list) paintText(ctx, c, t - c.start, W, H, () => { this._dirty = true; });
   }
 
   // Current frame, scaled to a small canvas, for scopes and thumbnails.

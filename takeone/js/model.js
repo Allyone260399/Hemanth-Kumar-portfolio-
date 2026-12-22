@@ -23,25 +23,64 @@ export const LOOKS = [
   { id: 'news', name: 'Newsroom', g: { contrast: .08, highlights: -.25, shadows: .2, whites: .05, vibrance: .1, temp: -.05 } },
 ];
 
+// icon: the tile icon in the transition sheet.
 export const TRANSITIONS = [
-  { id: 'none', name: 'Cut' }, { id: 'dissolve', name: 'Dissolve' }, { id: 'black', name: 'Dip to black' },
-  { id: 'white', name: 'Flash' }, { id: 'wipe', name: 'Wipe' }, { id: 'slide', name: 'Slide' },
-  { id: 'push', name: 'Push up' }, { id: 'zoom', name: 'Zoom' }, { id: 'blur', name: 'Blur' },
+  { id: 'none', name: 'Cut', icon: 'tr-cut' }, { id: 'dissolve', name: 'Dissolve', icon: 'tr-dissolve' }, { id: 'black', name: 'Dip to black', icon: 'tr-dip' },
+  { id: 'white', name: 'Flash', icon: 'tr-flash' }, { id: 'wipe', name: 'Wipe', icon: 'tr-wipe' }, { id: 'slide', name: 'Slide', icon: 'tr-slide' },
+  { id: 'push', name: 'Push up', icon: 'tr-push' }, { id: 'zoom', name: 'Zoom', icon: 'tr-zoom' }, { id: 'blur', name: 'Blur', icon: 'tr-blur' },
+  { id: 'whip', name: 'Whip pan', icon: 'speed' }, { id: 'spin', name: 'Spin', icon: 'tf-rotate' }, { id: 'glitch', name: 'Glitch', icon: 'fx' },
+  { id: 'pixel', name: 'Pixelate', icon: 'vgrid' }, { id: 'iris', name: 'Iris', icon: 'fx-none' }, { id: 'doors', name: 'Doors', icon: 'tr-cut' },
+  { id: 'leak', name: 'Light leak', icon: 'sun' },
 ];
 
+// Fonts bundled with the app (css/fonts.css, SIL Open Font Licence), so titles look the same on every phone
+// and in the export. The first five ids are kept for projects made with earlier versions.
+const F = (id, name, family, weight = 400, style = '', fb = 'sans-serif') => ({ id, name, css: `${style ? style + ' ' : ''}${weight} {s}px "${family}", ${fb}` });
 export const FONTS = [
-  { id: 'sans', name: 'Sans', css: '700 {s}px system-ui, -apple-system, Roboto, "Segoe UI", sans-serif' },
-  { id: 'display', name: 'Display', css: '900 {s}px Impact, "Arial Narrow", "Roboto Condensed", sans-serif' },
-  { id: 'serif', name: 'Serif', css: '700 {s}px Georgia, "Times New Roman", serif' },
-  { id: 'mono', name: 'Mono', css: '700 {s}px ui-monospace, "Roboto Mono", Menlo, monospace' },
-  { id: 'script', name: 'Script', css: 'italic 600 {s}px "Brush Script MT", "Dancing Script", cursive' },
+  F('sans', 'Inter', 'Inter', 800), F('display', 'Anton', 'Anton', 400, '', 'Impact, sans-serif'),
+  F('serif', 'Playfair', 'Playfair Display', 800, 'italic', 'Georgia, serif'), F('mono', 'Mono', 'Space Grotesk', 700, '', 'ui-monospace, monospace'),
+  F('script', 'Dancing', 'Dancing Script', 700, '', 'cursive'),
+  F('bebas', 'Bebas Neue', 'Bebas Neue'), F('montserrat', 'Montserrat', 'Montserrat', 900), F('poppins', 'Poppins', 'Poppins', 700),
+  F('inter9', 'Inter Black', 'Inter', 900), F('pacifico', 'Pacifico', 'Pacifico', 400, '', 'cursive'), F('lobster', 'Lobster', 'Lobster', 400, '', 'cursive'),
+  F('caveat', 'Caveat', 'Caveat', 700, '', 'cursive'), F('marker', 'Marker', 'Permanent Marker', 400, '', 'cursive'), F('bangers', 'Bangers', 'Bangers'),
+  F('monoton', 'Monoton', 'Monoton'), F('orbitron', 'Orbitron', 'Orbitron', 800), F('pixel', 'Pixel', 'Press Start 2P'), F('righteous', 'Righteous', 'Righteous'),
+  F('shrikhand', 'Shrikhand', 'Shrikhand'), F('abril', 'Abril', 'Abril Fatface', 400, '', 'serif'), F('glitchf', 'Rubik Glitch', 'Rubik Glitch'),
+  F('bungee', 'Bungee', 'Bungee'), F('shade', 'Bungee Shade', 'Bungee Shade'), F('grotesk', 'Grotesk', 'Space Grotesk', 700), F('blackops', 'Black Ops', 'Black Ops One'),
+  F('cinzel', 'Cinzel', 'Cinzel', 800, '', 'serif'), F('fredoka', 'Fredoka', 'Fredoka', 700), F('kalam', 'Kalam', 'Kalam', 700, '', 'cursive'), F('teko', 'Teko', 'Teko', 600),
 ];
 
-export const TEXT_ANIMS = ['none', 'fade', 'pop', 'slide', 'type', 'lower'];
+// Text styles: how a title is painted (see textfx.js). c2 is the style's second colour.
+export const TEXT_STYLES = [
+  { id: 'plain', name: 'Plain' }, { id: 'neon', name: 'Neon', c2: '#20d5ec' }, { id: '3d', name: '3D', c2: '#7a1fa2' },
+  { id: 'chrome', name: 'Chrome', c2: '#3a3f4a' }, { id: 'gold', name: 'Gold', c2: '#5a3a00' }, { id: 'gradient', name: 'Gradient', c2: '#ff4d8d' },
+  { id: 'retro', name: 'Retro 80s', c2: '#ff2bd6' }, { id: 'glitch', name: 'Glitch', c2: '#20d5ec' }, { id: 'outline', name: 'Hollow', c2: '#ffffff' },
+  { id: 'sticker', name: 'Sticker', c2: '#ffffff' }, { id: 'long', name: 'Long shadow', c2: '#000000' }, { id: 'comic', name: 'Comic', c2: '#000000' },
+  { id: 'fire', name: 'Fire', c2: '#ff3d00' }, { id: 'highlight', name: 'Highlighter', c2: '#ffe14d' },
+];
+
+// AI effects. mask: uses the AI person / subject cut-out. Everything runs on the phone.
+export const AI_FX = [
+  { id: 'none', name: 'None', icon: 'fx-none' }, { id: 'portrait', name: 'Portrait blur', icon: 'mask', mask: 1 },
+  { id: 'colorpop', name: 'Colour pop', icon: 'looks', mask: 1 }, { id: 'spotlight', name: 'Spotlight', icon: 'sun', mask: 1 },
+  { id: 'glow', name: 'Outline glow', icon: 'tr-ai', mask: 1 }, { id: 'clone', name: 'Shadow clone', icon: 'copy', mask: 1 },
+  { id: 'cartoon', name: 'Cartoon', icon: 'edit' }, { id: 'sketch', name: 'Sketch', icon: 'edit' }, { id: 'comic', name: 'Comic', icon: 'text' },
+  { id: 'neon', name: 'Neon edges', icon: 'flash' }, { id: 'pixel', name: 'Pixel art', icon: 'vgrid' }, { id: 'thermal', name: 'Thermal', icon: 'sun' },
+  { id: 'night', name: 'Night vision', icon: 'eye' }, { id: 'vhs', name: 'VHS', icon: 'video' }, { id: 'oldfilm', name: 'Old film', icon: 'media' },
+  { id: 'halftone', name: 'Halftone', icon: 'grid' }, { id: 'mirror', name: 'Mirror', icon: 'tf-fliph' }, { id: 'kaleido', name: 'Kaleidoscope', icon: 'looks' },
+];
+export const BG_MODES = [['off', 'Off'], ['cut', 'Remove'], ['blur', 'Blur'], ['color', 'Colour'], ['image', 'Image']];
+export const SEG_MODELS = [['person', 'People', 'Fast, best for people'], ['object', 'Objects & pets', 'People, animals, cars, furniture'], ['hd', 'HD people', 'Sharper hair and edges (16 MB download)']];
+export const newBgRemove = () => ({ mode: 'off', model: 'person', color: '#20d5ec', imageId: '', edge: .5, blur: .7 });
+export const newDenoise = () => ({ on: false, model: 'gtcrn', mix: 1 });
+
+export const TEXT_ANIMS = ['none', 'fade', 'pop', 'slide', 'type', 'lower', 'bounce', 'zoom', 'flicker', 'wave'];
+export const TEXT_ANIM_NAMES = { none: 'None', fade: 'Fade', pop: 'Pop', slide: 'Slide up', type: 'Typewriter', lower: 'Wipe in', bounce: 'Bounce', zoom: 'Zoom in', flicker: 'Neon flicker', wave: 'Wave' };
+export const TRACKS = ['main', 'overlay', 'text', 'audio'];
+export const newTracks = () => ({ main: { hidden: false, locked: false, muted: false }, overlay: { hidden: false, locked: false, muted: false }, text: { hidden: false, locked: false }, audio: { muted: false, locked: false } });
 
 export function newProject(name, aspect = '9:16') {
   return {
-    id: uid(), name, aspect, fps: 30, background: 'blur', bgColor: '#000000',
+    id: uid(), name, aspect, fps: 30, background: 'blur', bgColor: '#000000', exportRes: 1920, tracks: newTracks(),
     main: [], overlay: [], text: [], audio: [], markers: [],
     createdAt: Date.now(), updatedAt: Date.now(), thumb: '',
   };
@@ -50,25 +89,26 @@ export function newProject(name, aspect = '9:16') {
 export const newColor = () => ({ curves: null, hsl: null, wheels: null, lut: { id: '', amount: 1 } });
 export const newMask = () => ({ shape: 'none', x: .5, y: .5, w: .6, h: .6, round: .15, feather: .04, invert: false });
 const base = () => ({ grade: { ...GRADE }, fx: { ...FX }, look: { id: 'none', amount: 1 }, color: newColor(), mask: newMask(), kf: {},
+  bgRemove: newBgRemove(), ai: { id: 'none', amount: 1, color: '#20d5ec' },
   transform: { scale: 1, x: 0, y: 0, rotate: 0, flipH: false, flipV: false, fit: 'contain', crop: [0, 0, 0, 0] } });
 
 export function mainClip(m) {
   return { id: uid(), mediaId: m.id, kind: m.kind, in: 0, out: m.kind === 'image' ? 3 : m.duration, duration: 3,
-    speed: 1, ramp: null, volume: 1, muted: false, afx: 'none', kenburns: m.kind === 'image', transition: { type: 'none', dur: .5 }, ...base() };
+    speed: 1, ramp: null, volume: 1, muted: false, afx: 'none', denoise: newDenoise(), kenburns: m.kind === 'image', transition: { type: 'none', dur: .5 }, ...base() };
 }
 export function overlayClip(m, start) {
   const c = { id: uid(), mediaId: m.id, kind: m.kind, start, in: 0, out: m.kind === 'image' ? 3 : m.duration, duration: 3,
-    speed: 1, ramp: null, volume: 1, muted: false, afx: 'none', opacity: 1, kenburns: false,
+    speed: 1, ramp: null, volume: 1, muted: false, afx: 'none', denoise: newDenoise(), opacity: 1, kenburns: false,
     key: { on: false, color: '#00ff00', similarity: .32, smoothness: .1, spill: .5 }, ...base() };
   c.transform.scale = .45; c.transform.x = .22; c.transform.y = -.22;
   return c;
 }
 export function textClip(start, text = 'Your title') {
   return { id: uid(), kind: 'text', start, duration: 3, text, font: 'sans', size: 8, color: '#ffffff', bg: 'none', bgColor: '#ff7a45',
-    align: 'center', x: .5, y: .5, shadow: true, outline: false, anim: 'pop', opacity: 1, rotate: 0, kf: {}, caption: false };
+    align: 'center', x: .5, y: .5, shadow: true, outline: false, anim: 'pop', opacity: 1, rotate: 0, kf: {}, caption: false, style: 'plain', c2: '#20d5ec' };
 }
 export function audioClip(m, start) {
-  return { id: uid(), mediaId: m.id, kind: 'audio', start, in: 0, out: m.duration, speed: 1, volume: 1, fadeIn: 0, fadeOut: 0, voice: false, duck: false, afx: 'none' };
+  return { id: uid(), mediaId: m.id, kind: 'audio', start, in: 0, out: m.duration, speed: 1, volume: 1, fadeIn: 0, fadeOut: 0, voice: false, duck: false, afx: 'none', denoise: newDenoise() };
 }
 
 export const isStill = (c) => c.kind === 'image' || c.kind === 'shape' || c.kind === 'region';
@@ -156,6 +196,13 @@ export function setKey(c, p, t, v) {
 }
 export function keyAt(c, p, t) { return c.kf && c.kf[p] && c.kf[p].find((k) => Math.abs(k.t - t) < 0.02); }
 export function delKey(c, p, t) { if (!c.kf || !c.kf[p]) return; c.kf[p] = c.kf[p].filter((k) => Math.abs(k.t - t) >= 0.02); if (!c.kf[p].length) delete c.kf[p]; }
+// Moves every keyframe at time 'from' to time 'to' (all properties), replacing any key already there.
+export function moveKeys(c, from, to) {
+  for (const p of Object.keys(c.kf || {})) {
+    const ks = c.kf[p], k = ks.find((x) => Math.abs(x.t - from) < 0.02); if (!k) continue;
+    c.kf[p] = ks.filter((x) => x === k || Math.abs(x.t - to) >= 0.02); k.t = to; c.kf[p].sort((x, y) => x.t - y.t);
+  }
+}
 export const keyTimes = (c) => [...new Set(Object.values(c.kf || {}).flat().map((k) => +k.t.toFixed(3)))].sort((a, b) => a - b);
 
 /* ---------- shapes, stickers and region effects ---------- */
@@ -227,13 +274,16 @@ export function fmt(t, fps) {
 // Bring projects saved by older versions up to date.
 export function normalize(p) {
   p.markers = p.markers || [];
+  p.tracks = Object.assign(newTracks(), p.tracks || {});
+  p.exportRes = p.exportRes || 1920;
   for (const c of [...p.main, ...p.overlay]) {
     if (c.kind === 'region') continue;
     c.color = c.color || newColor(); c.mask = c.mask || newMask(); c.kf = c.kf || {};
-    if (c.kind !== 'shape') { c.afx = c.afx || 'none'; if (c.ramp === undefined) c.ramp = null; }
+    c.bgRemove = Object.assign(newBgRemove(), c.bgRemove || {}); c.ai = c.ai || { id: 'none', amount: 1, color: '#20d5ec' };
+    if (c.kind !== 'shape') { c.afx = c.afx || 'none'; if (c.ramp === undefined) c.ramp = null; c.denoise = Object.assign(newDenoise(), c.denoise || {}); }
   }
-  for (const c of p.text) { c.kind = 'text'; c.kf = c.kf || {}; if (c.opacity == null) c.opacity = 1; if (c.rotate == null) c.rotate = 0; }
-  for (const c of p.audio) { c.afx = c.afx || 'none'; c.duck = !!c.duck; }
+  for (const c of p.text) { c.kind = 'text'; c.kf = c.kf || {}; if (c.opacity == null) c.opacity = 1; if (c.rotate == null) c.rotate = 0; c.style = c.style || 'plain'; c.c2 = c.c2 || '#20d5ec'; }
+  for (const c of p.audio) { c.afx = c.afx || 'none'; c.duck = !!c.duck; c.denoise = Object.assign(newDenoise(), c.denoise || {}); }
   for (const c of p.overlay) if (c.kind === 'region') c.kf = c.kf || {};
   return p;
 }

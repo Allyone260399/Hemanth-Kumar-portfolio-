@@ -3,12 +3,18 @@ import { db } from './db.js';
 import { Engine } from './engine.js';
 import { importFile, pickFiles } from './media.js';
 import { openCamera, recordVoice } from './camera.js';
-import { exportDialog } from './export.js';
+import { exportDialog, creditsBox } from './export.js';
 import { drawScopes } from './scopes.js';
-import { h, ic, esc, toast, sheet, closeSheet, slider, chips, prompt, confirmBox, saveBlob, isNative, modal } from './ui.js';
+import { h, ic, esc, toast, sheet, closeSheet, slider, chips, prompt, saveBlob, isNative, modal, tiles, segmented, menu } from './ui.js';
 import { subRamp, layoutMain, totalDuration, clipLen, outputSize, fmt, mainClip, overlayClip, textClip, audioClip,
   LOOKS, TRANSITIONS, FONTS, TEXT_ANIMS, ASPECTS, GRADE, FX, RAMPS, KF_PROPS, anim, setKey, keyAt, delKey, keyTimes, setBase, baseVal,
-  SHAPES, EMOJI, shapeClip, REGION_FX, regionClip, AFX, newMask, newColor, normalize, isStill, srcAt } from './model.js';
+  SHAPES, EMOJI, shapeClip, REGION_FX, regionClip, AFX, newMask, newColor, normalize, isStill, srcAt,
+  TEXT_STYLES, TEXT_ANIM_NAMES, AI_FX, BG_MODES, SEG_MODELS, newBgRemove, newDenoise, moveKeys } from './model.js';
+import { paintText } from './textfx.js';
+import { openLibrary } from './library.js';
+import { pickTransitions } from './ai/picker.js';
+import { DN_MODELS } from './ai/denoise.js';
+import { loadSegmenter, segmenterReady, clearMattes, cutoutPNG } from './ai/segment.js';
 import { HSL_BANDS, newCurves, newHsl, newWheels, parseCube, builtinLut, BUILTIN_LUTS, graphEditor, colorWheel } from './color.js';
 import { reverseVideo } from './encode.js';
 import { transcribe, captionClips, CAPTION_STYLES, ASR_MODELS, ASR_LANGS, toSRT, parseSRT } from './captions.js';
@@ -16,42 +22,46 @@ import { detectBeats } from './beats.js';
 import { backupProject } from './backup.js';
 import { uid } from './db.js';
 
-const ROW = { main: 58, overlay: 40, text: 36, audio: 40 };
+const ROW = { main: 54, overlay: 36, text: 32, audio: 36 };
 const LANE_GAP = 3;
-const LABEL = { main: 'Video', overlay: 'Overlay', text: 'Text', audio: 'Audio' };
 
-export async function openEditor(root, project, goHome) {
+export async function openEditor(root, project, goHome, opts = {}) {
   root.innerHTML = '';
   const el = h(`<div class="editor">
     <header class="ed-top">
-      <button class="iconbtn" data-a="home" aria-label="Back to projects">${ic('back')}</button>
+      <button class="ib" data-a="home" aria-label="Back to projects">${ic('back')}</button>
       <button class="ed-name" data-a="rename" title="Rename"></button>
-      <div class="row">
-        <button class="iconbtn" data-a="undo" aria-label="Undo">${ic('undo')}</button>
-        <button class="iconbtn" data-a="redo" aria-label="Redo">${ic('redo')}</button>
-        <button class="iconbtn" data-a="more" aria-label="More">${ic('more')}</button>
-        <button class="btn primary sm" data-a="export">${ic('export')} Export</button>
-      </div>
+      <button class="ib" data-a="undo" aria-label="Undo">${ic('undo')}</button>
+      <button class="ib" data-a="redo" aria-label="Redo">${ic('redo')}</button>
+      <button class="ib" data-a="help" aria-label="Help">${ic('help')}</button>
+      <button class="ib" data-a="more" aria-label="More options">${ic('more')}</button>
+      <button class="q-chip" data-a="quality" aria-label="Export resolution"><span></span>${ic('chevron')}</button>
+      <button class="export-btn" data-a="export">Export</button>
     </header>
-    <div class="stage"><div class="frame"><canvas class="view"></canvas><div class="guides" hidden></div><div class="safe" hidden></div><canvas class="scope" width="200" height="90" hidden></canvas><div class="empty-hint" hidden><p>Tap <b>Media</b> or <b>Camera</b> to start your edit, or go back and start from a template</p></div></div></div>
+    <div class="stage"><div class="frame"><canvas class="view"></canvas><div class="guides" hidden></div><div class="safe" hidden></div><canvas class="scope" width="200" height="90" hidden></canvas><div class="ai-status" hidden></div><div class="empty-hint" hidden><p>Tap <b>Media</b> or <b>Camera</b> to start your edit, or go back and start from a template</p></div></div></div>
     <div class="transport">
-      <span class="tc"><b class="now">0:00:00</b> / <span class="dur">0:00</span></span>
-      <div class="row">
-        <button class="iconbtn" data-a="prev" aria-label="Previous frame">${ic('left')}</button>
+      <span class="tc"><b class="now">00:00</b><span> / <span class="dur">00:00</span></span></span>
+      <div class="tp-mid">
+        <button class="ib" data-a="prev" aria-label="Previous frame">${ic('left', 20)}</button>
         <button class="play" data-a="play" aria-label="Play">${ic('play')}</button>
-        <button class="iconbtn" data-a="next" aria-label="Next frame">${ic('right')}</button>
+        <button class="ib" data-a="next" aria-label="Next frame">${ic('right', 20)}</button>
       </div>
-      <div class="row">
-        <button class="iconbtn" data-a="scope" aria-label="Scopes" title="Histogram and waveform">${ic('scope')}</button>
-        <button class="iconbtn" data-a="zebra" aria-label="Zebras" title="Zebras: highlights over 95%">${ic('zebra')}</button>
-        <button class="iconbtn" data-a="grid" aria-label="Grid" title="Rule of thirds and safe area">${ic('grid')}</button>
-        <button class="iconbtn" data-a="mark" aria-label="Add or remove marker" title="Marker at the playhead">${ic('flag')}</button>
-        <button class="iconbtn" data-a="snap" aria-label="Save still photo" title="Save this frame as a photo">${ic('snap')}</button>
+      <div class="tp-right">
+        <button class="ib" data-a="view" aria-label="View: scopes, guides, markers">${ic('view')}</button>
+        <button class="ib" data-a="full" aria-label="Full screen preview">${ic('fullscreen')}</button>
       </div>
     </div>
-    <div class="tl"><div class="tl-scroll"><div class="tl-inner"></div></div><div class="playhead"></div>
-      <div class="tl-zoom"><button class="iconbtn sm" data-a="zout" aria-label="Zoom out">−</button><button class="iconbtn sm" data-a="zin" aria-label="Zoom in">+</button></div></div>
-    <nav class="tools" aria-label="Tools"></nav>
+    <div class="tl">
+      <div class="tl-body"><div class="tl-heads"></div><div class="tl-scroll"><div class="tl-inner"></div></div></div>
+      <div class="playhead"><b class="ph-t">0:00.0</b></div>
+      <div class="tl-zoom"><button data-a="zout" aria-label="Zoom out">−</button><button data-a="zin" aria-label="Zoom in">+</button></div>
+    </div>
+    <div class="clip-label"></div>
+    <nav class="tools" aria-label="Tools">
+      <button class="tools-back" hidden aria-label="Back to main tools">${ic('tools-back')}</button>
+      <div class="tools-scroll"></div>
+      <button class="tool pinned" data-more aria-label="All tools">${ic('tools')}<span>More</span></button>
+    </nav>
   </div>`);
   root.appendChild(el);
   const q = (s) => el.querySelector(s);
@@ -102,13 +112,23 @@ export async function openEditor(root, project, goHome) {
     engine.invalidate(); sizeCanvas(); drawTimeline(); drawTools(); updateTime();
     q('[data-a=undo]').disabled = hpos <= 0; q('[data-a=redo]').disabled = hpos >= hist.length - 1;
     q('.ed-name').textContent = P.name;
+    q('.q-chip span').textContent = ({ 1280: '720p', 1920: '1080p', 2560: '2K', 3840: '4K' })[P.exportRes] || '1080p';
     q('.empty-hint').hidden = totalDuration(P) > 0;
     clearTimeout(saveT); saveT = setTimeout(save, 500);
   }
   async function save() {
     P.updatedAt = Date.now();
     const first = P.main[0] && media.get(P.main[0].mediaId);
-    P.thumb = first && first.thumbs[0] || '';
+    const shot = (P.thumb || '').startsWith('data:image/jpeg') && totalDuration(P) > 0 ? P.thumb : '';
+    P.thumb = shot || (first && first.thumbs[0]) || '';
+    // A sharper card picture: the current frame of the edit, with its effects and titles.
+    if (totalDuration(P) > 0 && canvas.width) try {
+      engine.render();
+      const k = 360 / Math.max(canvas.width, canvas.height), t = document.createElement('canvas');
+      t.width = Math.round(canvas.width * k); t.height = Math.round(canvas.height * k);
+      t.getContext('2d').drawImage(canvas, 0, 0, t.width, t.height);
+      P.thumb = t.toDataURL('image/jpeg', .74);
+    } catch (e) { /* keep the clip thumbnail */ }
     try { await db.put('projects', JSON.parse(JSON.stringify(P))); } catch (e) { toast('Could not save the project: storage may be full.', 'error'); }
   }
   const live = () => { engine.invalidate(); drawTimeline(); updateTime(); };
@@ -117,9 +137,11 @@ export async function openEditor(root, project, goHome) {
   const selected = () => (sel ? find(sel.track, sel.id) : null);
 
   /* ---------- time ---------- */
+  const mmss = (t) => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; };
   function updateTime() {
-    q('.now').textContent = fmt(engine.time, P.fps);
-    q('.dur').textContent = fmt(totalDuration(P));
+    q('.now').textContent = mmss(engine.time);
+    q('.dur').textContent = mmss(totalDuration(P));
+    const t = engine.time; q('.ph-t').textContent = `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
     q('[data-a=play]').innerHTML = ic(engine.playing ? 'pause' : 'play');
     q('[data-a=play]').setAttribute('aria-label', engine.playing ? 'Pause' : 'Play');
   }
@@ -141,11 +163,15 @@ export async function openEditor(root, project, goHome) {
   };
 
   /* ---------- timeline ---------- */
+  const HEAD = { main: 'V1', overlay: 'V2', text: 'T1', audio: 'A1' };
+  const trk = (t) => P.tracks[t] || (P.tracks[t] = {});
   function drawTimeline() {
     const vw = scroller.clientWidth, dur = totalDuration(P);
     const pad = vw / 2;
     inner.style.width = (dur * pps + vw) + 'px';
     inner.innerHTML = '';
+    const heads = q('.tl-heads');
+    heads.innerHTML = `<button class="trk-add-chip" data-a="addtrack" aria-label="Add a track">+ Track</button>`;
     // ruler
     const ruler = h('<div class="ruler"></div>');
     const stepS = pickStep(pps);
@@ -155,36 +181,71 @@ export async function openEditor(root, project, goHome) {
     }
     for (const m of P.markers) ruler.appendChild(h(`<i class="marker" style="left:${pad + m.t * pps}px" title="Marker ${fmt(m.t)}"></i>`));
     inner.appendChild(ruler);
-    let top = 22;
+    let top = 24;
     for (const track of ['main', 'overlay', 'text', 'audio']) {
       const lanes = track === 'main' ? { lane: new Map(), n: 1 } : lanesFor(track);
-      const rowH = lanes.n * ROW[track] + (lanes.n - 1) * LANE_GAP;
-      const row = h(`<div class="trk trk-${track}" style="top:${top}px;height:${rowH}px"><span class="trk-label">${LABEL[track]}</span></div>`);
+      const rowH = lanes.n * ROW[track] + (lanes.n - 1) * LANE_GAP + 10;
+      const T = trk(track);
+      const row = h(`<div class="trk trk-${track}${T.hidden || T.muted ? ' dim' : ''}${T.locked ? ' locked' : ''}" style="top:${top}px;height:${rowH}px"></div>`);
       inner.appendChild(row);
+      const b1 = track === 'audio' ? ['muted', T.muted ? 'mute' : 'volume', T.muted ? 'Unmute A1' : 'Mute A1', T.muted] : ['hidden', 'eye', T.hidden ? `Show ${HEAD[track]}` : `Hide ${HEAD[track]}`, T.hidden];
+      heads.appendChild(h(`<div class="th" style="top:${top}px;height:${rowH}px"><b>${HEAD[track]}</b>
+        <button class="th-btn${b1[3] ? ' off' : ''}" data-tk="${track}:${b1[0]}" aria-label="${b1[2]}" aria-pressed="${!!b1[3]}">${ic(b1[1], 16)}</button>
+        <button class="th-btn${T.locked ? ' on' : ''}" data-tk="${track}:locked" aria-label="${T.locked ? 'Unlock' : 'Lock'} ${HEAD[track]}" aria-pressed="${!!T.locked}">${ic('lock')}</button></div>`));
+      const inset = 5;
       if (track === 'main') {
         const L = layoutMain(P);
-        L.forEach((e) => row.appendChild(clipEl('main', e.clip, e.start, e.end - e.start, pad)));
+        L.forEach((e) => { const ce = clipEl('main', e.clip, e.start, e.end - e.start, pad); ce.style.top = inset + 'px'; ce.style.height = ROW.main + 'px'; row.appendChild(ce); });
         const si = sel && sel.track === 'main' ? L.findIndex((e) => e.clip.id === sel.id) : -1;
         L.forEach((e, i) => {
           if (i === 0 || i === si || i === si + 1) return; // keep the selected clip's trim handles free
           const t = e.clip.transition, x = pad + (e.start + e.tin / 2) * pps;
-          const b = h(`<button class="tr-btn${t.type !== 'none' ? ' on' : ''}" style="left:${x}px" aria-label="Transition into clip ${i + 1}: ${t.type}">${t.type === 'none' ? '+' : '⧓'}</button>`);
-          b.onclick = (ev) => { ev.stopPropagation(); select('main', e.clip.id); transitionPanel(e.clip); };
+          const b = h(`<button class="tr-btn${t.type !== 'none' ? ' on' : ''}" style="left:${x}px;top:${inset + ROW.main / 2}px" aria-label="Transition into clip ${i + 1}: ${t.type}">${t.type === 'none' ? '+' : '⧓'}</button>`);
+          b.onclick = (ev) => { ev.stopPropagation(); if (T.locked) { lockedToast('main'); return; } select('main', e.clip.id); transitionPanel(e.clip); };
           row.appendChild(b);
         });
-        if (!L.length) row.appendChild(h(`<button class="trk-add" style="left:${pad}px" data-add="main">${ic('plus')} Add video or photos</button>`));
+        if (!L.length) row.appendChild(h(`<button class="trk-add" style="left:${pad}px" data-add="main">${ic('plus18')} Add video or photos</button>`));
+        else row.appendChild(h(`<button class="trk-plus" style="left:${pad + dur * pps + 8}px;top:${inset + ROW.main / 2}px" data-add="main" aria-label="Add video or photos at the end">${ic('plus18')}</button>`));
       } else {
         for (const c of P[track]) {
-          const el = clipEl(track, c, c.start, track === 'text' ? c.duration : clipLen(c), pad);
+          const ce = clipEl(track, c, c.start, track === 'text' ? c.duration : clipLen(c), pad);
           const ln = lanes.lane.get(c.id) || 0;
-          el.style.top = ln * (ROW[track] + LANE_GAP) + 'px'; el.style.height = ROW[track] + 'px'; el.style.bottom = 'auto';
-          row.appendChild(el);
+          ce.style.top = inset + ln * (ROW[track] + LANE_GAP) + 'px'; ce.style.height = ROW[track] + 'px';
+          row.appendChild(ce);
         }
       }
-      top += rowH + 6;
+      top += rowH;
     }
-    inner.style.height = top + 'px';
+    inner.style.height = top + 'px'; heads.style.height = top + 'px';
+    drawLabel();
     scrollToTime();
+  }
+  function lockedToast(track) { toast(`${HEAD[track]} is locked. Tap its lock to edit it.`); }
+  q('.tl-heads').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tk]'); if (!b) return;
+    const [track, k] = b.dataset.tk.split(':'), T = trk(track);
+    T[k] = !T[k];
+    if (k === 'locked' && T.locked && sel && sel.track === track) { sel = null; closeSheet(); drawTools(); }
+    toast(k === 'locked' ? `${HEAD[track]} ${T.locked ? 'locked' : 'unlocked'}` : k === 'hidden' ? `${HEAD[track]} ${T.hidden ? 'hidden' : 'shown'}` : `${HEAD[track]} ${T.muted ? 'muted' : 'unmuted'}`);
+    commit();
+  });
+  // Label under the timeline: what is selected and how long it is.
+  function drawLabel() {
+    const lb = q('.clip-label'), c = selected();
+    // The bar is always there, so selecting a clip never moves the timeline under the finger.
+    lb.classList.toggle('idle', !c);
+    if (!c) { lb.innerHTML = `<b>${esc(P.aspect)}</b> · ${fmt(totalDuration(P))}${P.main.length ? ` · ${P.main.length} clip${P.main.length === 1 ? '' : 's'} · tap a clip to edit it` : ''}`; return; }
+    const m = c.mediaId ? media.get(c.mediaId) : null, tr = sel.track;
+    const len = tr === 'text' ? c.duration : clipLen(c);
+    let kind = 'Clip', extra = `${len.toFixed(1)} s`;
+    if (c.kind === 'shape') kind = c.shape.type === 'emoji' ? 'Sticker' : 'Shape';
+    else if (c.kind === 'region') kind = 'Area effect';
+    else if (tr === 'main') kind = c.kind === 'image' ? 'Photo' : 'Video clip';
+    else if (tr === 'overlay') { kind = 'Overlay'; extra = m ? m.name : extra; }
+    else if (tr === 'text') kind = c.caption ? 'Caption' : 'Text';
+    else if (tr === 'audio') { kind = c.voice ? 'Voiceover' : 'Audio'; extra = (m ? m.name + ' · ' : '') + extra; }
+    lb.innerHTML = `<b>${esc(kind)}</b> · ${esc(extra)}`;
+    lb.hidden = false;
   }
   // Overlapping clips on the same track go on separate lanes so each one can be tapped.
   function lanesFor(track) {
@@ -266,6 +327,7 @@ export async function openEditor(root, project, goHome) {
       if (e2.pointerId !== id) return;
       done();
       if (dragging || Math.hypot(e2.clientX - x0, e2.clientY - y0) >= 8) return;
+      if (trk(track).locked) { lockedToast(track); return; }
       if (!isSel) select(track, c.id);
       else if (c.kind === 'text' || track === 'text') textPanel(c);
       else if (c.kind === 'shape') shapePanel(c);
@@ -292,7 +354,7 @@ export async function openEditor(root, project, goHome) {
   }
   let dragging = false;
   function clipLongPress(ev, track, c, el) {
-    if (ev.touches.length !== 1 || (ev.target.closest && ev.target.closest('.hdl'))) return;
+    if (ev.touches.length !== 1 || (ev.target.closest && ev.target.closest('.hdl')) || trk(track).locked) return;
     const x0 = ev.touches[0].clientX, y0 = ev.touches[0].clientY;
     let d = null;
     const timer = setTimeout(() => {
@@ -352,7 +414,7 @@ export async function openEditor(root, project, goHome) {
     for (const a of P.audio) { const am = media.get(a.mediaId); if (am && am.beats) for (const b of am.beats.beats) if (b >= a.in && b <= a.out) snaps.push(a.start + (b - a.in) / (a.speed || 1)); }
     for (const e of layoutMain(P)) if (e.clip !== c) snaps.push(e.start, e.end);
     for (const tr2 of ['overlay', 'text', 'audio']) for (const o of P[tr2]) if (o !== c) snaps.push(o.start, o.start + (tr2 === 'text' ? o.duration : clipLen(o)));
-    const snapDt = (edge, dt) => { let best = dt, bd = 10 / pps; for (const sv of snaps) { const d = Math.abs(edge + dt - sv); if (d < bd) { bd = d; best = sv - edge; } } return best; };
+    const snapDt = (edge, dt) => { if (flags.snap === false) return dt; let best = dt, bd = 10 / pps; for (const sv of snaps) { const d = Math.abs(edge + dt - sv); if (d < bd) { bd = d; best = sv - edge; } } return best; };
     const len0 = track === 'text' ? orig.duration : clipLen(orig);
     const start0 = track === 'main' ? (layoutMain(P).find((x) => x.clip === c) || { start: 0 }).start : orig.start;
     const paint = () => {
@@ -404,7 +466,11 @@ export async function openEditor(root, project, goHome) {
   inner.addEventListener('click', (e) => {
     const add = e.target.closest('[data-add]');
     if (add) { addMedia('main'); return; }
-    if (!e.target.closest('.clip') && !e.target.closest('.tr-btn') && sel) { sel = null; closeSheet(); drawTimeline(); drawTools(); }
+    // The timeline is redrawn when a tap selects a clip, so the click that follows can land on the
+    // background: look at what is really under the finger before clearing the selection.
+    const under = document.elementsFromPoint(e.clientX, e.clientY);
+    if (under.some((n) => n.closest && n.closest('.clip, .tr-btn, .hdl, .trk-plus'))) return;
+    if (sel) { sel = null; closeSheet(); drawTimeline(); drawTools(); }
   });
 
   // Pinch with two fingers to zoom the timeline (touch events, so native scrolling cannot cancel it).
@@ -439,20 +505,23 @@ export async function openEditor(root, project, goHome) {
   }
 
   /* ---------- tools ---------- */
+  let toolList = [];
   function tool(icon, label, fn, opts = {}) {
-    const b = h(`<button class="tool${opts.danger ? ' danger' : ''}" ${opts.disabled ? 'disabled' : ''}>${ic(icon)}<span>${esc(label)}</span></button>`);
-    b.onclick = fn; return b;
+    const b = h(`<button class="tool${opts.danger ? ' danger' : ''}${opts.ai ? ' ai' : ''}" ${opts.disabled ? 'disabled' : ''}>${ic(icon)}<span>${esc(label)}</span>${opts.ai ? '<em>AI</em>' : ''}</button>`);
+    b.onclick = fn; toolList.push({ icon, label, fn, opts }); return b;
   }
   function drawTools() {
-    const bar = q('.tools'); bar.innerHTML = '';
+    const bar = q('.tools-scroll'); bar.innerHTML = ''; toolList = [];
     const c = selected();
+    q('.tools-back').hidden = !c;
     const add = (...b) => b.forEach((x) => bar.appendChild(x));
     if (!c) {
-      add(tool('media', 'Media', () => addMedia('main')), tool('camera', 'Camera', shoot), tool('text', 'Text', addText),
-        tool('cc', 'Captions', captionsPanel), tool('music', 'Audio', () => addMedia('audio')), tool('mic', 'Voiceover', voice),
+      add(tool('media', 'Media', () => addMedia('main')), tool('video', 'Camera', shoot), tool('text', 'Text', addText),
+        tool('cc', 'Captions', captionsPanel), tool('music', 'Audio', () => library('music')), tool('mic', 'Voiceover', voice),
+        tool('tr-ai', 'AI magic', aiHub, { ai: true }), tool('wave', 'Sound FX', () => library('sfx')),
         tool('layers', 'Overlay', () => addMedia('overlay')), tool('shapes', 'Elements', elementsPanel),
         tool('canvas', 'Canvas', canvasPanel), tool('sun', 'Grade all', () => gradeAllPanel()));
-      return;
+      drawLabel(); return;
     }
     const t = sel.track;
     if (c.kind === 'region') {
@@ -460,11 +529,12 @@ export async function openEditor(root, project, goHome) {
     } else if (c.kind === 'shape') {
       add(tool('edit', 'Edit', () => shapePanel(c)), tool('anim', 'Animate', () => animatePanel(c)), tool('crop', 'Transform', () => transformPanel(c)), tool('mask', 'Mask', () => maskPanel(c)));
     } else if (t === 'main' || t === 'overlay') {
-      add(tool('split', 'Split', split), tool('sun', 'Adjust', () => adjustPanel(c)), tool('wheel', 'Colour', () => colourPanel(c)), tool('looks', 'Looks', () => looksPanel(c)), tool('fx', 'Effects', () => fxPanel(c)));
+      add(tool('split', 'Split', split), tool('sun', 'Adjust', () => adjustPanel(c)), tool('wheel', 'Colour', () => colourPanel(c)), tool('looks', 'Looks', () => looksPanel(c)), tool('fx', 'Effects', () => fxPanel(c)),
+        tool('mask', 'Remove BG', () => bgPanel(c), { ai: true }), tool('tr-ai', 'AI effects', () => aiFxPanel(c), { ai: true }));
       if (t === 'overlay') add(tool('key', 'Green screen', () => keyPanel(c)));
       add(tool('mask', 'Mask', () => maskPanel(c)), tool('anim', 'Animate', () => animatePanel(c)), tool('crop', 'Transform', () => transformPanel(c)));
-      if (c.kind === 'video') add(tool('speed', 'Speed', () => speedPanel(c)), tool('reverse', 'Reverse', () => reverse(c)), tool('volume', 'Volume', () => volumePanel(c)), tool('wave', 'Audio FX', () => afxPanel(c)));
-      else add(tool('dur', 'Duration', () => durationPanel(c)));
+      if (c.kind === 'video') add(tool('speed', 'Speed', () => speedPanel(c)), tool('reverse', 'Reverse', () => reverse(c)), tool('volume', 'Volume', () => volumePanel(c)), tool('wave', 'Noise & FX', () => afxPanel(c)));
+      else add(tool('dur', 'Duration', () => durationPanel(c)), tool('kenburns', 'Ken Burns', () => { c.kenburns = !c.kenburns; commit(); toast(c.kenburns ? 'Ken Burns on: slow pan and zoom' : 'Ken Burns off'); }));
       if (t === 'main') {
         const i = P.main.indexOf(c);
         add(tool('transition', 'Transition', () => transitionPanel(c), { disabled: i === 0 }));
@@ -472,14 +542,25 @@ export async function openEditor(root, project, goHome) {
         add(tool('left', 'Move left', () => moveMain(-1), { disabled: i === 0 }), tool('right', 'Move right', () => moveMain(1), { disabled: i === P.main.length - 1 }));
       }
     } else if (t === 'text') {
-      add(tool('edit', 'Edit', () => textPanel(c)), tool('anim', 'Animate', () => animatePanel(c)), tool('split', 'Split', split));
+      add(tool('edit', 'Edit', () => textPanel(c)), tool('text', 'Styles', () => textPanel(c, 'style')), tool('anim', 'Animate', () => animatePanel(c)), tool('split', 'Split', split));
     } else if (t === 'audio') {
-      add(tool('split', 'Split', split), tool('volume', 'Volume', () => volumePanel(c)), tool('wave', 'Audio FX', () => afxPanel(c)), tool('beat', 'Beats', () => beatsPanel(c)));
+      add(tool('split', 'Split', split), tool('volume', 'Volume', () => volumePanel(c)), tool('wave', 'Noise & FX', () => afxPanel(c)), tool('beat', 'Beats', () => beatsPanel(c)));
     }
     if (t !== 'main' || c.kind !== 'region') add(tool('copy', 'Duplicate', duplicate));
     add(tool('trash', 'Delete', remove, { danger: true }));
+    drawLabel();
   }
-
+  q('.tools-back').onclick = () => { sel = null; closeSheet(); drawTimeline(); drawTools(); };
+  // "More": every tool for what is selected, in a grid.
+  q('[data-more]').onclick = () => {
+    const body = h('<div class="tool-grid"></div>');
+    for (const t of toolList) {
+      const b = h(`<button class="tool${t.opts.danger ? ' danger' : ''}${t.opts.ai ? ' ai' : ''}" ${t.opts.disabled ? 'disabled' : ''}>${ic(t.icon)}<span>${esc(t.label)}</span>${t.opts.ai ? '<em>AI</em>' : ''}</button>`);
+      b.onclick = () => { closeSheet(); t.fn(); };
+      body.appendChild(b);
+    }
+    sheet(selected() ? 'Clip tools' : 'All tools', body);
+  };
   /* ---------- clip-local time and animated values ---------- */
   function localOf(c) {
     if (!sel) return 0;
@@ -611,9 +692,20 @@ export async function openEditor(root, project, goHome) {
 
   /* ---------- panels ---------- */
   function group(title) { return h(`<div class="grp"><h3>${esc(title)}</h3></div>`); }
-  function btnRow(btns) { const r = h('<div class="row wrap"></div>'); btns.forEach(([label, fn, icon]) => { const b = h(`<button class="btn sm">${icon ? ic(icon) : ''} ${esc(label)}</button>`); b.onclick = fn; r.appendChild(b); }); return r; }
+  function btnRow(btns) { const r = h('<div class="sm-btns"></div>'); btns.forEach(([label, fn, icon]) => { const b = h(`<button class="sm-btn">${icon ? ic(icon, 18) : ''}<span>${esc(label)}</span></button>`); b.onclick = fn; r.appendChild(b); }); return r; }
   const S = (o) => slider({ onCommit: commit, ...o });
   const pct = (v) => Math.round(v * 100) + '%';
+  const toggle = (label, on, fn) => { const t = h(`<label class="toggle"><input type="checkbox" ${on ? 'checked' : ''}><span>${esc(label)}</span></label>`); t.querySelector('input').onchange = (e) => fn(e.target.checked); return t; };
+  const note = (html) => h(`<p class="note">${ic('info')}<span>${html}</span></p>`);
+  // Hold-to-compare: while held, the listed parts of the clip are swapped for neutral values.
+  function cmpKeys(c, neutral) {
+    let saved = null;
+    return {
+      down() { saved = {}; for (const [k, v] of Object.entries(neutral)) { saved[k] = c[k]; c[k] = JSON.parse(JSON.stringify(v)); } engine.invalidate(); },
+      up() { if (!saved) return; Object.assign(c, saved); saved = null; engine.invalidate(); },
+    };
+  }
+  const visual = () => [...P.main, ...P.overlay].filter((x) => x.kind !== 'shape' && x.kind !== 'region');
 
   const GRADE_UI = [
     ['Light', [['exposure', 'Exposure', (v) => (v > 0 ? '+' : '') + (v * 2).toFixed(1) + ' EV'], ['contrast', 'Contrast'], ['highlights', 'Highlights'], ['shadows', 'Shadows'], ['whites', 'Whites'], ['blacks', 'Blacks']]],
@@ -621,10 +713,8 @@ export async function openEditor(root, project, goHome) {
   ];
   function adjustPanel(c) {
     const body = h('<div></div>'), sl = [];
-    body.appendChild(btnRow([['Auto light', () => { autoLight(c); sl.forEach((s) => s.refresh()); commit(); }, 'sun'],
-      ['Auto white balance', () => { autoWB(c); sl.forEach((s) => s.refresh()); commit(); }, 'flash'],
-      ['Reset', () => { c.grade = { ...GRADE }; sl.forEach((s) => s.refresh()); live(); commit(); }],
-      ['Copy to all clips', () => { for (const x of [...P.main, ...P.overlay]) if (x !== c) x.grade = { ...c.grade }; commit(); toast('Grade copied to every clip'); }]]));
+    body.appendChild(btnRow([['Auto light', () => { autoLight(c); sl.forEach((s) => s.refresh()); commit(); }, 'sun18'],
+      ['Auto white balance', () => { autoWB(c); sl.forEach((s) => s.refresh()); commit(); }, 'flash']]));
     for (const [g, items] of GRADE_UI) {
       const gr = group(g);
       for (const [k, label, f] of items) {
@@ -633,7 +723,11 @@ export async function openEditor(root, project, goHome) {
       }
       body.appendChild(gr);
     }
-    sheet('Adjust · lighting and colour', body);
+    sheet('Adjust', body, {
+      onReset: () => { c.grade = { ...GRADE }; sl.forEach((s) => s.refresh()); live(); commit(); },
+      compare: cmpKeys(c, { grade: GRADE }),
+      footer: { label: 'Apply to all clips', onClick: () => { for (const x of visual()) if (x !== c) x.grade = { ...c.grade }; commit(); toast('Adjustments copied to every clip'); } },
+    });
   }
   function gradeAllPanel() {
     if (!P.main.length) { toast('Add a clip first.'); return; }
@@ -678,24 +772,108 @@ export async function openEditor(root, project, goHome) {
   function looksPanel(c) {
     const body = h('<div></div>');
     const amt = S({ label: 'Strength', min: 0, max: 1, get: () => c.look.amount, set: (v) => { c.look.amount = v; live(); }, fmt: pct, def: 1 });
-    body.appendChild(chips(LOOKS.map((l) => ({ ...l, html: `<i class="sw sw-${l.id}"></i>${esc(l.name)}` })), c.look.id, (id) => { c.look = { id, amount: c.look.amount || 1 }; amt.refresh(); commit(); }));
-    body.appendChild(amt);
-    sheet('Looks · colour grades', body);
+    const t = tiles(LOOKS.map((l) => ({ id: l.id, name: l.name, html: `<i class="sw sw-${l.id}"></i>` })), c.look.id, (id) => { c.look = { id, amount: c.look.amount || 1 }; amt.refresh(); commit(); }, { cls: 'looks' });
+    body.append(t, amt);
+    sheet('Looks', body, {
+      onReset: () => { c.look = { id: 'none', amount: 1 }; t.set('none'); amt.refresh(); commit(); },
+      compare: cmpKeys(c, { look: { id: 'none', amount: 1 } }),
+      footer: { label: 'Apply to all clips', onClick: () => { for (const x of visual()) x.look = { ...c.look }; commit(); toast('Look applied to every clip'); } },
+    });
   }
   const FX_PRESETS = [
-    { id: 'clean', name: 'Clean', fx: {} }, { id: 'cine', name: 'Cinematic', fx: { vignette: .45, grain: .2, sharpen: .2 } },
-    { id: 'vhs', name: 'VHS', fx: { rgbsplit: .5, glitch: .25, grain: .5, blur: .08 } }, { id: 'dream', name: 'Dream', fx: { blur: .18, vignette: .3 } },
-    { id: 'glitch', name: 'Glitch', fx: { glitch: .8, rgbsplit: .7 } }, { id: 'crisp', name: 'Crisp', fx: { sharpen: .6 } },
+    { id: 'clean', name: 'Clean', icon: 'fx-none', fx: {} }, { id: 'cine', name: 'Cinematic', icon: 'video', fx: { vignette: .45, grain: .2, sharpen: .2 } },
+    { id: 'vhs', name: 'VHS', icon: 'media', fx: { rgbsplit: .5, glitch: .25, grain: .5, blur: .08 } }, { id: 'dream', name: 'Dream', icon: 'sun', fx: { blur: .18, vignette: .3 } },
+    { id: 'glitch', name: 'Glitch', icon: 'fx', fx: { glitch: .8, rgbsplit: .7 } }, { id: 'crisp', name: 'Crisp', icon: 'flash', fx: { sharpen: .6 } },
   ];
   function fxPanel(c) {
     const body = h('<div></div>'), sl = [];
-    body.appendChild(chips(FX_PRESETS, '', (id) => { c.fx = { ...FX, ...FX_PRESETS.find((p) => p.id === id).fx }; sl.forEach((s) => s.refresh()); live(); commit(); }));
+    body.appendChild(tiles(FX_PRESETS, '', (id) => { c.fx = { ...FX, ...FX_PRESETS.find((p) => p.id === id).fx }; sl.forEach((s) => s.refresh()); live(); commit(); }));
     const gr = group('Effects');
     for (const [k, label] of [['blur', 'Blur'], ['sharpen', 'Sharpen'], ['vignette', 'Vignette'], ['grain', 'Film grain'], ['rgbsplit', 'RGB split'], ['glitch', 'Glitch']]) {
       const s = S({ label, min: 0, max: 1, get: () => c.fx[k] || 0, set: (v) => { c.fx[k] = v; live(); }, fmt: pct }); sl.push(s); gr.appendChild(s);
     }
     body.appendChild(gr);
-    sheet('Effects · VFX', body);
+    body.appendChild(btnRow([['More AI effects', () => aiFxPanel(c), 'tr-ai']]));
+    sheet('Effects', body, { onReset: () => { c.fx = { ...FX }; sl.forEach((s) => s.refresh()); live(); commit(); }, compare: cmpKeys(c, { fx: FX }) });
+  }
+
+  /* ---------- AI: effects and background remover ---------- */
+  // Shows "AI is finding the person…" on the preview until the model is ready.
+  function aiStatus(model) {
+    const box = q('.ai-status');
+    if (segmenterReady(model)) { box.hidden = true; return Promise.resolve(); }
+    box.hidden = false; box.innerHTML = `<span class="spin sm"></span> Loading the AI model…`;
+    return loadSegmenter(model).then(() => { box.hidden = true; engine.invalidate(); }, (e) => { box.innerHTML = `${ic('info', 16)} AI model could not load: ${esc(e.message || e)}`; setTimeout(() => { box.hidden = true; }, 6000); });
+  }
+  function aiFxPanel(c) {
+    c.ai = c.ai || { id: 'none', amount: 1, color: '#20d5ec' };
+    const body = h('<div></div>');
+    const amt = S({ label: 'Strength', min: 0, max: 1, get: () => c.ai.amount, set: (v) => { c.ai.amount = v; live(); }, fmt: pct, def: 1 });
+    const colRow = swatchRow(['#20d5ec', '#ff2bd6', '#ffe14d', '#7cf2a6', '#ff4d5e', '#ffffff'], () => c.ai.color, (v) => { c.ai.color = v; live(); });
+    const t = tiles(AI_FX.map((f) => ({ ...f, badge: f.mask ? 'AI' : '' })), c.ai.id, (id) => {
+      c.ai.id = id; if (!c.ai.amount) c.ai.amount = 1; amt.refresh(); commit();
+      const f = AI_FX.find((x) => x.id === id);
+      colRow.hidden = !['glow', 'clone'].includes(id);
+      if (f && f.mask) aiStatus((c.bgRemove && c.bgRemove.model) || 'person');
+      if (!engine.playing && c.kind === 'video') { engine.play(); updateTime(); }
+    }, { cls: 'ai-tiles' });
+    colRow.hidden = !['glow', 'clone'].includes(c.ai.id);
+    body.append(t, amt, colRow, note('Effects marked AI find the person or subject in every frame, on this phone. They play live and are included in the export.'));
+    sheet('AI effects', body, {
+      onReset: () => { c.ai = { id: 'none', amount: 1, color: '#20d5ec' }; t.set('none'); amt.refresh(); commit(); },
+      compare: cmpKeys(c, { ai: { id: 'none', amount: 1 } }),
+      footer: { label: 'Apply to all clips', onClick: () => { for (const x of visual()) x.ai = { ...c.ai }; commit(); toast('AI effect applied to every clip'); } },
+    });
+  }
+  function swatchRow(cols, get, set) {
+    const r = h('<div class="swatches"></div>');
+    for (const col of cols) { const b = h(`<button class="swatch" style="background:${col}" aria-label="Colour ${col}"></button>`); b.onclick = () => { set(col); commit(); ci.value = col; }; r.appendChild(b); }
+    const ci = h(`<input type="color" value="${(get() || '#ffffff').slice(0, 7)}" aria-label="Custom colour">`); ci.oninput = () => set(ci.value); ci.onchange = commit; r.appendChild(ci);
+    return r;
+  }
+  function bgPanel(c) {
+    c.bgRemove = Object.assign(newBgRemove(), c.bgRemove || {});
+    const B = c.bgRemove, body = h('<div class="bg-panel"></div>');
+    const pane = h('<div></div>');
+    const seg = segmented(BG_MODES.map(([id, name]) => ({ id, name })), B.mode, (v) => { B.mode = v; if (v !== 'off') aiStatus(B.model); commit(); draw(); });
+    body.append(seg, pane);
+    function draw() {
+      pane.innerHTML = '';
+      if (B.mode === 'off') {
+        pane.appendChild(note('Remove the background from a person, pet or object in a photo or video, then keep it transparent, blur it, or put a colour or another picture behind. Everything runs on this phone.'));
+        return;
+      }
+      pane.appendChild(group('Subject'));
+      pane.lastChild.appendChild(tiles(SEG_MODELS.map(([id, name]) => ({ id, name, icon: id === 'object' ? 'shapes' : id === 'hd' ? 'mask' : 'camera', badge: id === 'hd' ? 'HD' : '' })), B.model, (v) => {
+        B.model = v; clearMattes(); commit(); aiStatus(v);
+      }));
+      pane.appendChild(h(`<p class="hint">${esc((SEG_MODELS.find((m) => m[0] === B.model) || [])[2] || '')}</p>`));
+      if (B.mode === 'blur') pane.appendChild(S({ label: 'Background blur', min: 0, max: 1, get: () => B.blur, set: (v) => { B.blur = v; live(); }, fmt: pct, def: .7 }));
+      if (B.mode === 'color') { pane.appendChild(group('Background colour')); pane.lastChild.appendChild(swatchRow(['#20d5ec', '#ffffff', '#000000', '#00b140', '#ff4d5e', '#ffe14d', '#8b5cf6'], () => B.color, (v) => { B.color = v; live(); })); }
+      if (B.mode === 'image') {
+        const im = B.imageId && media.get(B.imageId);
+        pane.appendChild(btnRow([[im ? 'Change background picture' : 'Choose a background picture', async () => {
+          const [f] = await pickFiles('image/*', false); if (!f) return;
+          const [r] = await ingest([f]); if (!r) return; register([r]); B.imageId = r.id; commit(); draw();
+        }, 'gallery']]));
+        if (im) pane.appendChild(h(`<p class="hint">${esc(im.name)}</p>`));
+      }
+      pane.appendChild(S({ label: 'Edge softness', min: 0, max: 1, get: () => B.edge, set: (v) => { B.edge = v; live(); }, fmt: pct, def: .5 }));
+      if (c.kind === 'image') pane.appendChild(btnRow([['Save cut-out as PNG', async () => {
+        const m = media.get(c.mediaId); if (!m) return;
+        const busy = h('<div class="busy"><span class="spin"></span><b>Cutting out…</b></div>'); document.body.appendChild(busy);
+        try { const blob = await cutoutPNG(engine.media.get(c.mediaId).img, B.model); busy.remove(); await saveBlob(blob, `${m.name.replace(/\.\w+$/, '')} cut-out.png`); }
+        catch (e) { busy.remove(); toast('Could not cut out the photo: ' + e.message, 'error'); }
+      }, 'export18']]));
+      pane.appendChild(note(sel.track === 'overlay' ? 'On an overlay, Remove shows the video underneath: put yourself in front of any clip.' : 'Remove shows the canvas colour behind the subject. Put this clip on the overlay track to place it in front of another video.'));
+    }
+    draw();
+    if (B.mode !== 'off') aiStatus(B.model);
+    sheet('Remove background', body, {
+      onReset: () => { c.bgRemove = newBgRemove(); closeSheet(); commit(); bgPanel(c); },
+      compare: cmpKeys(c, { bgRemove: newBgRemove() }),
+      footer: { label: 'Apply to all clips', onClick: () => { for (const x of visual()) x.bgRemove = { ...B }; commit(); toast('Background removed on every clip'); } },
+    });
   }
   function keyPanel(c) {
     const body = h('<div></div>'), k = c.key;
@@ -729,28 +907,35 @@ export async function openEditor(root, project, goHome) {
   }
   function transformPanel(c) {
     const T = c.transform, body = h('<div></div>'), sl = [];
-    const r = () => sl.forEach((s) => s.refresh());
-    body.appendChild(chips([{ id: 'contain', name: 'Fit' }, { id: 'cover', name: 'Fill' }], T.fit, (v) => { T.fit = v; live(); commit(); }));
-    body.appendChild(btnRow([['Rotate 90°', () => { T.rotate = ((T.rotate || 0) + 90) % 360; r(); live(); commit(); }, 'rotate'],
-      ['Flip', () => { T.flipH = !T.flipH; live(); commit(); }, 'flip'], ['Flip vertical', () => { T.flipV = !T.flipV; live(); commit(); }],
-      ['Reset', () => { Object.assign(T, { scale: sel.track === 'overlay' ? .45 : 1, x: 0, y: 0, rotate: 0, flipH: false, flipV: false, crop: [0, 0, 0, 0] }); r(); live(); commit(); }]]));
+    const r = () => { sl.forEach((s) => s.refresh()); drawTf(); };
+    const tf = h('<div class="tiles tf"></div>');
+    const acts = [['contain', 'Fit', 'tf-fit', () => { T.fit = 'contain'; }], ['cover', 'Fill', 'tf-fill', () => { T.fit = 'cover'; }],
+      ['rotate', 'Rotate', 'tf-rotate', () => { T.rotate = (((T.rotate || 0) + 90 + 180) % 360) - 180; }], ['flipH', 'Flip H', 'tf-fliph', () => { T.flipH = !T.flipH; }], ['flipV', 'Flip V', 'tf-flipv', () => { T.flipV = !T.flipV; }]];
+    for (const [id, name, icon, fn] of acts) { const b = h(`<button class="tile" data-id="${id}">${ic(icon)}<span>${name}</span></button>`); b.onclick = () => { fn(); r(); live(); commit(); }; tf.appendChild(b); }
+    function drawTf() { tf.querySelectorAll('.tile').forEach((b) => { const id = b.dataset.id; b.classList.toggle('on', id === T.fit || (id === 'flipH' && T.flipH) || (id === 'flipV' && T.flipV)); }); }
+    body.appendChild(tf);
     const g1 = group('Position');
-    sl.push(S({ label: 'Scale', min: .1, max: 3, get: () => T.scale, set: (v) => { T.scale = v; live(); }, fmt: pct, def: 1 }),
+    sl.push(S({ label: 'Scale', min: .1, max: 3, get: () => T.scale, set: (v) => { T.scale = v; live(); }, fmt: pct, def: sel.track === 'overlay' ? .45 : 1 }),
       S({ label: 'Horizontal', min: -1, max: 1, get: () => T.x, set: (v) => { T.x = v; live(); } }),
       S({ label: 'Vertical', min: -1, max: 1, get: () => T.y, set: (v) => { T.y = v; live(); } }),
       S({ label: 'Rotation', min: -180, max: 180, step: 1, get: () => T.rotate, set: (v) => { T.rotate = v; live(); }, fmt: (v) => Math.round(v) + '°' }));
     sl.forEach((s) => g1.appendChild(s)); body.appendChild(g1);
     const g2 = group('Crop');
-    ['Left', 'Top', 'Right', 'Bottom'].forEach((n, i) => { const s = S({ label: n, min: 0, max: .45, get: () => T.crop[i], set: (v) => { T.crop[i] = v; live(); }, fmt: pct }); sl.push(s); g2.appendChild(s); });
+    const m = c.mediaId && media.get(c.mediaId);
+    g2.appendChild(chips(['Free', '1:1', '4:5', '16:9', '9:16'].map((id) => ({ id, name: id })), 'Free', (id) => {
+      if (id === 'Free' || !m || !m.width) { T.crop = [0, 0, 0, 0]; r(); live(); commit(); return; }
+      const [a, b] = id.split(':').map(Number), want = a / b, src = m.width / m.height;
+      if (src > want) { const f = (1 - want / src) / 2; T.crop = [f, 0, f, 0]; } else { const f = (1 - src / want) / 2; T.crop = [0, f, 0, f]; }
+      r(); live(); commit();
+    }));
+    const cs = [];
+    ['Left', 'Top', 'Right', 'Bottom'].forEach((n, i) => { const s = S({ label: n, min: 0, max: .45, get: () => T.crop[i], set: (v) => { T.crop[i] = v; live(); }, fmt: pct }); sl.push(s); cs.push(s); g2.appendChild(s); });
     body.appendChild(g2);
-    if (c.kind === 'image') {
-      const kb = h(`<label class="toggle"><input type="checkbox" ${c.kenburns ? 'checked' : ''}><span>Ken Burns: slow pan and zoom</span></label>`);
-      kb.querySelector('input').onchange = (e) => { c.kenburns = e.target.checked; live(); commit(); };
-      body.appendChild(kb);
-    }
+    if (c.kind === 'image') body.appendChild(toggle('Ken Burns: slow pan and zoom', c.kenburns, (v) => { c.kenburns = v; live(); commit(); }));
     if (sel.track === 'overlay') body.appendChild(S({ label: 'Opacity', min: 0, max: 1, get: () => c.opacity, set: (v) => { c.opacity = v; live(); }, fmt: pct, def: 1 }));
-    body.appendChild(h('<p class="muted small">Tip: drag in the preview to move, pinch to resize.</p>'));
-    sheet('Transform', body);
+    body.appendChild(note('Drag in the preview to move, pinch to resize.'));
+    drawTf();
+    sheet('Transform', body, { onReset: () => { Object.assign(T, { scale: sel.track === 'overlay' ? .45 : 1, x: 0, y: 0, rotate: 0, flipH: false, flipV: false, crop: [0, 0, 0, 0], fit: 'contain' }); r(); live(); commit(); } });
   }
   function volumePanel(c) {
     const body = h('<div></div>');
@@ -758,94 +943,205 @@ export async function openEditor(root, project, goHome) {
     if (sel.track === 'audio') {
       body.appendChild(S({ label: 'Fade in', min: 0, max: 5, step: .1, get: () => c.fadeIn, set: (v) => { c.fadeIn = v; }, fmt: (v) => v.toFixed(1) + ' s' }));
       body.appendChild(S({ label: 'Fade out', min: 0, max: 5, step: .1, get: () => c.fadeOut, set: (v) => { c.fadeOut = v; }, fmt: (v) => v.toFixed(1) + ' s' }));
-      if (!c.voice) {
-        const d = h(`<label class="toggle"><input type="checkbox" ${c.duck ? 'checked' : ''}><span>Auto-duck: lower this music while a voiceover plays</span></label>`);
-        d.querySelector('input').onchange = (e) => { c.duck = e.target.checked; commit(); };
-        body.appendChild(d);
-      }
-    } else {
-      const m = h(`<label class="toggle"><input type="checkbox" ${c.muted ? 'checked' : ''}><span>Mute this clip</span></label>`);
-      m.querySelector('input').onchange = (e) => { c.muted = e.target.checked; commit(); };
-      body.appendChild(m);
-    }
-    sheet('Volume', body);
+      if (!c.voice) body.appendChild(toggle('Auto-duck: lower this music while a voiceover plays', c.duck, (v) => { c.duck = v; commit(); }));
+    } else body.appendChild(toggle('Mute this clip', c.muted, (v) => { c.muted = v; commit(); }));
+    body.appendChild(btnRow([['AI noise remover', () => afxPanel(c), 'wave']]));
+    sheet('Volume', body, { onReset: () => { c.volume = 1; if (sel.track === 'audio') { c.fadeIn = 0; c.fadeOut = 0; } closeSheet(); commit(); volumePanel(c); } });
   }
   function durationPanel(c) {
     const body = h('<div></div>');
     body.appendChild(S({ label: 'Duration', min: .5, max: 15, step: .1, get: () => c.duration, set: (v) => { c.duration = v; live(); }, fmt: (v) => v.toFixed(1) + ' s', def: 3 }));
-    sheet('Photo duration', body);
+    body.appendChild(toggle('Ken Burns: slow pan and zoom', c.kenburns, (v) => { c.kenburns = v; live(); commit(); }));
+    sheet('Photo duration', body, { onReset: () => { c.duration = 3; closeSheet(); commit(); durationPanel(c); } });
+  }
+  async function aiTransitions(only) {
+    const beats = [];
+    for (const a of P.audio) {
+      const m = media.get(a.mediaId); if (!m || a.voice) continue;
+      if (!m.beats) { try { m.beats = await detectBeats(m.blob); await db.put('media', m); } catch (e) { continue; } }
+      for (const b of m.beats.beats) if (b >= a.in && b <= a.out) beats.push(a.start + (b - a.in) / (a.speed || 1));
+    }
+    const picks = await pickTransitions(P, media, { beats });
+    for (const pk of picks) if (!only || pk.clip === only) pk.clip.transition = { type: pk.type, dur: pk.dur };
+    commit();
+    return picks;
   }
   function transitionPanel(c) {
     const i = P.main.indexOf(c);
     if (i <= 0) { toast('The first clip has no transition into it.'); return; }
     const body = h('<div></div>');
-    body.appendChild(chips(TRANSITIONS, c.transition.type, (v) => { c.transition.type = v; commit(); preview(); }));
-    body.appendChild(S({ label: 'Duration', min: .2, max: 2, step: .05, get: () => c.transition.dur, set: (v) => { c.transition.dur = v; live(); }, fmt: (v) => v.toFixed(2) + ' s', def: .5 }));
-    body.appendChild(btnRow([['Preview', preview, 'play'], ['Apply to all cuts', () => { P.main.forEach((x, j) => { if (j) x.transition = { ...c.transition }; }); commit(); toast('Transition applied to every cut'); }]]));
+    const items = [{ id: 'ai', name: 'AI pick', icon: 'tr-ai', ai: true }, ...TRANSITIONS.map((t) => ({ id: t.id, name: t.name, icon: t.icon }))];
+    const dur = S({ label: 'Duration', min: .2, max: 2, step: .05, get: () => c.transition.dur, set: (v) => { c.transition.dur = v; live(); }, fmt: (v) => v.toFixed(2) + ' s', def: .5 });
+    const t = tiles(items, c.transition.type, async (v) => {
+      if (v === 'ai') {
+        const box = q('.ai-status'); box.hidden = false; box.innerHTML = '<span class="spin sm"></span> AI is choosing transitions…';
+        const picks = await aiTransitions(); box.hidden = true;
+        t.set(c.transition.type); dur.refresh();
+        toast(`AI picked transitions for ${picks.length} cut${picks.length === 1 ? '' : 's'}`); preview(); return;
+      }
+      c.transition.type = v; commit(); preview();
+    }, { cls: 'tr-tiles' });
+    body.append(t, note('<b>AI pick</b> chooses a transition for every cut from the motion and the beat.'), dur);
+    const pv = h(`<button class="sm-btn">${ic('play14')}<span>Preview</span></button>`); pv.onclick = preview;
+    body.appendChild(h('<div class="sm-btns"></div>')).appendChild(pv);
     function preview() { const e = layoutMain(P).find((x) => x.clip === c); engine.seek(Math.max(0, e.start - .8)); engine.play(); updateTime(); }
-    sheet(`Transition into clip ${i + 1}`, body);
+    sheet(`Transition`, body, {
+      sub: `into clip ${i + 1}`,
+      onReset: () => { c.transition = { type: 'none', dur: .5 }; t.set('none'); dur.refresh(); commit(); },
+      footer: { label: 'Apply to all cuts', onClick: () => { P.main.forEach((x, j) => { if (j) x.transition = { ...c.transition }; }); commit(); toast('Transition applied to every cut'); } },
+    });
   }
   const TEXT_PRESETS = [
-    { id: 'title', name: 'Title', s: { size: 9, font: 'display', bg: 'none', anim: 'pop', y: .5, x: .5, align: 'center', color: '#ffffff' } },
-    { id: 'lower', name: 'Lower third', s: { size: 4.5, font: 'sans', bg: 'box', bgColor: '#ff7a45', anim: 'lower', y: .8, x: .08, align: 'left', color: '#ffffff' } },
-    { id: 'caption', name: 'Caption', s: { size: 4.2, font: 'sans', bg: 'pill', bgColor: '#000000', anim: 'fade', y: .86, x: .5, align: 'center', color: '#ffffff' } },
-    { id: 'news', name: 'Breaking', s: { size: 5, font: 'sans', bg: 'box', bgColor: '#d7263d', anim: 'slide', y: .78, x: .5, align: 'center', color: '#ffffff' } },
-    { id: 'type', name: 'Typewriter', s: { size: 5, font: 'mono', bg: 'none', anim: 'type', y: .5, x: .5, align: 'center', color: '#ffc857' } },
+    { id: 'title', name: 'Title', prev: '<i class="pv-title">Title</i>', s: { size: 9, font: 'display', bg: 'none', anim: 'pop', y: .5, x: .5, align: 'center', color: '#ffffff', style: 'plain' } },
+    { id: 'lower', name: 'Lower third', prev: '<i class="pv-lower"><b></b>Name</i>', s: { size: 4.5, font: 'sans', bg: 'box', bgColor: '#20d5ec', color: '#000000', anim: 'lower', y: .8, x: .08, align: 'left', style: 'plain', shadow: false } },
+    { id: 'caption', name: 'Caption', prev: '<i class="pv-cap">caption</i>', s: { size: 4.2, font: 'sans', bg: 'pill', bgColor: '#000000', anim: 'fade', y: .86, x: .5, align: 'center', color: '#ffffff', style: 'plain' } },
+    { id: 'news', name: 'Breaking', prev: '<i class="pv-news">BREAKING</i>', s: { size: 5, font: 'sans', bg: 'box', bgColor: '#ff4d5e', anim: 'slide', y: .78, x: .5, align: 'center', color: '#ffffff', style: 'plain' } },
+    { id: 'type', name: 'Typewriter', prev: '<i class="pv-type">Type_</i>', s: { size: 5, font: 'mono', bg: 'none', anim: 'type', y: .5, x: .5, align: 'center', color: '#ffc857', style: 'plain' } },
   ];
-  function textPanel(c) {
-    const body = h('<div></div>');
-    const ta = h(`<textarea rows="2" aria-label="Text" maxlength="300">${esc(c.text)}</textarea>`);
+  // Small canvas preview of a text style, painted the same way as the video.
+  function stylePreview(st, c) {
+    const cv = document.createElement('canvas'); cv.width = 160; cv.height = 80; cv.className = 'st-prev';
+    const fake = { kind: 'text', text: 'Aa', font: c.font, size: 50, color: st.id === 'highlight' ? '#111111' : '#ffffff', c2: st.c2 || '#20d5ec', style: st.id, bg: 'none', align: 'center', x: .5, y: .52, anim: 'none', opacity: 1, rotate: 0, kf: {}, duration: 5, shadow: true };
+    const draw = () => { const x = cv.getContext('2d'); x.clearRect(0, 0, 160, 80); paintText(x, fake, 1, 160, 80, draw); };
+    draw();
+    return cv;
+  }
+  function textPanel(c, tab = 'style') {
+    const body = h('<div class="txt-panel"></div>');
+    const ta = h(`<textarea class="txt-in" rows="1" aria-label="Text" maxlength="300">${esc(c.text)}</textarea>`);
     ta.oninput = () => { c.text = ta.value || ' '; live(); }; ta.onchange = commit;
-    body.appendChild(ta);
-    const sz = S({ label: 'Size', min: 2, max: 20, step: .1, get: () => c.size, set: (v) => { c.size = v; live(); }, fmt: (v) => v.toFixed(1), def: 8 });
-    body.appendChild(chips(TEXT_PRESETS, '', (id) => { Object.assign(c, TEXT_PRESETS.find((p) => p.id === id).s); sz.refresh(); commit(); }));
-    const g1 = group('Font'); g1.appendChild(chips(FONTS, c.font, (v) => { c.font = v; commit(); })); g1.appendChild(sz); body.appendChild(g1);
-    const g2 = group('Colour');
-    const sw = h('<div class="row wrap swatches"></div>');
-    for (const col of ['#ffffff', '#000000', '#ff7a45', '#ffc857', '#7cf2a6', '#56b4ff', '#d7263d', '#c77dff']) {
-      const b = h(`<button class="swatch" style="background:${col}" aria-label="Colour ${col}"></button>`); b.onclick = () => { c.color = col; commit(); }; sw.appendChild(b);
+    const pane = h('<div class="pane"></div>');
+    body.append(ta, segmented([{ id: 'style', name: 'Style' }, { id: 'font', name: 'Font' }, { id: 'colour', name: 'Colour' }, { id: 'anim', name: 'Animate' }], tab, show, { cls: 'tabs' }), pane);
+    function show(t) {
+      tab = t; pane.innerHTML = '';
+      if (t === 'style') {
+        const g0 = group('Presets');
+        g0.appendChild(tiles(TEXT_PRESETS.map((p) => ({ id: p.id, name: p.name, html: `<span class="pv">${p.prev}</span>` })), '', (id) => { Object.assign(c, TEXT_PRESETS.find((p) => p.id === id).s); commit(); }, { cls: 'presets' }));
+        const g1 = group('Text style');
+        const st = tiles(TEXT_STYLES.map((s) => ({ id: s.id, name: s.name, html: ' ' })), c.style || 'plain', (id) => { const s = TEXT_STYLES.find((x) => x.id === id); c.style = id; if (s.c2) c.c2 = s.c2; if (id !== 'plain') { c.bg = 'none'; } commit(); }, { cls: 'styles' });
+        st.querySelectorAll('.tile').forEach((b, i) => b.prepend(stylePreview(TEXT_STYLES[i], c)));
+        g1.appendChild(st);
+        const g2 = group('Alignment');
+        g2.appendChild(segmented([{ id: 'left', html: ic('align-left'), label: 'Left' }, { id: 'center', html: ic('align-centre'), label: 'Centre' }, { id: 'right', html: ic('align-right'), label: 'Right' }], c.align, (v) => { c.align = v; commit(); }, { cls: 'align' }));
+        const g3 = group('Size');
+        g3.appendChild(S({ label: 'Size', min: 2, max: 20, step: .1, get: () => c.size, set: (v) => { c.size = v; live(); }, fmt: (v) => v.toFixed(1), def: 8 }));
+        pane.append(g0, g1, g2, g3);
+      } else if (t === 'font') {
+        const g = h('<div class="font-grid"></div>');
+        for (const f of FONTS) {
+          const b = h(`<button class="font-tile${f.id === c.font ? ' on' : ''}" aria-label="${esc(f.name)}"><i style="font:${f.css.replace('{s}', 26)}">Aa</i><span>${esc(f.name)}</span></button>`);
+          b.onclick = () => { c.font = f.id; g.querySelectorAll('.font-tile').forEach((x) => x.classList.toggle('on', x === b)); commit(); };
+          g.appendChild(b);
+        }
+        pane.appendChild(g);
+      } else if (t === 'colour') {
+        const g1 = group('Text colour');
+        g1.appendChild(swatchRow(['#ffffff', '#000000', '#20d5ec', '#ffc857', '#7cf2a6', '#ff4d5e', '#ff2bd6', '#8b5cf6'], () => c.color, (v) => { c.color = v; live(); }));
+        pane.appendChild(g1);
+        if ((c.style || 'plain') !== 'plain') {
+          const g2 = group('Style colour'); g2.appendChild(swatchRow(['#20d5ec', '#ff2bd6', '#ff3d00', '#ffe14d', '#7a1fa2', '#000000', '#ffffff'], () => c.c2, (v) => { c.c2 = v; live(); })); pane.appendChild(g2);
+        }
+        const g3 = group('Background');
+        g3.appendChild(segmented([{ id: 'none', name: 'None' }, { id: 'box', name: 'Box' }, { id: 'pill', name: 'Pill' }], c.bg, (v) => { c.bg = v; commit(); }));
+        g3.appendChild(swatchRow(['#000000', '#ffffff', '#20d5ec', '#ff4d5e', '#ffe14d', '#8b5cf6'], () => c.bgColor, (v) => { c.bgColor = v; if (c.bg === 'none') c.bg = 'box'; live(); }));
+        pane.appendChild(g3);
+        if ((c.style || 'plain') === 'plain') { const tg = h('<div class="toggles"></div>'); tg.append(toggle('Shadow', c.shadow, (v) => { c.shadow = v; commit(); }), toggle('Outline', c.outline, (v) => { c.outline = v; commit(); })); pane.appendChild(tg); }
+      } else {
+        const g1 = group('Entrance');
+        g1.appendChild(tiles(TEXT_ANIMS.map((a) => ({ id: a, name: TEXT_ANIM_NAMES[a], icon: a === 'none' ? 'fx-none' : a === 'type' ? 'text' : a === 'flicker' ? 'flash' : a === 'zoom' ? 'tr-zoom' : a === 'slide' ? 'tr-push' : a === 'fade' ? 'tr-dissolve' : a === 'lower' ? 'tr-wipe' : 'anim' })), c.anim, (v) => { c.anim = v; commit(); engine.seek(c.start); engine.play(); updateTime(); }));
+        pane.appendChild(g1);
+        pane.appendChild(btnRow([['Keyframes: move, scale, spin', () => animatePanel(c), 'key']]));
+      }
     }
-    const ci = h(`<input type="color" value="${c.color}" aria-label="Custom colour">`); ci.oninput = () => { c.color = ci.value; live(); }; ci.onchange = commit; sw.appendChild(ci);
-    g2.appendChild(sw);
-    const tg = h('<div class="row wrap"></div>');
-    for (const [k, label] of [['shadow', 'Shadow'], ['outline', 'Outline']]) {
-      const t = h(`<label class="toggle"><input type="checkbox" ${c[k] ? 'checked' : ''}><span>${label}</span></label>`); t.querySelector('input').onchange = (e) => { c[k] = e.target.checked; commit(); }; tg.appendChild(t);
-    }
-    g2.appendChild(tg); body.appendChild(g2);
-    const g3 = group('Background');
-    g3.appendChild(chips([{ id: 'none', name: 'None' }, { id: 'box', name: 'Box' }, { id: 'pill', name: 'Pill' }], c.bg, (v) => { c.bg = v; commit(); }));
-    const bi = h(`<input type="color" value="${c.bgColor}" aria-label="Background colour">`); bi.oninput = () => { c.bgColor = bi.value; live(); }; bi.onchange = commit; g3.appendChild(bi);
-    body.appendChild(g3);
-    const g4 = group('Align and animate');
-    g4.appendChild(chips([{ id: 'left', name: 'Left' }, { id: 'center', name: 'Centre' }, { id: 'right', name: 'Right' }], c.align, (v) => { c.align = v; commit(); }));
-    g4.appendChild(chips(TEXT_ANIMS.map((a) => ({ id: a, name: { none: 'None', fade: 'Fade', pop: 'Pop', slide: 'Slide up', type: 'Typewriter', lower: 'Wipe in' }[a] })), c.anim, (v) => { c.anim = v; commit(); engine.seek(c.start); engine.play(); }));
-    body.appendChild(g4);
-    body.appendChild(h('<p class="muted small">Drag the text in the preview to place it.</p>'));
-    sheet('Text', body);
+    show(tab);
+    sheet('Text', body, { onReset: () => { Object.assign(c, { font: 'sans', size: 8, color: '#ffffff', bg: 'none', style: 'plain', c2: '#20d5ec', anim: 'pop', align: 'center', shadow: true, outline: false }); commit(); show(tab); } });
+    if (c.text === 'Your text') setTimeout(() => { ta.focus(); ta.select(); }, 80);
   }
   function canvasPanel() {
     const body = h('<div></div>');
     const g1 = group('Format');
-    g1.appendChild(chips(Object.keys(ASPECTS).map((a) => ({ id: a, name: { '16:9': '16:9 YouTube', '9:16': '9:16 Reels, Shorts', '1:1': '1:1 Square', '4:5': '4:5 Feed', '21:9': '21:9 Cinema' }[a] })), P.aspect, (v) => { P.aspect = v; commit(); }));
-    body.appendChild(g1);
+    const fm = h('<div class="formats"></div>');
+    for (const a of Object.keys(ASPECTS)) {
+      const [w, hh] = ASPECTS[a], s = 34 / Math.max(w, hh);
+      const b = h(`<button class="fmt-tile${a === P.aspect ? ' on' : ''}"><i class="ratio" style="width:${w * s}px;height:${hh * s}px"></i><b>${a}</b><small>${{ '16:9': 'YouTube', '9:16': 'Reels Shorts', '1:1': 'Square', '4:5': 'Feed', '21:9': 'Cinema' }[a]}</small><span class="tick">${ic('check10')}</span></button>`);
+      b.onclick = () => { P.aspect = a; fm.querySelectorAll('.fmt-tile').forEach((x) => x.classList.toggle('on', x === b)); commit(); };
+      fm.appendChild(b);
+    }
+    g1.appendChild(fm); body.appendChild(g1);
     const g2 = group('Background');
-    g2.appendChild(chips([{ id: 'blur', name: 'Blurred clip' }, { id: 'color', name: 'Colour' }, { id: 'white', name: 'White' }], P.background, (v) => { P.background = v; commit(); }));
-    const ci = h(`<input type="color" value="${P.bgColor}" aria-label="Background colour">`); ci.oninput = () => { P.bgColor = ci.value; P.background = 'color'; live(); }; ci.onchange = commit; g2.appendChild(ci);
+    g2.appendChild(segmented([{ id: 'blur', name: 'Blurred clip' }, { id: 'color', name: 'Colour' }, { id: 'white', name: 'White' }], P.background, (v) => { P.background = v; commit(); }));
+    g2.appendChild(swatchRow(['#000000', '#ffffff', '#20d5ec', '#ff4d5e', '#ffe14d', '#8b5cf6', '#1f1f1f'], () => P.bgColor, (v) => { P.bgColor = v; P.background = 'color'; live(); }));
     body.appendChild(g2);
     const g3 = group('Frame rate');
-    g3.appendChild(chips([24, 25, 30, 60].map((f) => ({ id: f, name: f + ' fps' })), P.fps, (v) => { P.fps = v; commit(); }));
+    g3.appendChild(segmented([24, 25, 30, 60].map((f) => ({ id: f, name: f + ' fps' })), P.fps, (v) => { P.fps = v; commit(); }));
     body.appendChild(g3);
     sheet('Canvas', body);
   }
-
 
   /* ---------- keyframe animation ---------- */
   function animatePanel(c) {
     const kind = c.kind === 'text' ? 'text' : c.kind === 'region' ? 'region' : 'layer';
     const range = { scale: [.05, 4, .01], x: kind === 'layer' ? [-1, 1, .005] : [0, 1, .005], y: kind === 'layer' ? [-1, 1, .005] : [0, 1, .005], rotate: [-360, 360, 1], opacity: [0, 1, .01], size: [1, 25, .1], w: [.02, 1.2, .005], h: [.02, 1.2, .005] };
     const fmtP = { rotate: (v) => Math.round(v) + '°', opacity: (v) => Math.round(v * 100) + '%', scale: (v) => Math.round(v * 100) + '%', size: (v) => v.toFixed(1) };
-    const body = h(`<div><p class="muted small">Move the playhead, set a value, and tap ◆ to add a keyframe. With two or more keyframes the value animates between them. Dragging in the preview also sets keyframes.</p><div class="kf-time"></div></div>`);
+    const body = h(`<div class="anim-panel">
+      <div class="kf-strip" aria-label="Keyframes on this clip"><div class="kf-line"></div><i class="kf-ph"></i><span class="kf-bubble" hidden></span></div>
+      <p class="hint center">Drag ◆ to move a keyframe. Tap the strip to move the playhead.</p>
+      <div class="kf-acts"></div></div>`);
+    const strip = body.querySelector('.kf-strip'), bubble = body.querySelector('.kf-bubble'), php = body.querySelector('.kf-ph');
+    const fps = P.fps || 30, L = () => Math.max(.01, lenOf(c));
+    let selK = null;
+    const acts = body.querySelector('.kf-acts');
+    const act = (label, fn, cls = '') => { const b = h(`<button class="sm-btn ${cls}">${label}</button>`); b.onclick = fn; acts.appendChild(b); return b; };
+    const nudge = (d) => { if (selK == null) return; moveTo(Math.max(0, Math.min(L(), selK + d))); commit(); };
+    act('‹ 1 frame', () => nudge(-1 / fps)); act('1 frame ›', () => nudge(1 / fps));
+    act('Snap to playhead', () => { if (selK == null) return; moveTo(Math.max(0, Math.min(L(), localOf(c)))); commit(); });
+    act(`${ic('trash', 18)} Delete`, () => { if (selK == null) return; for (const p of Object.keys(c.kf || {})) delKey(c, p, selK); selK = null; commit(); refresh(); }, 'danger');
+    function moveTo(t) { moveKeys(c, selK, t); selK = t; seekLocal(t); refresh(); }
+    function seekLocal(t) { const start = sel.track === 'main' ? layoutMain(P).find((x) => x.clip === c).start : c.start; engine.seek(start + t); updateTime(); scrollToTime(); }
+    function drawStrip() {
+      strip.querySelectorAll('.kf-d').forEach((d) => d.remove());
+      const W = strip.clientWidth || 300;
+      for (const t of keyTimes(c)) {
+        const d = h(`<button class="kf-d${selK != null && Math.abs(t - selK) < .02 ? ' on' : ''}" style="left:${t / L() * 100}%" aria-label="Keyframe at ${t.toFixed(2)} s"></button>`);
+        d.addEventListener('pointerdown', (ev) => dragKey(ev, t, W));
+        strip.appendChild(d);
+      }
+      php.style.left = Math.max(0, Math.min(1, localOf(c) / L())) * 100 + '%';
+    }
+    function dragKey(ev, t0, W) {
+      ev.preventDefault(); ev.stopPropagation();
+      const orig = JSON.stringify(c.kf || {}), x0 = ev.clientX, id = ev.pointerId;
+      const target = ev.currentTarget; try { target.setPointerCapture(id); } catch (e) { /* gone */ }
+      selK = t0; let moved = false, t = t0;
+      bubble.hidden = false;
+      const move = (e) => {
+        if (e.pointerId !== id) return;
+        t = Math.max(0, Math.min(L(), t0 + (e.clientX - x0) / (strip.clientWidth || W) * L()));
+        const ph = localOf(c); if (Math.abs(t - ph) < L() * .02) t = ph; // snap to the playhead
+        t = Math.round(t * fps) / fps;
+        if (Math.abs(e.clientX - x0) > 3) moved = true;
+        c.kf = JSON.parse(orig); moveKeys(c, t0, t); selK = t;
+        target.style.left = t / L() * 100 + '%';
+        bubble.style.left = t / L() * 100 + '%'; bubble.textContent = `${t.toFixed(2)} s`;
+        engine.invalidate();
+      };
+      const up = (e) => {
+        if (e.pointerId !== id) return;
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+        bubble.hidden = true;
+        seekLocal(selK);
+        if (moved) commit(); refresh();
+      };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    }
+    strip.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.kf-d')) return;
+      const r = strip.getBoundingClientRect(); const t = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * L();
+      const near = keyTimes(c).find((k) => Math.abs(k - t) < L() * .03);
+      selK = near ?? null; seekLocal(near ?? t); refresh();
+    });
     const rows = [];
+    const grp = group('Properties');
     for (const [prop, label] of KF_PROPS[kind]) {
       const [mn, mx, st] = range[prop];
       const row = h(`<div class="kf-row"><button class="kf-btn" aria-label="Keyframe ${esc(label)}">◆</button></div>`);
@@ -854,46 +1150,50 @@ export async function openEditor(root, project, goHome) {
       const btn = row.querySelector('.kf-btn');
       btn.onclick = () => {
         const t = Math.max(0, Math.min(lenOf(c), localOf(c)));
-        if (keyAt(c, prop, t)) delKey(c, prop, t); else setKey(c, prop, t, anim(c, prop, t));
+        if (keyAt(c, prop, t)) delKey(c, prop, t); else { setKey(c, prop, t, anim(c, prop, t)); selK = t; }
         commit(); refresh();
       };
-      rows.push({ prop, sl, btn }); body.appendChild(row);
+      rows.push({ prop, sl, btn }); grp.appendChild(row);
     }
-    const nav = btnRow([['Previous keyframe', () => jump(-1), 'left'], ['Next keyframe', () => jump(1), 'right'], ['Clear all', () => { c.kf = {}; commit(); refresh(); }]]);
-    body.appendChild(nav);
-    const easeRow = h('<div class="grp"><h3>Easing from this keyframe</h3></div>');
-    const easeChips = chips([{ id: 'smooth', name: 'Smooth' }, { id: 'linear', name: 'Linear' }, { id: 'hold', name: 'Hold' }], 'smooth', (v) => {
+    body.appendChild(grp);
+    body.appendChild(btnRow([['Previous keyframe', () => jump(-1), 'left'], ['Next keyframe', () => jump(1), 'right']]));
+    const easeRow = group('Easing from this keyframe');
+    easeRow.appendChild(segmented([{ id: 'smooth', name: 'Smooth' }, { id: 'linear', name: 'Linear' }, { id: 'hold', name: 'Hold' }], 'smooth', (v) => {
       const t = localOf(c); for (const k of Object.values(c.kf || {}).flat()) if (Math.abs(k.t - t) < .02) k.e = v; commit();
-    });
-    easeRow.appendChild(easeChips); body.appendChild(easeRow);
-    body.appendChild(h('<div class="grp"><h3>Quick motion</h3></div>'));
-    const presets = kind === 'region' ? [] : [['Zoom in', { scale: [1, 1.35], size: [1, 1.35] }], ['Zoom out', { scale: [1.35, 1], size: [1.35, 1] }], ['Slide in', { x: kind === 'layer' ? [-1, 0] : [-.3, .5] }], ['Fade in and out', { opacity: [[0, 0], [.15, 1], [.85, 1], [1, 0]] }], ['Spin', { rotate: [0, 360] }]];
-    body.lastElementChild.appendChild(btnRow(presets.map(([n, spec]) => [n, () => {
-      const L = lenOf(c);
-      for (const [prop, v] of Object.entries(spec)) {
-        if (!KF_PROPS[kind].some((x) => x[0] === prop)) continue;
-        const base0 = baseVal(c, prop);
-        const pts = Array.isArray(v[0]) ? v : [[0, v[0]], [1, v[1]]];
-        c.kf[prop] = pts.map(([u, k]) => ({ t: u * L, v: prop === 'opacity' || prop === 'rotate' || prop === 'x' ? k : base0 * k, e: 'smooth' }));
-      }
-      commit(); refresh();
-    }])));
+    }));
+    body.appendChild(easeRow);
+    const presets = kind === 'region' ? [] : [['Zoom in', { scale: [1, 1.35], size: [1, 1.35] }, 'tr-zoom'], ['Zoom out', { scale: [1.35, 1], size: [1.35, 1] }, 'tr-zoom'], ['Slide in', { x: kind === 'layer' ? [-1, 0] : [-.3, .5] }, 'tr-slide'], ['Fade in and out', { opacity: [[0, 0], [.15, 1], [.85, 1], [1, 0]] }, 'tr-dissolve'], ['Spin', { rotate: [0, 360] }, 'tf-rotate'], ['Pulse', { scale: [[0, 1], [.25, 1.12], [.5, 1], [.75, 1.12], [1, 1]], size: [[0, 1], [.25, 1.12], [.5, 1], [.75, 1.12], [1, 1]] }, 'beat']];
+    if (presets.length) {
+      const g = group('Quick motion');
+      g.appendChild(tiles(presets.map(([n, , icon]) => ({ id: n, name: n, icon })), '', (n) => {
+        const spec = presets.find((x) => x[0] === n)[1], Lc = lenOf(c);
+        for (const [prop, v] of Object.entries(spec)) {
+          if (!KF_PROPS[kind].some((x) => x[0] === prop)) continue;
+          const base0 = baseVal(c, prop);
+          const pts = Array.isArray(v[0]) ? v : [[0, v[0]], [1, v[1]]];
+          c.kf[prop] = pts.map(([u, k]) => ({ t: u * Lc, v: prop === 'opacity' || prop === 'rotate' || prop === 'x' ? k : base0 * k, e: 'smooth' }));
+        }
+        commit(); refresh(); seekLocal(0); engine.play(); updateTime();
+        const sb = body.closest('.sheet-body'); if (sb) sb.scrollTo({ top: 0, behavior: 'smooth' });
+      }));
+      body.appendChild(g);
+    }
     function jump(d) {
       const t = localOf(c), ks = keyTimes(c);
       const k = d > 0 ? ks.find((x) => x > t + .02) : [...ks].reverse().find((x) => x < t - .02);
       if (k == null) return;
-      const start = sel.track === 'main' ? layoutMain(P).find((x) => x.clip === c).start : c.start;
-      engine.seek(start + k); updateTime(); scrollToTime(); refresh();
+      selK = k; seekLocal(k); refresh();
     }
     function refresh() {
       const t = localOf(c);
-      body.querySelector('.kf-time').textContent = `Playhead: ${fmt(Math.max(0, t), P.fps)} into the clip`;
+      if (selK != null && !keyTimes(c).some((k) => Math.abs(k - selK) < .02)) selK = null;
       for (const r of rows) { r.sl.refresh(); r.btn.classList.toggle('on', !!keyAt(c, r.prop, t)); r.btn.classList.toggle('has', !!(c.kf && c.kf[r.prop])); }
-      drawTimeline();
+      acts.querySelectorAll('button').forEach((b) => { b.disabled = selK == null; });
+      drawStrip(); drawTimeline();
     }
     panelRefresh = refresh;
-    refresh();
-    sheet('Animate · keyframes', body, { onClose: () => { panelRefresh = null; } });
+    sheet('Animate', body, { sub: 'keyframes', onClose: () => { panelRefresh = null; }, onReset: () => { c.kf = {}; selK = null; commit(); refresh(); } });
+    requestAnimationFrame(refresh);
   }
   let panelRefresh = null;
 
@@ -902,17 +1202,19 @@ export async function openEditor(root, project, goHome) {
     c.mask = c.mask || newMask();
     const M = c.mask, body = h('<div></div>'), sl = [];
     const r = () => sl.forEach((x) => x.refresh());
-    body.appendChild(chips([{ id: 'none', name: 'None' }, { id: 'rect', name: 'Rectangle' }, { id: 'round', name: 'Rounded' }, { id: 'circle', name: 'Circle' }], M.shape, (v) => { M.shape = v; live(); commit(); }));
-    body.appendChild(h('<div class="grp"><h3>Split screen</h3></div>'));
-    body.lastElementChild.appendChild(btnRow([['Left half', () => Object.assign(M, { shape: 'rect', x: .25, y: .5, w: .5, h: 1.02 })], ['Right half', () => Object.assign(M, { shape: 'rect', x: .75, y: .5, w: .5, h: 1.02 })],
-      ['Top half', () => Object.assign(M, { shape: 'rect', x: .5, y: .25, w: 1.02, h: .5 })], ['Bottom half', () => Object.assign(M, { shape: 'rect', x: .5, y: .75, w: 1.02, h: .5 })]].map(([n, f]) => [n, () => { f(); M.feather = .01; r(); live(); commit(); }])));
+    const t = tiles([{ id: 'none', name: 'None', html: '<i class="mk mk-none"></i>' }, { id: 'rect', name: 'Rectangle', html: '<i class="mk mk-rect"></i>' }, { id: 'round', name: 'Rounded', html: '<i class="mk mk-round"></i>' }, { id: 'circle', name: 'Circle', html: '<i class="mk mk-circle"></i>' }], M.shape, (v) => { M.shape = v; live(); commit(); }, { cls: 'masks' });
+    body.appendChild(t);
+    const gs = group('Split screen');
+    gs.appendChild(btnRow([['Left half', () => Object.assign(M, { shape: 'rect', x: .25, y: .5, w: .5, h: 1.02 })], ['Right half', () => Object.assign(M, { shape: 'rect', x: .75, y: .5, w: .5, h: 1.02 })],
+      ['Top half', () => Object.assign(M, { shape: 'rect', x: .5, y: .25, w: 1.02, h: .5 })], ['Bottom half', () => Object.assign(M, { shape: 'rect', x: .5, y: .75, w: 1.02, h: .5 })]].map(([n, f]) => [n, () => { f(); M.feather = .01; t.set('rect'); r(); live(); commit(); }])));
+    body.appendChild(gs);
+    const g = group('Shape');
     for (const [k, label, mn, mx] of [['x', 'Centre across', 0, 1], ['y', 'Centre down', 0, 1], ['w', 'Width', .05, 1.2], ['h', 'Height', .05, 1.2], ['feather', 'Soft edge', 0, .5], ['round', 'Corner rounding', 0, 1]]) {
-      const x = S({ label, min: mn, max: mx, get: () => M[k], set: (v) => { M[k] = v; live(); }, fmt: (v) => Math.round(v * 100) + '%', def: newMask()[k] }); sl.push(x); body.appendChild(x);
+      const x = S({ label, min: mn, max: mx, get: () => M[k], set: (v) => { M[k] = v; live(); }, fmt: (v) => Math.round(v * 100) + '%', def: newMask()[k] }); sl.push(x); g.appendChild(x);
     }
-    const inv = h(`<label class="toggle"><input type="checkbox" ${M.invert ? 'checked' : ''}><span>Invert: show outside the shape</span></label>`);
-    inv.querySelector('input').onchange = (e) => { M.invert = e.target.checked; live(); commit(); };
-    body.appendChild(inv);
-    sheet('Mask', body);
+    g.appendChild(toggle('Invert: show outside the shape', M.invert, (v) => { M.invert = v; live(); commit(); }));
+    body.appendChild(g);
+    sheet('Mask', body, { onReset: () => { c.mask = newMask(); closeSheet(); commit(); maskPanel(c); }, compare: cmpKeys(c, { mask: newMask() }) });
   }
 
   /* ---------- pro colour ---------- */
@@ -974,7 +1276,7 @@ export async function openEditor(root, project, goHome) {
       }
     }
     show('curves');
-    sheet('Colour · curves, wheels, HSL, LUT', body);
+    sheet('Colour', body, { sub: 'curves, wheels, HSL, LUT', compare: cmpKeys(c, { color: newColor() }), onReset: () => { c.color = newColor(); closeSheet(); commit(); colourPanel(c); } });
   }
 
   /* ---------- speed and ramps, reverse ---------- */
@@ -1006,7 +1308,7 @@ export async function openEditor(root, project, goHome) {
     const rec = media.get(c.mediaId); if (!rec) return;
     if (!window.VideoEncoder) { toast('Reversing needs a newer Android System WebView. Update it from the Play Store.', 'error'); return; }
     engine.pause();
-    const ov = h('<div class="exporting"><div class="exp-card"><h2>Reversing clip…</h2><div class="bar"><i></i></div><p class="pct">0%</p><button class="btn">Cancel</button></div></div>');
+    const ov = h('<div class="exporting"><div class="exp-card"><h2>Reversing clip…</h2><div class="bar"><i></i></div><p class="pct">0%</p><button class="pill-btn">Cancel</button></div></div>');
     document.body.appendChild(ov);
     let stop = false; ov.querySelector('button').onclick = () => { stop = true; };
     try {
@@ -1022,13 +1324,75 @@ export async function openEditor(root, project, goHome) {
     ov.remove();
   }
 
-  /* ---------- audio effects and beats ---------- */
+  /* ---------- audio: AI noise remover and effects ---------- */
+  const AFX_ICON = { none: 'fx-none', clean: 'fx-clean', voice: 'fx-voice', radio: 'fx-radio', phone: 'fx-phone', echo: 'fx-echo', hall: 'fx-hall', bass: 'fx-bass', muffle: 'fx-room' };
+  function playFrom(c) { if (engine.playing) return; const st = sel.track === 'main' ? layoutMain(P).find((x) => x.clip === c).start : c.start; engine.seek(Math.max(st, Math.min(engine.time, st + clipLen(c) - .5))); engine.play(); updateTime(); }
   function afxPanel(c) {
-    const body = h('<div></div>');
-    body.appendChild(chips(AFX.map(([id, name]) => ({ id, name })), c.afx || 'none', (v) => { c.afx = v; commit(); if (!engine.playing) { const st = sel.track === 'main' ? layoutMain(P).find((x) => x.clip === c).start : c.start; engine.seek(Math.max(st, engine.time)); engine.play(); updateTime(); } }));
-    body.appendChild(h('<p class="muted small"><b>Clean up</b> removes rumble, hum and hiss and evens out levels. <b>Voice boost</b> makes speech clearer and louder. Effects play live and are included in the export.</p>'));
-    sheet('Audio effects', body);
+    c.denoise = Object.assign(newDenoise(), c.denoise || {});
+    const D = c.denoise, body = h('<div></div>');
+    const m = c.mediaId && media.get(c.mediaId);
+    if (m && m.peaks) {
+      const pk = m.peaks, a = Math.floor(c.in / m.duration * pk.length), b = Math.ceil(c.out / m.duration * pk.length), seg = pk.slice(a, b);
+      const pts = seg.map((v, i) => `${(i / Math.max(1, seg.length - 1) * 100).toFixed(2)},${(50 - v * 46).toFixed(1)}`).join(' ') + ' ' + seg.map((v, i) => `${(i / Math.max(1, seg.length - 1) * 100).toFixed(2)},${(50 + v * 46).toFixed(1)}`).reverse().join(' ');
+      body.appendChild(h(`<div class="wave-box"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="${pts}"/></svg></div>`));
+    }
+    const card = h(`<div class="ai-card dn"><span class="ai-ic">${ic('tr-ai')}</span><div><b>AI noise remover</b><p>Removes wind, traffic, fans, hum, crowd and room noise and keeps the voice. Runs on this phone.</p></div></div>`);
+    const sw = toggle('On', D.on, (v) => { D.on = v; commit(); opts2.hidden = !v; if (v) { playFrom(c); toast('Noise remover on. Hold compare to hear the original.'); } });
+    sw.classList.add('right'); card.appendChild(sw);
+    const opts2 = h('<div class="dn-opts"></div>'); opts2.hidden = !D.on;
+    opts2.appendChild(segmented(DN_MODELS.map(([id, name]) => ({ id, name })), D.model, (v) => { D.model = v; commit(); }));
+    opts2.appendChild(S({ label: 'Strength', min: 0, max: 1, get: () => D.mix, set: (v) => { D.mix = v; engine._dirty = true; }, fmt: pct, def: 1 }));
+    card.querySelector('div').appendChild(opts2);
+    body.appendChild(card);
+    const g = group('Effects');
+    g.appendChild(tiles(AFX.map(([id, name]) => ({ id, name, icon: AFX_ICON[id] || 'wave' })), c.afx || 'none', (v) => { c.afx = v; commit(); playFrom(c); }, { cls: 'afx' }));
+    body.appendChild(g);
+    body.appendChild(note('<b>Clean up</b> removes rumble, hum and hiss and evens out levels. <b>Voice boost</b> makes speech clearer and louder. Effects play live and are included in the export.'));
+    sheet('Audio', body, {
+      sub: 'noise remover and effects',
+      onReset: () => { c.afx = 'none'; c.denoise = newDenoise(); closeSheet(); commit(); afxPanel(c); },
+      compare: cmpKeys(c, { afx: 'none', denoise: newDenoise() }),
+      footer: sel.track === 'audio' && !c.voice ? null : { label: 'Remove noise on every clip', onClick: () => { for (const x of [...P.main, ...P.overlay, ...P.audio]) if (x.kind === 'video' || x.kind === 'audio' || (!x.kind && x.mediaId)) { x.denoise = { ...D, on: true }; } commit(); toast('Noise remover on for every clip with sound'); } },
+    });
   }
+
+  /* ---------- AI hub ---------- */
+  function aiHub() {
+    const first = P.main[0];
+    const body = h('<div class="tool-grid ai-grid"></div>');
+    const items = [
+      ['mask', 'Remove background', 'Cut out people or objects', () => { if (!first) { toast('Add a clip first.'); return; } select('main', first.id); bgPanel(first); }],
+      ['tr-ai', 'AI effects', 'Portrait blur, colour pop, cartoon…', () => { if (!first) { toast('Add a clip first.'); return; } select('main', first.id); aiFxPanel(first); }],
+      ['transition', 'AI transitions', 'A transition for every cut', async () => { if (P.main.length < 2) { toast('Add at least two clips.'); return; } closeSheet(); const picks = await aiTransitions(); toast(`AI picked transitions for ${picks.length} cut${picks.length === 1 ? '' : 's'}`); engine.seek(0); engine.play(); updateTime(); }],
+      ['wave', 'Remove noise', 'Clean voices on every clip', () => { let n = 0; for (const x of [...P.main, ...P.overlay, ...P.audio]) if (x.kind === 'video' || x.kind === 'audio') { x.denoise = { ...newDenoise(), on: true }; n++; } closeSheet(); commit(); toast(n ? `Noise remover on for ${n} clip${n === 1 ? '' : 's'}` : 'No clips with sound yet.'); }],
+      ['cc', 'Auto captions', 'Speech to text on the phone', () => captionsPanel()],
+      ['sun', 'Auto light all', 'Balance exposure across clips', async () => { closeSheet(); const t0 = engine.time; for (const e of layoutMain(P)) { if (e.clip.kind === 'shape') continue; engine.seek(e.start + Math.min(.5, (e.end - e.start) / 2)); await settle(); autoLight(e.clip, true); } engine.seek(t0); commit(); toast('Exposure balanced across clips'); }],
+      ['beat', 'Beat sync', 'Cut clips to the music', () => { const a = P.audio.find((x) => !x.voice); if (!a) { toast('Add music first.'); return; } select('audio', a.id); beatsPanel(a); }],
+      ['music', 'Music for this video', 'Matching built-in music', () => library('music')],
+    ];
+    for (const [icon, label, sub, fn] of items) {
+      const b = h(`<button class="ai-item">${ic(icon)}<span><b>${esc(label)}</b><small>${esc(sub)}</small></span></button>`);
+      b.onclick = fn; body.appendChild(b);
+    }
+    sheet('AI magic', body, { sub: 'runs on this phone' });
+  }
+
+  /* ---------- music and sound effects library ---------- */
+  function library(tab) {
+    engine.pause(); updateTime();
+    openLibrary({ tab, onAdd: async (file, meta) => {
+      const [r] = await ingest([file]); if (!r) return;
+      if (meta.credit) { r.credit = meta; await db.put('media', r); }
+      register([r]);
+      const c = audioClip(r, tab === 'sfx' ? engine.time : (P.audio.some((a) => !a.voice) ? engine.time : 0));
+      if (tab !== 'sfx') { const total = totalDuration(P); if (total > 0 && c.start === 0) { c.out = Math.min(r.duration, total); c.fadeOut = Math.min(2, total / 4); } c.duck = true; }
+      P.audio.push(c); sel = { track: 'audio', id: c.id };
+      closeSheet(); commit();
+      toast(meta.credit ? `Added ${meta.title}. Credit: ${meta.licence}` : `Added ${meta.title}`);
+    } });
+  }
+
+  /* ---------- beats ---------- */
   function beatsPanel(c) {
     const m = media.get(c.mediaId); const body = h('<div></div>');
     const info = h('<p class="muted"></p>'); body.appendChild(info);
@@ -1070,9 +1434,9 @@ export async function openEditor(root, project, goHome) {
     sel1.querySelector('select').onchange = (e) => { model = e.target.value; localStorage.setItem('takeone.asr', model); };
     const sel2 = h(`<label class="field"><span>Language spoken</span><select>${ASR_LANGS.map(([id, n]) => `<option value="${id}"${id === lang ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`);
     sel2.querySelector('select').onchange = (e) => { lang = e.target.value; localStorage.setItem('takeone.lang', lang); };
-    body.append(sel1, sel2, h('<h3 class="field-label">Style</h3>'), chips(CAPTION_STYLES, style, (v) => { style = v; restyle(v); }));
+    body.append(sel1, sel2, h('<h3 class="lbl">Style</h3>'), chips(CAPTION_STYLES, style, (v) => { style = v; restyle(v); }));
     const status = h('<div class="cap-status" hidden><div class="bar"><i></i></div><p class="muted small"></p></div>');
-    const go = h(`<button class="btn primary">${ic('cc')} Generate captions</button>`);
+    const go = h(`<button class="pill-btn primary wide">${ic('cc')} Generate captions</button>`);
     go.onclick = async () => {
       go.disabled = true; status.hidden = false;
       try {
@@ -1136,7 +1500,7 @@ export async function openEditor(root, project, goHome) {
       body.appendChild(S({ label: 'Width to height', min: .05, max: 2.5, get: () => S2.aspect, set: (v) => { S2.aspect = v; live(); }, fmt: (v) => v.toFixed(2), def: 1 }));
     }
     body.appendChild(S({ label: 'Opacity', min: 0, max: 1, get: () => c.opacity, set: (v) => { c.opacity = v; live(); }, fmt: (v) => Math.round(v * 100) + '%', def: 1 }));
-    body.appendChild(h('<h3 class="field-label">Entrance</h3>'));
+    body.appendChild(h('<h3 class="lbl">Entrance</h3>'));
     body.appendChild(chips([{ id: 'none', name: 'None' }, { id: 'pop', name: 'Pop' }, { id: 'fade', name: 'Fade' }, { id: 'slide', name: 'Slide up' }], c.anim || 'pop', (v) => { c.anim = v; commit(); }));
     body.appendChild(h('<p class="muted small">Drag in the preview to move, pinch to resize. Use Animate for motion.</p>'));
     sheet(S2.type === 'emoji' ? 'Sticker' : 'Shape', body);
@@ -1216,9 +1580,50 @@ export async function openEditor(root, project, goHome) {
     try { await saveBlob(blob, `${P.name.replace(/[^\w\- ]+/g, '') || 'TakeOne'} still ${fmt(engine.time).replace(':', '-')}.png`); if (!isNative()) toast('Still saved'); }
     catch (e) { toast('Could not save the still.', 'error'); }
   }
+  const RES = [[1280, '720p'], [1920, '1080p'], [2560, '2K'], [3840, '4K']];
+  const resName = (v) => (RES.find((r) => r[0] === v) || [0, '1080p'])[1];
+  function marker() {
+    const near = P.markers.findIndex((m) => Math.abs(m.t - engine.time) < 6 / pps);
+    if (near >= 0) { P.markers.splice(near, 1); toast('Marker removed'); } else { P.markers.push({ t: engine.time }); P.markers.sort((x, y) => x.t - y.t); toast('Marker added. Clip edges snap to it.'); }
+    commit();
+  }
+  function setScope(mode) { flags.scope = !!mode; flags.scopeMode = mode || flags.scopeMode; q('.scope').hidden = !flags.scope; engine.invalidate(); }
+  function viewMenu(anchor) {
+    menu(anchor, [
+      { icon: 'scope', label: 'Histogram', on: flags.scope && flags.scopeMode === 'histo', fn: () => setScope(flags.scope && flags.scopeMode === 'histo' ? null : 'histo') },
+      { icon: 'wave', label: 'Waveform', on: flags.scope && flags.scopeMode === 'wave', fn: () => setScope(flags.scope && flags.scopeMode === 'wave' ? null : 'wave') },
+      { icon: 'zebra', label: 'Zebras (over 95%)', on: !!engine.zebra, fn: () => { engine.zebra = !engine.zebra; engine.invalidate(); } },
+      { icon: 'grid', label: 'Thirds grid and safe area', on: flags.grid, fn: () => { flags.grid = !flags.grid; q('.guides').hidden = q('.safe').hidden = !flags.grid; } },
+      { icon: 'compare', label: 'Snap to markers and beats', on: flags.snap !== false, fn: () => { flags.snap = flags.snap === false; } },
+      '-',
+      { icon: 'flag', label: 'Add or remove a marker', fn: marker },
+      { icon: 'camera', label: 'Save this frame as a photo', fn: snapshot },
+    ], { title: 'View' });
+  }
+  function help() {
+    const tips = [['split', 'Trim and split', 'Tap a clip, then drag its white handles to trim. Put the playhead inside and tap Split.'],
+      ['left', 'Reorder', 'Press and hold a clip, then drag it left or right.'],
+      ['plus18', 'Zoom the timeline', 'Pinch with two fingers, or use the − and + buttons.'],
+      ['anim', 'Animate', 'Select a clip, tap Animate and add ◆ keyframes. Drag a ◆ to move it in time.'],
+      ['mask', 'AI background remover', 'Select a clip and tap Remove BG. Works on photos and videos.'],
+      ['wave', 'AI noise remover', 'Select a clip with sound and tap Noise & FX.'],
+      ['eye', 'Tracks', 'Use the eye, speaker and lock on the left to hide, mute or lock a track.'],
+      ['compare', 'Before and after', 'Hold the compare button at the top of a panel to see the clip without that change.']];
+    sheet('Help', h(`<div class="help">${tips.map(([i, t, d]) => `<div class="set-row">${ic(i)}<div><b>${t}</b><small>${d}</small></div></div>`).join('')}</div>`));
+  }
+  function addTrackMenu(anchor) {
+    menu(anchor, [
+      { icon: 'layers', label: 'Video or photo overlay', fn: () => addMedia('overlay') },
+      { icon: 'text', label: 'Text', fn: addText },
+      { icon: 'music', label: 'Music', fn: () => library('music') },
+      { icon: 'wave', label: 'Sound effect', fn: () => library('sfx') },
+      { icon: 'mic', label: 'Voiceover', fn: voice },
+      { icon: 'shapes', label: 'Sticker or shape', fn: elementsPanel },
+    ], { title: 'Add a track' });
+  }
   el.querySelector('.ed-top').addEventListener('click', onAction);
   el.querySelector('.transport').addEventListener('click', onAction);
-  el.querySelector('.tl-zoom').addEventListener('click', onAction);
+  el.querySelector('.tl').addEventListener('click', (e) => { if (e.target.closest('.tl-zoom, [data-a=addtrack]')) onAction(e); });
   async function onAction(e) {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a;
@@ -1226,35 +1631,27 @@ export async function openEditor(root, project, goHome) {
     else if (a === 'rename') { const n = await prompt('Project name', P.name); if (n) { P.name = n; commit(); } }
     else if (a === 'undo' && hpos > 0) restore(hist[--hpos]);
     else if (a === 'redo' && hpos < hist.length - 1) restore(hist[++hpos]);
-    else if (a === 'export') { closeSheet(); exportDialog(engine, P, () => { sizeCanvas(); drawTimeline(); }); }
+    else if (a === 'export') { closeSheet(); exportDialog(engine, P, () => { sizeCanvas(); drawTimeline(); }, media); }
+    else if (a === 'quality') menu(b, RES.map(([v, n]) => ({ icon: 'export18', label: `${n}${v > 1920 ? ' · frame by frame' : ''}`, on: P.exportRes === v, fn: () => { P.exportRes = v; commit(); } })), { title: 'Export resolution' });
+    else if (a === 'help') help();
     else if (a === 'play') togglePlay();
     else if (a === 'prev') step(-1);
     else if (a === 'next') step(1);
     else if (a === 'zin') zoomTo(pps * 1.4);
     else if (a === 'zout') zoomTo(pps / 1.4);
-    else if (a === 'snap') snapshot();
-    else if (a === 'mark') {
-      const near = P.markers.findIndex((m) => Math.abs(m.t - engine.time) < 6 / pps);
-      if (near >= 0) { P.markers.splice(near, 1); toast('Marker removed'); } else { P.markers.push({ t: engine.time }); P.markers.sort((x, y) => x.t - y.t); toast('Marker added. Clip edges snap to it.'); }
-      commit();
-    }
+    else if (a === 'view') viewMenu(b);
+    else if (a === 'full') { el.classList.toggle('full'); b.classList.toggle('on', el.classList.contains('full')); closeSheet(); requestAnimationFrame(() => sizeCanvas()); }
+    else if (a === 'addtrack') addTrackMenu(b);
     else if (a === 'more') moreMenu();
-    else if (a === 'zebra') { engine.zebra = !engine.zebra; b.classList.toggle('on', engine.zebra); engine.invalidate(); }
-    else if (a === 'grid') { flags.grid = !flags.grid; b.classList.toggle('on', flags.grid); q('.guides').hidden = q('.safe').hidden = !flags.grid; }
-    else if (a === 'scope') {
-      // off -> histogram -> waveform -> off
-      if (!flags.scope) { flags.scope = true; flags.scopeMode = 'histo'; } else if (flags.scopeMode === 'histo') flags.scopeMode = 'wave'; else flags.scope = false;
-      b.classList.toggle('on', flags.scope); b.title = flags.scope ? (flags.scopeMode === 'histo' ? 'Histogram (tap for waveform)' : 'Waveform (tap to hide)') : 'Histogram and waveform';
-      q('.scope').hidden = !flags.scope; engine.invalidate();
-    }
   }
   function moreMenu() {
     const m = modal(`<h2>${esc(P.name)}</h2><div class="menu">
-      <button data-k="backup">${ic('export')} Back up project (.takeone file)</button>
-      <button data-k="srt-out">${ic('cc')} Export subtitles (.srt)</button>
-      <button data-k="srt-in">${ic('plus')} Import subtitles (.srt)</button>
-      <button data-k="clear-markers">${ic('flag')} Remove all markers</button></div>
-      <p class="muted small">A backup holds the edit and every clip in one file. Restore it from the project list on any phone or browser.</p>`);
+      <button data-k="backup">${ic('export')}<span>Back up project (.takeone file)</span></button>
+      <button data-k="srt-out">${ic('cc')}<span>Export subtitles (.srt)</span></button>
+      <button data-k="srt-in">${ic('plus')}<span>Import subtitles (.srt)</span></button>
+      <button data-k="credits">${ic('music')}<span>Music credits</span></button>
+      <button data-k="clear-markers">${ic('flag')}<span>Remove all markers</span></button></div>
+      <p class="note-txt">A backup holds the edit and every clip in one file. Restore it from the project list on any phone or browser.</p>`, { cls: 'more-modal' });
     m.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-k]'); if (!b) return; m.remove();
       const k = b.dataset.k;
@@ -1264,6 +1661,7 @@ export async function openEditor(root, project, goHome) {
         catch (err) { busy.remove(); toast('Backup failed: ' + err.message, 'error'); }
       } else if (k === 'srt-out') exportSrt();
       else if (k === 'srt-in') importSrt();
+      else if (k === 'credits') creditsBox(P, media);
       else if (k === 'clear-markers') { P.markers = []; commit(); }
     });
   }
@@ -1276,21 +1674,29 @@ export async function openEditor(root, project, goHome) {
     else if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); if (e.shiftKey) { if (hpos < hist.length - 1) restore(hist[++hpos]); } else if (hpos > 0) restore(hist[--hpos]); }
     else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); if (hpos < hist.length - 1) restore(hist[++hpos]); }
     else if (k === 's' && sel) split();
-    else if (k === 'm') q('[data-a=mark]').click();
+    else if (k === 'm') marker();
     else if ((k === 'delete' || k === 'backspace') && sel) remove();
     else if (k === 'escape') { sel = null; closeSheet(); drawTimeline(); drawTools(); }
   }
   document.addEventListener('keydown', onKey);
-  const onBack = (e) => { if (document.querySelector('.sheet')) { closeSheet(); e.preventDefault(); return true; } return false; };
+  const onBack = (e) => {
+    if (document.querySelector('.sheet')) { closeSheet(); e.preventDefault(); return true; }
+    if (el.classList.contains('full')) { el.classList.remove('full'); q('[data-a=full]').classList.remove('on'); requestAnimationFrame(sizeCanvas); return true; }
+    if (sel) { sel = null; drawTimeline(); drawTools(); return true; }
+    return false;
+  };
   async function leave() {
     document.removeEventListener('keydown', onKey); ro.disconnect();
-    engine.pause(); engine.project = null; clearTimeout(saveT); await save();
+    engine.pause(); clearTimeout(saveT); await save(); engine.project = null;
     for (const id of [...engine.els.keys()]) engine._drop(id);
     for (const m of engine.media.values()) URL.revokeObjectURL(m.url);
     if (engine.ac) engine.ac.close();
     engine.destroy();
   }
   sizeCanvas(); changed();
+  if (opts.start === 'gallery') setTimeout(() => addMedia('main'), 50);
+  else if (opts.start === 'camera') setTimeout(shoot, 50);
+  else if (opts.start === 'export') setTimeout(() => exportDialog(engine, P, () => { sizeCanvas(); drawTimeline(); }, media), 300);
   return { leave, onBack };
 }
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
