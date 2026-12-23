@@ -58,7 +58,7 @@ An Android video editor that brings my production skills into one app: shoot, cu
 Rendering runs in WebGL 2. Projects and media are stored on the device. GitHub Actions builds the Android APK; download it from the **TakeOne Android app** run on the Actions tab. See [`takeone-mobile/README.md`](takeone-mobile/README.md). To try it in a browser, serve the repository (see below) and open http://localhost:8000/takeone/.
 
 ### SkillzBridge: student and employer marketplace
-A two-sided marketplace connecting college students with local employers in Pune for gigs and internships.
+A two-sided marketplace connecting college students with local employers for gigs and internships.
 - UX and UI for both sides, desktop and mobile
 - Ember design system
 - 50 screens, with clickable prototypes
