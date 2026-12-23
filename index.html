@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hemanth Kumar D Portfolio</title>
 <meta name="claude:search" content="Interactive single-page UX/UI design portfolio with a bold editorial layout, a CutFlow video-review case study with a project viewer, skills, resume and contact sections. Four switchable colour themes with a warm sunset default. Also known as a designer portfolio or personal website.">
-<meta name="description" content="Hemanth Kumar D is a UX and UI designer in Bengaluru, India. Portfolio featuring CutFlow, a collaborative video review and frame-accurate feedback tool.">
+<meta name="description" content="Hemanth Kumar D is a UX and UI designer in Bengaluru, India. Case studies: CutFlow, a video review tool; SkillzBridge, a student jobs marketplace; and TakeOne, a mobile video editor.">
 <meta property="og:title" content="Hemanth Kumar D · UX/UI Designer Portfolio">
-<meta property="og:description" content="UX/UI designer turning scattered feedback into clear, frame-accurate review flows. Case study: CutFlow.">
+<meta property="og:description" content="UX/UI designer turning scattered feedback into clear, frame-accurate review flows. Case studies: CutFlow, SkillzBridge and TakeOne.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23F4511E%22/%3E%3Ctext x=%2232%22 y=%2244%22 font-family=%22Arial Black,Arial%22 font-size=%2228%22 font-weight=%22900%22 fill=%22white%22 text-anchor=%22middle%22%3EHK%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -203,6 +203,19 @@ header.nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--b
         <a class="btn primary" href="#case-study">View case study</a> <button class="btn" type="button" id="open-case" aria-haspopup="dialog">Quick summary</button> <a class="btn" href="cutflow/">Try the live app</a>
       </div>
     </article>
+    <article class="proj">
+      <div class="proj-art to-art">
+        <img src="shots/takeone/after-home.webp" alt="TakeOne home screen" width="824" height="1830" loading="lazy">
+        <img src="shots/takeone/editor.webp" alt="TakeOne video editor with a timeline" width="824" height="1830" loading="lazy">
+      </div>
+      <div class="proj-body">
+        <p class="kicker">UI redesign · Working app</p>
+        <h3>TakeOne</h3>
+        <p>A free Android video editor that runs fully on the phone. I took it from a dated first version to a clear, professional editor: 43 screens, 90 icons and a working app.</p>
+        <ul class="tags"><li>UI audit</li><li>UX</li><li>UI</li><li>Icon set</li><li>Design system</li><li>Mobile</li></ul>
+        <a class="btn primary" href="#takeone">View case study</a> <a class="btn" href="takeone/">Try the live app</a>
+      </div>
+    </article>
   </div>
 </section>
 
@@ -312,14 +325,52 @@ html.js #case-study .rv.in{opacity:1;translate:0 0}
     </div>
   </div>
 </section>
+<style>
+.sc-lead{max-width:62ch;margin-top:20px;font-size:19px}
+.sc-src{font-size:14px;color:var(--muted);margin:12px 0 0;max-width:70ch}
+.sc-track{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 4px 16px;margin-top:24px}
+.sc-track figure{margin:0;flex:0 0 auto;scroll-snap-align:start}
+.sc-phone{width:228px}
+.sc-wide{width:min(84vw,640px)}
+.sc-track img,.ba-pair img{display:block;width:100%;height:auto;border:1px solid var(--line);background:var(--surface)}
+.sc-phone img,.ba-pair img{border-radius:22px}
+.sc-wide img{border-radius:14px}
+.sc-track figcaption{font-size:14px;line-height:1.45;color:var(--muted);margin-top:10px}
+.sc-track figcaption b{display:block;color:var(--ink);font-size:15px}
+.ba{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;margin-top:24px}
+.ba>div{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:20px}
+.ba h4{font:700 18px var(--body);margin:0 0 14px}
+.ba-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ba-pair figure{margin:0;min-width:0}
+.ba-pair img{border-radius:16px}
+.ba-pair figcaption{font:700 12px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.ba-pair figure+figure figcaption{color:var(--accent)}
+.ba ul{margin:16px 0 0;padding-left:20px;font-size:15px;color:var(--muted)}
+.ba li+li{margin-top:4px}
+.dirs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:20px}
+.dirs>div{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
+.dirs h4{font:700 16px var(--body);margin:14px 0 6px}
+.dirs p{margin:0;color:var(--muted);font-size:16px}
+.sw{display:flex;height:44px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.sw i{flex:1}.sw i:first-child{flex:2}
+#takeone .cs-h3[id],#skillzbridge .cs-h3[id]{scroll-margin-top:90px}
+#takeone .sb-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.to-art{background:linear-gradient(140deg,#0b0b0b 20%,#0e4a54);overflow:hidden;position:relative;padding:0}
+.to-art img{position:absolute;width:190px;height:auto;border-radius:20px;border:1px solid rgba(255,255,255,.22);box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.to-art img:first-child{left:calc(50% - 178px);top:34px}
+.to-art img:last-child{left:calc(50% - 12px);top:92px}
+</style>
 <section id="skillzbridge">
   <div class="wrap">
     <p class="kicker">Case study · SkillzBridge</p>
     <h2 class="sec-title">Bridging campus and <span class="script">city</span><span class="dot">.</span></h2>
-    <p style="max-width:62ch;margin-top:20px;font-size:19px">SkillzBridge is a two-sided marketplace for college students and local employers. I designed the full product on both sides, desktop and mobile, with a shared design system in an Ember colour theme.</p>
+    <p style="max-width:62ch;margin-top:20px;font-size:19px">SkillzBridge is a two-sided marketplace for college students and local employers. We designed both sides, desktop and mobile, from research to clickable prototypes, with one design system in an Ember colour theme.</p>
+    <nav class="cs-chap" aria-label="SkillzBridge chapters"><a href="#sb-research">Research</a><a href="#sb-decisions">Decisions</a><a href="#sb-student">Student screens</a><a href="#sb-employer">Desktop screens</a></nav>
     <dl class="cs-meta">
       <div><dt>Product</dt><dd>Student and employer marketplace</dd></div>
       <div><dt>Role</dt><dd>UX and UI design</dd></div>
+      <div><dt>Team</dt><dd>Hemanth Kumar D, Kunal Bujibal, Omkar Kailkar</dd></div>
+      <div><dt>Timeline</dt><dd>Jul to Dec 2026</dd></div>
       <div><dt>Deliverables</dt><dd>50 screens, design system, brand board</dd></div>
       <div><dt>Status</dt><dd>Usability test not yet run</dd></div>
     </dl>
@@ -329,10 +380,48 @@ html.js #case-study .rv.in{opacity:1;translate:0 0}
       <div><h3>The system</h3><p>One component library and colour variables drive every screen. The Ember theme replaced an earlier green version, which is kept in the Figma file as an archive.</p></div>
       <div><h3>The prototype</h3><p>All four screen sets (student and employer, desktop and mobile) are wired in Figma, with 600+ clickable hotspots, so the flows can be tried, not just viewed.</p></div>
     </div>
+    <h3 class="cs-h3" id="sb-research">What the research showed</h3>
+    <div class="cs-stats">
+      <div><b>69%</b><span>say finding genuine opportunities is their biggest difficulty</span></div>
+      <div><b>82%</b><span>find work through friends and referrals</span></div>
+      <div><b>82%</b><span>would probably or definitely use a nearby short-term jobs platform</span></div>
+      <div><b>4.33</b><span>out of 5: how much the job's location matters</span></div>
+    </div>
+    <p class="sc-src">Source: our survey of 39 students, plus interviews with 6 students and 3 business owners.</p>
+    <div class="cs-quotes">
+      <blockquote>“Before saying yes to any job, I always want to know the exact pay and timing.”<cite>Student interview</cite></blockquote>
+      <blockquote>“I found it really hard to get noticed as a beginner.”<cite>Student interview</cite></blockquote>
+      <blockquote>“Finding reliable and available people quickly is difficult.”<cite>Business owner interview</cite></blockquote>
+    </div>
+    <h3 class="cs-h3" id="sb-decisions">From finding to screen</h3>
+    <div class="cs-tbl" tabindex="0" role="region" aria-label="Research findings and design decisions"><table>
+      <thead><tr><th scope="col">What we heard</th><th scope="col">What we designed</th></tr></thead>
+      <tbody>
+        <tr><td>Scams are a real worry</td><td>Verified badges, job reporting, and a “never pay to get a job” warning when applying</td></tr>
+        <tr><td>Pay and timing decide a yes</td><td>Rate, date, hours and payment timing beside the Apply button</td></tr>
+        <tr><td>College timetables change</td><td>Availability in setup, matches that follow free hours, and a pause for exams</td></tr>
+        <tr><td>Beginners feel shut out</td><td>“No experience needed” and “Beginners welcome” labels on jobs</td></tr>
+        <tr><td>Cancellations happen late</td><td>A replace-a-worker view of people free now and nearby</td></tr>
+      </tbody></table></div>
+    <h3 class="cs-h3" id="sb-student">Student screens</h3>
+    <div class="sc-track" tabindex="0" role="region" aria-label="SkillzBridge student mobile screens">
+      <figure class="sc-phone"><img src="shots/skillzbridge/landing.webp" alt="SkillzBridge mobile landing page with the headline Real skills. Real jobs near you." width="390" height="758" loading="lazy"><figcaption><b>Landing</b>One clear split: find work or hire</figcaption></figure>
+      <figure class="sc-phone"><img src="shots/skillzbridge/verify.webp" alt="Verify step with an uploaded college ID and a note on what employers can see" width="390" height="758" loading="lazy"><figcaption><b>Verify</b>Shows exactly what employers will see</figcaption></figure>
+      <figure class="sc-phone"><img src="shots/skillzbridge/find-jobs-map.webp" alt="Find jobs map view with pay labels on nearby jobs" width="390" height="758" loading="lazy"><figcaption><b>Find jobs</b>Pay on the map, filtered by free days</figcaption></figure>
+      <figure class="sc-phone"><img src="shots/skillzbridge/application-status.webp" alt="Application status screen with a timeline from applied to paid" width="390" height="758" loading="lazy"><figcaption><b>Application status</b>A timeline from applied to paid</figcaption></figure>
+      <figure class="sc-phone"><img src="shots/skillzbridge/payment.webp" alt="Payment detail screen showing 700 rupees paid to UPI" width="390" height="758" loading="lazy"><figcaption><b>Payment</b>Amount, shift and reference in one place</figcaption></figure>
+    </div>
+    <h3 class="cs-h3" id="sb-employer">Desktop screens</h3>
+    <div class="sc-track" tabindex="0" role="region" aria-label="SkillzBridge desktop screens">
+      <figure class="sc-wide"><img src="shots/skillzbridge/candidates.webp" alt="Employer candidates list with skills, distance, free days, verification and ratings" width="1440" height="900" loading="lazy"><figcaption><b>Employer: candidates</b>Skills, distance, free days and rating at a glance</figcaption></figure>
+      <figure class="sc-wide"><img src="shots/skillzbridge/replace-a-worker.webp" alt="Employer replace a worker screen listing people free now within 5 km" width="1440" height="900" loading="lazy"><figcaption><b>Employer: replace a worker</b>For when someone cancels hours before a shift</figcaption></figure>
+      <figure class="sc-wide"><img src="shots/skillzbridge/find-jobs-map-desktop.webp" alt="Student find jobs page on desktop with a map and filters" width="1440" height="900" loading="lazy"><figcaption><b>Student: find jobs</b>The same flow with filters always in view</figcaption></figure>
+    </div>
+    <p class="sc-src">Names, figures and policy wording on the screens are sample content.</p>
     <div class="sb-links">
       <a class="btn primary" href="https://www.figma.com/design/3LVY1Xf2KYK8EpIQqpmlge/skill-bridge?node-id=36-3094" target="_blank" rel="noopener">Open the visual case study in Figma</a>
       <a class="btn" href="https://www.figma.com/design/3LVY1Xf2KYK8EpIQqpmlge/skill-bridge" target="_blank" rel="noopener">Open the file and prototypes</a>
-      <a class="btn" href="https://claude.ai/artifact/1Zf8b5VZfa3ibQkWkd65HB" target="_blank" rel="noopener">Read the written case study</a>
+      <a class="btn" href="#films">Watch the film</a>
     </div>
     <p class="sb-note">Usability testing is the next step. Screens are design work, not a shipped product.</p>
   </div>
@@ -415,6 +504,72 @@ html.js #case-study .rv.in{opacity:1;translate:0 0}
       <p class="cs-cta-p">I take a product from research to tested prototype, and I can walk you through the full Figma file and both prototypes.</p>
       <div class="cs-cta-btns"><a class="btn primary" href="mailto:hemanthhkdd2608@gmail.com">Email me</a><a class="btn" href="#resume">See my resume</a><a class="btn" href="https://www.figma.com/design/cqUiabB5Op3H8QDhHswOFk/cutflow-desing?node-id=129-2276" target="_blank" rel="noopener">Open the prototype</a></div>
     </div>
+  </div>
+</section>
+
+<section id="takeone">
+  <div class="wrap">
+    <p class="kicker">Case study · TakeOne</p>
+    <h2 class="sec-title">Shoot, cut, grade, <span class="script">export</span><span class="dot">.</span></h2>
+    <p class="sc-lead">TakeOne is a free Android video editor that runs fully on the phone. The first version worked but looked dated, so I audited 43 screens, redesigned them and drew a matching icon set. The new design is now in the app.</p>
+    <nav class="cs-chap" aria-label="TakeOne chapters"><a href="#to-problem">Problem</a><a href="#to-before">Before and after</a><a href="#to-colour">Colour</a><a href="#to-decisions">Decisions</a><a href="#to-screens">Screens</a></nav>
+    <dl class="cs-meta">
+      <div><dt>Product</dt><dd>Mobile video editor, Android</dd></div>
+      <div><dt>Role</dt><dd>UX and UI design</dd></div>
+      <div><dt>Timeline</dt><dd>December 2026</dd></div>
+      <div><dt>Deliverables</dt><dd>43 screens, 90 icons, working app</dd></div>
+      <div><dt>Status</dt><dd>Usability test not yet run</dd></div>
+    </dl>
+    <h3 class="cs-h3" id="to-problem">What the audit found</h3>
+    <div class="cs-text cs-hover">
+      <div><h3>Weak hierarchy</h3><p>Preview, transport bar, timeline and tools all had similar weight, so the eye had nowhere to land.</p></div>
+      <div><h3>One accent for everything</h3><p>Orange marked main buttons, icons and selections alike, so the next step was hard to spot.</p></div>
+      <div><h3>Inconsistent controls</h3><p>Sliders, chips, buttons and icon weights changed from panel to panel.</p></div>
+      <div><h3>Features hidden in text</h3><p>The home screen listed keyframes, captions and green screen as plain text, which was easy to skip.</p></div>
+    </div>
+    <h3 class="cs-h3" id="to-before">Before and after</h3>
+    <div class="ba">
+      <div><h4>Home</h4><div class="ba-pair">
+        <figure><figcaption>Before</figcaption><img src="shots/takeone/before-home.webp" alt="Original TakeOne home screen with a text-only feature list" width="412" height="915" loading="lazy"></figure>
+        <figure><figcaption>After</figcaption><img src="shots/takeone/after-home.webp" alt="Redesigned TakeOne home screen with example previews" width="824" height="1830" loading="lazy"></figure></div>
+        <ul><li>Features shown with example previews</li><li>Settings moved into the header</li><li>One bright action: New project</li></ul></div>
+      <div><h4>New project</h4><div class="ba-pair">
+        <figure><figcaption>Before</figcaption><img src="shots/takeone/before-new-project.webp" alt="Original new project pop-up in the centre of the screen" width="412" height="915" loading="lazy"></figure>
+        <figure><figcaption>After</figcaption><img src="shots/takeone/after-new-project.webp" alt="Redesigned new project bottom sheet" width="824" height="1830" loading="lazy"></figure></div>
+        <ul><li>Bottom sheet within thumb reach</li><li>Formats in one row, named by platform</li><li>Resolution and frame rate up front</li></ul></div>
+      <div><h4>Export</h4><div class="ba-pair">
+        <figure><figcaption>Before</figcaption><img src="shots/takeone/before-export.webp" alt="Original export pop-up with four dropdowns" width="412" height="915" loading="lazy"></figure>
+        <figure><figcaption>After</figcaption><img src="shots/takeone/after-export.webp" alt="Redesigned export sheet with chips and an estimated file size" width="824" height="1830" loading="lazy"></figure></div>
+        <ul><li>Chips replace four dropdowns</li><li>Estimated file size before exporting</li><li>Full-width Export button</li></ul></div>
+    </div>
+    <h3 class="cs-h3" id="to-colour">Three colour directions</h3>
+    <div class="dirs">
+      <div><div class="sw" aria-hidden="true"><i style="background:#09090B"></i><i style="background:#1E1E23"></i><i style="background:#D4FF3F"></i></div><h4>1. Lime</h4><p>Energetic, but loud next to colourful footage.</p></div>
+      <div><div class="sw" aria-hidden="true"><i style="background:#09090B"></i><i style="background:#1E1E23"></i><i style="background:#8B5CF6"></i></div><h4>2. Violet</h4><p>Calmer, but it clashed with the purple text clips on the timeline.</p></div>
+      <div><div class="sw" aria-hidden="true"><i style="background:#000"></i><i style="background:#fff"></i><i style="background:#20D5EC"></i></div><h4>3. White and cyan, final</h4><p>Neutral actions keep the focus on the video.</p></div>
+    </div>
+    <h3 class="cs-h3" id="to-decisions">Design decisions</h3>
+    <div class="cs-text cs-hover">
+      <div><h3>Black canvas</h3><p>The footage is the brightest thing on screen. Surface tones separate panels, not borders.</p></div>
+      <div><h3>White means “do this”</h3><p>Main actions and selections share one high-contrast style. Cyan is a small supporting accent.</p></div>
+      <div><h3>Familiar patterns</h3><p>The layout follows conventions people already know from CapCut, so there is less to learn.</p></div>
+      <div><h3>Tools in context</h3><p>Select a clip and you only see the tools that apply to it.</p></div>
+    </div>
+    <h3 class="cs-h3" id="to-screens">The app today</h3>
+    <div class="sc-track" tabindex="0" role="region" aria-label="TakeOne app screens">
+      <figure class="sc-phone"><img src="shots/takeone/editor.webp" alt="TakeOne editor with video, text and audio tracks and a gold title on the preview" width="824" height="1830" loading="lazy"><figcaption><b>Editor</b>Video, text and audio on labelled tracks</figcaption></figure>
+      <figure class="sc-phone"><img src="shots/takeone/titles.webp" alt="Text panel with title styles such as neon, chrome and gold" width="824" height="1830" loading="lazy"><figcaption><b>Titles</b>Styles shown as previews, not names</figcaption></figure>
+      <figure class="sc-phone"><img src="shots/takeone/colour-wheels.webp" alt="Colour panel with wheels for shadows, midtones and highlights" width="824" height="1830" loading="lazy"><figcaption><b>Colour wheels</b>Shadows, midtones and highlights</figcaption></figure>
+      <figure class="sc-phone"><img src="shots/takeone/speed.webp" alt="Speed panel with presets and speed ramps" width="824" height="1830" loading="lazy"><figcaption><b>Speed</b>Presets first, ramps underneath</figcaption></figure>
+      <figure class="sc-phone"><img src="shots/takeone/music.webp" alt="Music library with built-in tracks that work offline" width="824" height="1830" loading="lazy"><figcaption><b>Music</b>Built-in tracks that work offline</figcaption></figure>
+      <figure class="sc-phone"><img src="shots/takeone/templates.webp" alt="Templates page with a card to let AI pick a template" width="824" height="1830" loading="lazy"><figcaption><b>Templates</b>Pick a style, or let AI choose one</figcaption></figure>
+    </div>
+    <p class="sc-src">Screens are from the working app, with illustrated sample footage. Next step: a usability test with 5 creators, focused on clip selection and export. It has not been run yet, so no results are claimed.</p>
+    <div class="sb-links">
+      <a class="btn primary" href="takeone/">Try the live app</a>
+      <a class="btn" href="https://www.figma.com/design/mI4QpW81GRWhKelX6EITiA/TakeOne---All-screens?node-id=35-2473" target="_blank" rel="noopener">Open the case study in Figma</a>
+    </div>
+    <p class="sc-src">The app runs in your browser. Your clips stay on your device.</p>
   </div>
 </section>
 
