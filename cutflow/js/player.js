@@ -362,4 +362,5 @@
     ctx.restore();
   }
   CF.Overlay = Overlay;
+  CF.drawShape = drawShape;
 })();

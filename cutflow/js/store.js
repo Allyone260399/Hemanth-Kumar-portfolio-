@@ -200,7 +200,7 @@
 
     /* ---------- prefs ---------- */
     prefs() {
-      return Object.assign({ showAnnotations: true, pauseOnType: true, loop: false, defaultFps: 24 }, this.state.prefs);
+      return Object.assign({ showAnnotations: true, showCaptions: true, pauseOnType: true, loop: false, defaultFps: 24 }, this.state.prefs);
     },
     setPref(k, v) { this.state.prefs[k] = v; this.save(); },
 
@@ -317,7 +317,7 @@
     addComment(p, data, userId) {
       const c = Object.assign({
         id: uid('c_'), authorId: userId, createdAt: now(), status: 'open', priority: 'medium', assigneeId: null,
-        annotation: null, replies: [], resolvedBy: null, resolvedAt: null,
+        annotation: null, endFrame: null, replies: [], resolvedBy: null, resolvedAt: null,
       }, data);
       p.comments.push(c);
       const v = this.version(p, c.versionId);
@@ -486,6 +486,8 @@
     const p = (x) => String(x).padStart(2, '0');
     return `${p(h)}:${p(m)}:${p(s)}:${p(ff)}`;
   };
+  /* A comment's timecode, or "start – end" when it covers a range of frames. */
+  CF.tcSpan = (c, fps) => CF.tc(c.frame, fps) + (c.endFrame != null ? ' – ' + CF.tc(c.endFrame, fps) : '');
   CF.parseTC = function (str, fps) {
     const n = Math.round(fps) || 24;
     const parts = String(str).trim().split(/[:;.]/).map((x) => parseInt(x, 10));

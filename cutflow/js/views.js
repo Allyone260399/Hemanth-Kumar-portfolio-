@@ -12,6 +12,7 @@
     if (!p || !S.role(p, me.id)) { setTimeout(() => { toast('That project was not found or you are not a member.', 'error'); location.replace('#/projects'); }); return null; }
     return p;
   };
+  const sIc = (name) => (CF.charts ? `<span class="s-ic">${ic(name)}</span>` : ''); // tile icons, new design only
   const openCount = (p, vid) => p.comments.filter((c) => c.status === 'open' && (!vid || c.versionId === vid)).length;
   const reviewers = (p) => p.members.filter((m) => m.role !== 'Owner').map((m) => m.userId);
   const empty = (icon, title, body, actionsHtml) => `<div class="empty">${ic(icon, 'big')}<h3>${title}</h3><p class="muted">${body}</p>${actionsHtml || ''}</div>`;
@@ -19,12 +20,17 @@
   /* =================== Sign in / create account / set password =================== */
   const heroHtml = `<section class="auth-hero">
           <h2>Feedback, pinned to the frame.</h2>
-          <div class="hero-card">
+          <div class="hero-3d"><div class="hero-tilt"><div class="hero-card">
             <div class="hero-frame"><canvas id="hero-c" width="640" height="360"></canvas>
               <div class="hero-pin" style="left:62%;top:30%"><span class="av xs" style="--c:#F97316">AR</span><span>Arrow sweeps left too early</span><b>00:00:05:05</b></div>
             </div>
             <div class="hero-bar"><i style="width:34%"></i><b style="left:17%"></b><b style="left:34%" class="hi"></b><b style="left:65%"></b></div>
           </div>
+          ${CF.charts ? `<div class="hero-layers" aria-hidden="true">
+            <svg viewBox="0 0 120 70"><path d="M8 54L24 40 38 47 54 24 70 36 88 16 112 28V62H8Z" fill="#B454F0" opacity=".25"/><path d="M8 54L24 40 38 47 54 24 70 36 88 16 112 28" fill="none" stroke="#C97BFF" stroke-width="2"/></svg>
+            <svg viewBox="0 0 120 70"><g fill="none" stroke-width="8"><circle cx="60" cy="35" r="21" stroke="#123B4A"/><circle cx="60" cy="35" r="21" stroke="#35D6F0" stroke-dasharray="95 132" stroke-linecap="round" transform="rotate(-90 60 35)"/></g></svg>
+            <svg viewBox="0 0 120 70"><g fill="#F472B6"><rect x="16" y="36" width="10" height="26" rx="2"/><rect x="36" y="22" width="10" height="40" rx="2"/><rect x="56" y="30" width="10" height="32" rx="2"/><rect x="76" y="12" width="10" height="50" rx="2"/><rect x="96" y="26" width="10" height="36" rx="2"/></g></svg>
+          </div>` : ''}</div></div>
           <ul class="hero-list">
             <li>${ic('check')} Every comment belongs to an exact frame and version</li>
             <li>${ic('check')} Everyone gets their own account and task list</li>
@@ -171,10 +177,10 @@
       html: shell(`
         <div class="page-head"><div><h1>My tasks</h1><p class="muted">Comments assigned to you, @${esc(me.username)} · ${openN} open${high ? ` · <span class="danger-t">${high} high priority</span>` : ''}</p></div></div>
         <div class="stats">
-          <div class="stat"><small>Open</small><b>${openN}</b><span>assigned to you</span></div>
-          <div class="stat"><small>High priority</small><b>${high}</b><span>open</span></div>
-          <div class="stat"><small>Done</small><b>${doneN}</b><span>resolved</span></div>
-          <div class="stat"><small>Assigned by you</small><b>${mine.filter((t) => t.c.status === 'open').length}</b><span>still open</span></div>
+          <div class="stat violet-a">${sIc('checks')}<small>Open</small><b>${openN}</b><span>assigned to you</span></div>
+          <div class="stat amber-a">${sIc('flag')}<small>High priority</small><b>${high}</b><span>open</span></div>
+          <div class="stat green-a">${sIc('check')}<small>Done</small><b>${doneN}</b><span>resolved</span></div>
+          <div class="stat cyan-a">${sIc('users')}<small>Assigned by you</small><b>${mine.filter((t) => t.c.status === 'open').length}</b><span>still open</span></div>
         </div>
         <div class="chips mb">${[['open', 'To do', openN], ['done', 'Done', doneN], ['sent', 'Assigned by me', mine.length]].map(([k, l, n]) => `<a class="chip ${tab === k ? 'on' : ''}" href="#/tasks?t=${k}">${l} <b>${n}</b></a>`).join('')}</div>
         ${list.length ? Object.keys(byProject).map((pid) => {
@@ -183,7 +189,7 @@
           return `<div class="card flush mb"><div class="card-head pad"><h2><a href="#/p/${p.id}">${esc(p.name)}</a> <small class="muted">${esc(p.client || '')}</small></h2><a class="btn sm ghost" href="#/p/${p.id}/checklist">Checklist</a></div>
             <ul class="checklist">${byProject[pid].map(({ c, v }) => `<li class="${c.status}">
               <label class="cb"><input type="checkbox" data-change="taskDone" data-p="${p.id}" data-id="${c.id}" ${c.status === 'resolved' ? 'checked' : ''} ${canRes ? '' : 'disabled'} aria-label="Mark done"><span></span></label>
-              <a class="tc" href="#/p/${p.id}/review/${v.id}?c=${c.id}" title="Open at this frame">${CF.tc(c.frame, v.fps)}</a>
+              <a class="tc" href="#/p/${p.id}/review/${v.id}?c=${c.id}" title="Open at this frame">${CF.tcSpan(c, v.fps)}</a>
               <div class="ck-body"><p>${fmtText(c.text, p)}</p><small>${tab === 'sent' ? `Assigned to ${esc(S.user(c.assigneeId).name)}` : `From ${esc(S.user(c.authorId).name)}`} · ${esc(v.name)} · ${rel(c.createdAt)}${c.replies.length ? ` · ${c.replies.length} repl${c.replies.length === 1 ? 'y' : 'ies'}` : ''}</small></div>
               <div class="ck-meta">${pri(c.priority)}<a class="btn sm" href="#/p/${p.id}/review/${v.id}?c=${c.id}">Open</a></div></li>`).join('')}</ul></div>`;
         }).join('') : `<div class="card">${empty('checks', tab === 'open' ? 'Nothing assigned to you' : tab === 'done' ? 'No finished tasks yet' : 'You have not assigned anything', tab === 'sent' ? 'Assign a comment to a teammate in the review screen and it shows up here and in their task list.' : 'When someone assigns you a comment in a review, it appears here.')}</div>`}
@@ -234,11 +240,12 @@
           <div class="row"><button class="btn primary" data-act="newProject" type="button">${ic('plus')} New project</button></div></div>
         ${all.length ? `
         <div class="stats">
-          <div class="stat"><small>Open comments</small><b>${openC}</b><span>across all projects</span></div>
-          <div class="stat"><small>Awaiting review</small><b>${waiting}</b><span>latest cut in review</span></div>
-          <div class="stat"><small>Due this week</small><b>${dueWeek}</b><span>not yet approved</span></div>
-          <div class="stat"><small>Approved</small><b>${approved}</b><span>signed off</span></div>
+          <div class="stat violet-a">${sIc('msg')}<small>Open comments</small><b>${openC}</b><span>across all projects</span></div>
+          <div class="stat cyan-a">${sIc('film')}<small>Awaiting review</small><b>${waiting}</b><span>latest cut in review</span></div>
+          <div class="stat amber-a">${sIc('clock')}<small>Due this week</small><b>${dueWeek}</b><span>not yet approved</span></div>
+          <div class="stat green-a">${sIc('check')}<small>Approved</small><b>${approved}</b><span>signed off</span></div>
         </div>
+        ${CF.charts ? CF.charts.dashboard(all) : ''}
         <div class="toolbar">
           <div class="chips">${chip('all', 'All', all.length)}${chip('in_review', 'In review', cnt('in_review'))}${chip('changes', 'Changes requested', cnt('changes'))}${chip('approved', 'Approved', cnt('approved'))}${cnt('empty') ? chip('empty', 'No cut yet', cnt('empty')) : ''}</div>
           <form data-form="psearch" class="mini-search">${ic('search')}<input name="q" value="${esc(q)}" placeholder="Filter projects" aria-label="Filter projects"></form>
@@ -369,12 +376,14 @@
               <div class="progress-row"><span>Feedback resolved across all versions</span><b>${res}/${all}</b></div>
               <div class="bar"><i style="width:${all ? (res / all) * 100 : 0}%"></i></div>
             </div>
+            ${CF.charts ? CF.charts.heat(p, v) : ''}
             <div class="card">
               <div class="card-head"><h2>Recent activity</h2></div>
               <ul class="activity">${p.activity.slice(0, 10).map((a) => `<li>${avatar(a.userId, 'sm')}<p><b>${esc(S.user(a.userId).name)}</b> ${esc(a.text)}<small>${rel(a.at)}</small></p></li>`).join('') || '<li class="muted">No activity yet.</li>'}</ul>
             </div>
           </div>
           <div class="stack">
+            ${CF.charts ? CF.charts.versions(p) : ''}
             <div class="card">
               <div class="card-head"><h2>Reviewers</h2><a class="btn sm ghost" href="#/p/${p.id}/team">Manage</a></div>
               <ul class="people">${p.members.map((m) => {
@@ -440,7 +449,7 @@
             <div class="card">
               <div class="card-head"><h2>Fixed in this version</h2><span class="muted small">${opens.length} open on ${prev ? 'V' + prev.n : '—'}</span></div>
               ${opens.length ? `<p class="muted small">Tick the comments this cut addresses. They are resolved when you publish.</p>
-                <ul class="fixlist">${opens.map((c) => `<li><label><input type="checkbox" name="fix" value="${c.id}"><span class="tc">${CF.tc(c.frame, prev.fps)}</span><span>${esc(CF.clip(c.text, 90))}<small>${esc(S.user(c.authorId).name)} ${pri(c.priority)}</small></span></label></li>`).join('')}</ul>
+                <ul class="fixlist">${opens.map((c) => `<li><label><input type="checkbox" name="fix" value="${c.id}"><span class="tc">${CF.tcSpan(c, prev.fps)}</span><span>${esc(CF.clip(c.text, 90))}<small>${esc(S.user(c.authorId).name)} ${pri(c.priority)}</small></span></label></li>`).join('')}</ul>
                 <button class="btn sm ghost" type="button" data-act="checkAll">Select all</button>` : '<p class="muted small">No open comments on the previous version.</p>'}
             </div>
             <div class="card">
@@ -626,7 +635,7 @@
       title: 'Edit checklist',
       html: shell(`
         <div class="page-head"><div><h1>Edit checklist</h1><p class="muted">${vf === 'all' ? 'All versions' : esc(S.version(p, vf).name)} · ${scope.length - done} open of ${scope.length} comment${scope.length === 1 ? '' : 's'}</p></div>
-          <div class="row"><button class="btn" data-act="exportCsv" type="button">${ic('download')} Export CSV</button>${S.can(p, me.id, 'upload') ? `<a class="btn primary" href="#/p/${p.id}/upload">${ic('upload')} Upload Version ${p.versions.length + 1}</a>` : ''}</div></div>
+          <div class="row"><button class="btn" data-act="exportMenu" type="button" aria-haspopup="menu">${ic('download')} Export</button>${S.can(p, me.id, 'upload') ? `<a class="btn primary" href="#/p/${p.id}/upload">${ic('upload')} Upload Version ${p.versions.length + 1}</a>` : ''}</div></div>
         <div class="bar big"><i style="width:${scope.length ? (done / scope.length) * 100 : 0}%"></i></div>
         <p class="muted small mt-s">${done} of ${scope.length} done</p>
         <div class="grid-2 wide-left">
@@ -643,7 +652,7 @@
               const v = S.version(p, c.versionId);
               return `<li class="${c.status}">
                 <label class="cb"><input type="checkbox" data-change="toggleDone" data-id="${c.id}" ${c.status === 'resolved' ? 'checked' : ''} ${canResolve || c.assigneeId === me.id ? '' : 'disabled'} aria-label="Mark done"><span></span></label>
-                <a class="tc" href="#/p/${p.id}/review/${v.id}?c=${c.id}" title="Open at this frame">${CF.tc(c.frame, v.fps)}</a>
+                <a class="tc" href="#/p/${p.id}/review/${v.id}?c=${c.id}" title="Open at this frame">${CF.tcSpan(c, v.fps)}</a>
                 <div class="ck-body"><p>${fmtText(c.text, p)}</p><small>${esc(S.user(c.authorId).name)} · V${v.n} · ${rel(c.createdAt)}${c.replies.length ? ` · ${c.replies.length} repl${c.replies.length === 1 ? 'y' : 'ies'}` : ''}${c.annotation && c.annotation.length ? ' · drawing' : ''}</small></div>
                 <div class="ck-meta">${c.assigneeId ? avatar(c.assigneeId, 'sm') : '<span class="muted small">Unassigned</span>'}${pri(c.priority)}</div>
               </li>`;
@@ -660,9 +669,16 @@
       actions: {
         qset(el) { location.hash = setQ(el.dataset.k, el.value); },
         toggleDone(el) { const c = S.comment(p, el.dataset.id); S.setCommentStatus(p, c, el.checked ? 'resolved' : 'open', me.id); },
+        exportMenu(el) {
+          CF.popmenu(el, `<button role="menuitem" data-act="exportMarkers" type="button">${ic('flag')} Markers for Resolve or Premiere</button>
+            <a role="menuitem" href="#/p/${p.id}/report${vf === 'all' ? '' : '/' + vf}">${ic('film')} Review report with frames</a>
+            <button role="menuitem" data-act="exportCsv" type="button">${ic('list')} Spreadsheet (CSV)</button>`);
+        },
+        exportMarkers() { CF.closeMenus(); CF.markersDialog(p, vf); },
         exportCsv() {
-          const rows = [['Version', 'Timecode', 'Frame', 'Status', 'Priority', 'Author', 'Assignee', 'Comment', 'Replies', 'Created']];
-          scope.forEach((c) => { const v = S.version(p, c.versionId); rows.push([v.name, CF.tc(c.frame, v.fps), c.frame, c.status, c.priority, S.user(c.authorId).name, c.assigneeId ? S.user(c.assigneeId).name : '', c.text, c.replies.map((r) => S.user(r.authorId).name + ': ' + r.text).join(' | '), new Date(c.createdAt).toISOString()]); });
+          CF.closeMenus();
+          const rows = [['Version', 'Timecode', 'End timecode', 'Frame', 'Status', 'Priority', 'Author', 'Assignee', 'Comment', 'Replies', 'Created']];
+          scope.forEach((c) => { const v = S.version(p, c.versionId); rows.push([v.name, CF.tc(c.frame, v.fps), c.endFrame != null ? CF.tc(c.endFrame, v.fps) : '', c.frame, c.status, c.priority, S.user(c.authorId).name, c.assigneeId ? S.user(c.assigneeId).name : '', c.text, c.replies.map((r) => S.user(r.authorId).name + ': ' + r.text).join(' | '), new Date(c.createdAt).toISOString()]); });
           download(`${p.name.replace(/\W+/g, '-')}-checklist.csv`, rows.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
         },
       },
@@ -823,7 +839,7 @@
           const lines = [`CutFlow approval record`, ``, `Project: ${p.name}`, `Client: ${p.client || '-'}`, `Version: ${v.name} (${v.width}x${v.height}, ${v.fps} fps, ${fmtDur(v.duration)})`,
             `Approved by: ${S.user(v.approvedBy).name} <${S.user(v.approvedBy).email}>`, `Approved at: ${new Date(v.approvedAt).toISOString()}`, v.approvalNote ? `Note: ${v.approvalNote}` : '', ``, `Sections:`,
             ...v.sections.map((s) => `  - ${s.name} ${CF.tc(s.start * v.fps, v.fps)}-${CF.tc(s.end * v.fps, v.fps)}: ${s.status}${s.by ? ` by ${S.user(s.by).name} at ${new Date(s.at).toISOString()}` : ''}`),
-            ``, `Comments: ${vc.length} total, ${vc.length - openV} resolved, ${openV} open`, ...vc.map((c) => `  [${CF.tc(c.frame, v.fps)}] ${c.status.toUpperCase()} ${S.user(c.authorId).name}: ${c.text}`)];
+            ``, `Comments: ${vc.length} total, ${vc.length - openV} resolved, ${openV} open`, ...vc.map((c) => `  [${CF.tcSpan(c, v.fps)}] ${c.status.toUpperCase()} ${S.user(c.authorId).name}: ${c.text}`)];
           download(`${p.name.replace(/\W+/g, '-')}-${v.name.replace(/\W+/g, '-')}-approval.txt`, lines.filter((x) => x !== '').join('\n'));
         },
       },
