@@ -1,7 +1,7 @@
 /* CutFlow service worker: keeps the app working offline once it has been opened.
    App files: served from cache, refreshed in the background. Google Fonts: cached on first use. */
-const VERSION = 'cutflow-v3'; // bump whenever app files change, so every file updates together
-const APP = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css',
+const VERSION = 'cutflow-v4'; // bump whenever app files change, so every file updates together
+const APP = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'neon.html', 'css/neon.css', 'js/charts.js',
   'js/store.js', 'js/seed.js', 'js/player.js', 'js/ui.js', 'js/views.js', 'js/review.js', 'js/extras.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

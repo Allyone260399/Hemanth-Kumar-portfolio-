@@ -426,7 +426,7 @@ input.tcd.edit { width: 130px; height: 34px !important; padding: 0 10px !importa
   .stats { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 980px) {
-  .grid-2, .grid-2.wide-left { grid-template-columns: 1fr; }
+  .grid-2, .grid-2.wide-left { grid-template-columns: minmax(0, 1fr); }
   .auth { grid-template-columns: 1fr; }
   .auth-hero { padding: 40px 24px; }
   .search { width: 200px; }
@@ -527,3 +527,5 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
   .report { border: 0; box-shadow: none; padding: 0; max-width: none; }
   .report * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+/* A range timecode wraps onto two lines on phones, so the comment keeps its width. */
+@media (max-width: 860px) { .checklist .tc { white-space: normal; width: min-content; } }
