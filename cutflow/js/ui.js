@@ -231,6 +231,7 @@
       const m = path.match(r.re);
       const ctx = { params: m.slice(1), query, me };
       current = r.fn(ctx) || {};
+      if (CF.decorate) CF.decorate(current, ctx, path); // a design page may rework the markup (cinema.html)
       const app = $('#root');
       if (current.html != null) {
         app.innerHTML = current.html;
@@ -303,7 +304,8 @@
     popmenu(el, `<div class="pm-head">${avatar(me)}<div><b>${esc(me.name)}</b><small>@${esc(me.username)}</small></div></div>
       <a href="#/tasks" role="menuitem">${ic('checks')} My tasks</a>
       <a href="#/settings" role="menuitem">${ic('gear')} Settings and password</a>
-      <a href="${CF.charts ? 'index.html' : 'neon.html'}#/projects" role="menuitem">${ic('layers')} ${CF.charts ? 'Switch to classic design' : 'Try the new design'}</a>
+      <div class="pm-label">Design</div>
+      ${[['index.html', 'Classic', !CF.charts && !CF.cinema], ['neon.html', 'Neon', CF.charts], ['cinema.html', 'Cinema', CF.cinema]].map(([f, l, on]) => `<a href="${f}#/projects" role="menuitem" ${on ? 'aria-current="true"' : ''}>${ic(on ? 'check' : 'layers')} ${l}</a>`).join('')}
       <hr><button role="menuitem" data-act="switchAccount" type="button">${ic('users')} Switch account</button>
       <button role="menuitem" data-act="signOut" type="button">${ic('logout')} Sign out</button>`);
   };

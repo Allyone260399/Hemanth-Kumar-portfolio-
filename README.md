@@ -36,7 +36,8 @@ A working build of the design. Open `cutflow/index.html` through a local server 
 - **Approvals**: approve or request changes section by section, sign off a version, download an approval record
 - **Team and review links**: roles (Owner, Editor, Reviewer, Viewer), guest review links with comment and approve permissions and expiry
 - **Notifications** and **Settings** (profile, playback, export, import, erase)
-- **New design** (`cutflow/neon.html`): the same app and data on a dark dashboard design, with charts for feedback over time, by project, by version and across the cut. Switch between the two designs in the account menu
+- **New design** (`cutflow/neon.html`): the same app and data on a dark dashboard design, with charts for feedback over time, by project, by version and across the cut. Switch between the designs in the account menu
+- **Cinema design** (`cutflow/cinema.html`): the "Cinema v2" screens from the Figma file, on the same app and data: a film-edge navigation rail, clapperboard project cards, a filmstrip timeline, a wipe compare for versions and a signed approval sheet
 - Keyboard: Space play, ←/→ one frame, Shift+←/→ one second, [ ] previous or next comment, C comment, I/O start or end a range, A draw, ? all shortcuts
 
 Everything is stored in the browser: project data in localStorage, uploaded videos in IndexedDB. There is no server, so accounts, projects and review links exist only in the browser that created them. Because the data sits in the browser, passwords keep people out of each other's accounts in the app but do not protect against someone who can open the browser's developer tools. Use "Switch account" in the account menu, or another tab, to work as a different person. Videos must be in a format the browser can play (MP4 H.264 or WebM). Browsers cannot read a file's frame rate, so you choose it on upload.
