@@ -1,0 +1,4 @@
+# GitHub Pages settings. The phone app projects are not part of the website, and
+# mobile/ios holds a link into node_modules that stops the Pages build when it is read.
+exclude:
+  - mobile
