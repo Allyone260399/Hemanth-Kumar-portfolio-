@@ -14,7 +14,7 @@ I turn scattered feedback into clear, frame-accurate review flows. Before moving
 A video review tool where every comment is pinned to an exact frame and version.
 - Solo project, Aug to Dec 2026: research, UX, UI and prototypes
 - Survey of 24 video editors and creators, plus 6 interviews
-- 38 screens, desktop and mobile prototypes
+- 39 screens, desktop and mobile prototypes
 - Usability test planned, not yet run
 
 [CutFlow in Figma](https://www.figma.com/design/cqUiabB5Op3H8QDhHswOFk/cutflow-desing)
