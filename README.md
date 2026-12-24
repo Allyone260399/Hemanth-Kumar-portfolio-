@@ -45,6 +45,9 @@ Everything is stored in the browser: project data in localStorage, uploaded vide
 #### CutFlow on Android and iPhone (`mobile/`)
 CutFlow also ships as native Android and iPhone apps built with Capacitor from the same `cutflow/` code. GitHub Actions builds an Android APK and an iPhone app on every change; download them from the **CutFlow mobile apps** run on the Actions tab. In a phone browser, CutFlow can also be added to the home screen and works offline. See [`mobile/README.md`](mobile/README.md) for installing, building and publishing.
 
+### Nibblings: a walk-and-collect game (`nibblings/`)
+An original browser game: walk an endless little town, toss buns to hungry creatures to befriend them, restock at bakeries and fill a field book of 12 species. Open `nibblings/index.html`. Tap or use the arrow keys to walk, or turn on GPS to walk for real (needs https). One file, no build step; the game is saved in the browser.
+
 ### TakeOne: mobile video editor (`takeone/`, `takeone-mobile/`)
 An Android video editor that brings my production skills into one app: shoot, cut, grade, add effects and export.
 
