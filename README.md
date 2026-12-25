@@ -48,6 +48,9 @@ CutFlow also ships as native Android and iPhone apps built with Capacitor from t
 ### Nibblings: a walk-and-collect game (`nibblings/`)
 An original browser game: walk an endless little town, toss buns to hungry creatures to befriend them, restock at bakeries and fill a field book of 12 species. Open `nibblings/index.html`. Tap or use the arrow keys to walk, or turn on GPS to walk for real (needs https). One file, no build step; the game is saved in the browser.
 
+### Lamplight Ladder: a Game Boy Advance game (`lamplight-gba/`)
+An original GBA game written in C: befriend creatures in a small canal city by day, and climb a ladder of six rivals at night in real-time bouts. Open `lamplight-gba/lamplight-ladder.gba` in an emulator such as mGBA. Controls and build steps are in [its README](lamplight-gba/README.md).
+
 ### TakeOne: mobile video editor (`takeone/`, `takeone-mobile/`)
 An Android video editor that brings my production skills into one app: shoot, cut, grade, add effects and export.
 
