@@ -3,32 +3,39 @@ const N = window.N = {};
 {
 const T = THREE, {PI, sin, cos, sqrt, floor, max, min, random} = Math;
 
-/* ---------- types: each one is strong against the next ---------- */
+/* ---------- types: each one is strong against two others and weak to two ---------- */
 N.TYPES = {
-  stone: {name: 'Stone', c: '#a9855f', beats: 'wind'},
-  wind: {name: 'Wind', c: '#6f8fe0', beats: 'leaf'},
-  leaf: {name: 'Leaf', c: '#4aa564', beats: 'water'},
-  water: {name: 'Water', c: '#2f93d8', beats: 'ember'},
-  ember: {name: 'Ember', c: '#e8693a', beats: 'stone'}
+  stone: {name: 'Stone', c: '#a9855f', beats: ['wind', 'water']},
+  wind: {name: 'Wind', c: '#6f8fe0', beats: ['leaf', 'ember']},
+  leaf: {name: 'Leaf', c: '#4aa564', beats: ['water', 'stone']},
+  water: {name: 'Water', c: '#2f93d8', beats: ['ember', 'wind']},
+  ember: {name: 'Ember', c: '#e8693a', beats: ['stone', 'leaf']}
 };
 
-/* ---------- species: two forms each ---------- */
+N.strong = t => N.TYPES[t].beats; N.weak = t => Object.keys(N.TYPES).filter(k => N.TYPES[k].beats.includes(t));
+
+/* ---------- species. size: height in metres and weight in kilos for each form; grow: candy for each evolution ---------- */
 N.KIN = [
-  {id: 'snailbox', names: ['Snailbox', 'Snailgram'], type: 'stone', home: 'street', w: 10, rate: .5, st: [118, 130, 150], grow: 25, moves: ['Stamp', 'Express Post'], note: ['Carries a postbox for a shell. Every letter inside is addressed to itself.', 'Delivers anywhere in the world, given a few years.']},
-  {id: 'kettlit', names: ['Kettlit', 'Samovark'], type: 'ember', home: 'street', w: 10, rate: .5, st: [128, 108, 128], grow: 25, moves: ['Scald', 'Boil Over'], note: ['Whistles when it is happy. Never quite cools down.', 'Keeps a whole street warm in winter and expects to be thanked.']},
-  {id: 'tilecat', names: ['Tilecat', 'Chimneow'], type: 'stone', home: 'street', w: 7, rate: .4, st: [146, 112, 120], grow: 50, moves: ['Pounce', 'Roof Slide'], note: ['Naps on warm roofs until it looks exactly like one.', 'The smoke is only for show. Probably.']},
-  {id: 'brolly', names: ['Brolly', 'Paragale'], type: 'wind', home: 'street', w: 7, rate: .4, st: [140, 104, 116], grow: 50, moves: ['Gust', 'Downpour'], note: ['Hangs from awnings when closed. Opens at the first drop.', 'Rides storms from town to town and never pays for the train.']},
-  {id: 'mossum', names: ['Mossum', 'Blossum'], type: 'leaf', home: 'park', w: 10, rate: .5, st: [112, 122, 146], grow: 25, moves: ['Tail Slap', 'Bloom Burst'], note: ['Plays dead so well that moss grew on it.', 'Bees follow it around. It pretends not to notice.']},
-  {id: 'acornel', names: ['Acornel', 'Generoak'], type: 'leaf', home: 'park', w: 9, rate: .45, st: [132, 128, 118], grow: 50, moves: ['Salute', 'Nut Barrage'], note: ['Commands an army of zero. Salutes the squirrels anyway.', 'Promoted for bravery during a very windy autumn.']},
-  {id: 'bumbell', names: ['Bumbell', 'Carillobee'], type: 'wind', home: 'park', w: 7, rate: .4, st: [150, 100, 108], grow: 50, moves: ['Buzz', 'Grand Chime'], note: ['Rings on the hour, every flower.', 'Plays three notes at once. Knows only one song.']},
-  {id: 'toadle', names: ['Toadle', 'Toadlord'], type: 'leaf', home: 'park', w: 6, rate: .38, st: [124, 134, 150], grow: 50, moves: ['Lick', 'Spore Cloud'], note: ['The hat is not a hat. Do not ask about the hat.', 'Rules a kingdom of about four square metres.']},
-  {id: 'puddlop', names: ['Puddlop', 'Fountop'], type: 'water', home: 'water', w: 11, rate: .5, st: [120, 116, 142], grow: 25, moves: ['Splash', 'Geyser'], note: ['A puddle that decided to come along.', 'Coins thrown at it are kept and never returned.']},
-  {id: 'reedle', names: ['Reedle', 'Marshquill'], type: 'water', home: 'water', w: 8, rate: .42, st: [144, 110, 122], grow: 50, moves: ['Peck', 'Reed Storm'], note: ['Stands very still and hopes you count it as a plant.', 'Writes long letters to the tide.']},
-  {id: 'lampmoth', names: ['Lampmoth', 'Chandelmoth'], type: 'ember', home: 'street', w: 2.2, rare: 1, rate: .22, st: [176, 126, 140], grow: 80, moves: ['Flicker', 'Nova'], note: ['Went looking for the light and became it.', 'Ballrooms have been built around it.']},
-  {id: 'moonkoi', names: ['Moonkoi', 'Eclipskoi'], type: 'water', home: 'water', w: 2, rare: 1, rate: .2, st: [170, 140, 156], grow: 80, moves: ['Ripple', 'Moon Tide'], note: ['Swims up to the reflection of the moon every night to check on it.', 'Twice a year it blocks out the sun, politely.']}
+  {id: 'sprole', names: ['Sprole', 'Trowmole', 'Conservamole'], starter: 1, cat: 'Flowerpot', size: [[.4, 4.1], [.8, 19], [1.9, 140]], type: 'leaf', home: 'park', w: 1.6, rate: .32, st: [122, 126, 136], grow: [25, 75], moves: ['Trowel Jab', 'Root Riot'], note: ['Wears a flowerpot so nobody steps on it. It has named the sprout.', 'Digs perfectly straight rows and gets upset if you walk on them.', 'Keeps a summer garden on its back all winter. Please wipe your feet.']},
+  {id: 'embear', names: ['Embear', 'Grizzle', 'Bearnace'], starter: 1, cat: 'Stove', size: [[.5, 9.5], [1.2, 72], [2.3, 310]], type: 'ember', home: 'street', w: 1.6, rate: .32, st: [136, 116, 130], grow: [25, 75], moves: ['Cinder Paw', 'Flue Blast'], note: ['The stove in its belly is always lit. Very popular on cold mornings.', 'Makes toast on its tummy and never shares the crusts.', 'When it snores, both chimneys whistle and the snow melts for miles.']},
+  {id: 'hippail', names: ['Hippail', 'Hippotub', 'Hippotanker'], starter: 1, cat: 'Bucket', size: [[.4, 12], [1.1, 130], [2.6, 940]], type: 'water', home: 'water', w: 1.6, rate: .32, st: [118, 122, 150], grow: [25, 75], moves: ['Splosh', 'High Tide'], note: ['Climbed into a bucket as a baby and has refused to come out since.', 'Sings in the bath. The bath comes too.', 'Harbours send for it when the tugboats are tired.']},
+  {id: 'snailbox', names: ['Snailbox', 'Snailgram'], cat: 'Letterbox', size: [[.9, 41], [1.3, 88]], type: 'stone', home: 'street', w: 10, rate: .5, st: [118, 130, 150], grow: [25], moves: ['Stamp', 'Express Post'], note: ['Carries a postbox for a shell. Every letter inside is addressed to itself.', 'Delivers anywhere in the world, given a few years.']},
+  {id: 'kettlit', names: ['Kettlit', 'Samovark'], cat: 'Kettle', size: [[.4, 3.2], [.9, 14]], type: 'ember', home: 'street', w: 10, rate: .5, st: [128, 108, 128], grow: [25], moves: ['Scald', 'Boil Over'], note: ['Whistles when it is happy. Never quite cools down.', 'Keeps a whole street warm in winter and expects to be thanked.']},
+  {id: 'tilecat', names: ['Tilecat', 'Chimneow'], cat: 'Rooftop', size: [[.5, 6.5], [1.1, 38]], type: 'stone', home: 'street', w: 7, rate: .4, st: [146, 112, 120], grow: [50], moves: ['Pounce', 'Roof Slide'], note: ['Naps on warm roofs until it looks exactly like one.', 'The smoke is only for show. Probably.']},
+  {id: 'brolly', names: ['Brolly', 'Paragale'], cat: 'Umbrella', size: [[.6, 1.1], [1.4, 5.5]], type: 'wind', home: 'street', w: 7, rate: .4, st: [140, 104, 116], grow: [50], moves: ['Gust', 'Downpour'], note: ['Hangs from awnings when closed. Opens at the first drop.', 'Rides storms from town to town and never pays for the train.']},
+  {id: 'mossum', names: ['Mossum', 'Blossum'], cat: 'Moss', size: [[.5, 4.8], [.9, 16]], type: 'leaf', home: 'park', w: 10, rate: .5, st: [112, 122, 146], grow: [25], moves: ['Tail Slap', 'Bloom Burst'], note: ['Plays dead so well that moss grew on it.', 'Bees follow it around. It pretends not to notice.']},
+  {id: 'acornel', names: ['Acornel', 'Generoak'], cat: 'Acorn', size: [[.4, 2.7], [1.2, 45]], type: 'leaf', home: 'park', w: 9, rate: .45, st: [132, 128, 118], grow: [50], moves: ['Salute', 'Nut Barrage'], note: ['Commands an army of zero. Salutes the squirrels anyway.', 'Promoted for bravery during a very windy autumn.']},
+  {id: 'bumbell', names: ['Bumbell', 'Carillobee'], cat: 'Bell', size: [[.4, 3.9], [.8, 27]], type: 'wind', home: 'park', w: 7, rate: .4, st: [150, 100, 108], grow: [50], moves: ['Buzz', 'Grand Chime'], note: ['Rings on the hour, every flower.', 'Plays three notes at once. Knows only one song.']},
+  {id: 'toadle', names: ['Toadle', 'Toadlord'], cat: 'Mushroom', size: [[.3, 1.8], [1, 33]], type: 'leaf', home: 'park', w: 6, rate: .38, st: [124, 134, 150], grow: [50], moves: ['Lick', 'Spore Cloud'], note: ['The hat is not a hat. Do not ask about the hat.', 'Rules a kingdom of about four square metres.']},
+  {id: 'puddlop', names: ['Puddlop', 'Fountop'], cat: 'Puddle', size: [[.4, 5], [1.1, 60]], type: 'water', home: 'water', w: 11, rate: .5, st: [120, 116, 142], grow: [25], moves: ['Splash', 'Geyser'], note: ['A puddle that decided to come along.', 'Coins thrown at it are kept and never returned.']},
+  {id: 'reedle', names: ['Reedle', 'Marshquill'], cat: 'Reed', size: [[.8, 3.4], [1.5, 12]], type: 'water', home: 'water', w: 8, rate: .42, st: [144, 110, 122], grow: [50], moves: ['Peck', 'Reed Storm'], note: ['Stands very still and hopes you count it as a plant.', 'Writes long letters to the tide.']},
+  {id: 'lampmoth', names: ['Lampmoth', 'Chandelmoth'], cat: 'Lantern', size: [[.7, .9], [1.6, 7.7]], type: 'ember', home: 'street', w: 2.2, rare: 1, rate: .22, st: [176, 126, 140], grow: [80], moves: ['Flicker', 'Nova'], note: ['Went looking for the light and became it.', 'Ballrooms have been built around it.']},
+  {id: 'moonkoi', names: ['Moonkoi', 'Eclipskoi'], cat: 'Moonlight', size: [[.9, 11], [2.1, 64]], type: 'water', home: 'water', w: 2, rare: 1, rate: .2, st: [170, 140, 156], grow: [80], moves: ['Ripple', 'Moon Tide'], note: ['Swims up to the reflection of the moon every night to check on it.', 'Twice a year it blocks out the sun, politely.']}
 ];
 N.kin = id => N.KIN.find(k => k.id === id);
-N.stats = (k, f) => k.st.map(v => Math.round(v * (f ? 1.38 : 1)));
+N.FORMS = N.KIN.flatMap(k => k.names.map((n, f) => ({k, f}))); // the field book, in order
+N.last = k => k.names.length - 1;
+N.stats = (k, f) => k.st.map(v => Math.round(v * (k.starter ? [1, 1.24, 1.55] : [1, 1.38])[f]));
 N.cpm = lv => .13 * sqrt(lv);
 N.cp = m => { const s = N.stats(N.kin(m.k), m.f), c = N.cpm(m.lv); return max(10, floor((s[0] + m.iv[0]) * sqrt(s[1] + m.iv[1]) * sqrt(s[2] + m.iv[2]) * c * c / 10)); };
 N.hp = m => max(10, floor((N.stats(N.kin(m.k), m.f)[2] + m.iv[2]) * N.cpm(m.lv)));
@@ -95,6 +102,81 @@ class Kit {
 /* ---------- the creatures: about one unit tall, facing +z ---------- */
 const petals = (k, c, x, y, z, r, tilt = 0) => { for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; k.bit(c, x + cos(a) * r, y + sin(a) * r * cos(tilt), z + sin(a) * r * sin(tilt), r * .62, r * .62, r * .4); } k.bit('#ffd23f', x, y, z + r * .2, r * .45); };
 const ART = {
+  sprole(k, g) { // a mole and its flowerpot
+    const c = ['#8a6152', '#7b5348', '#6d4840'][g], e = '#f4dcc3', p = '#ff9aa8', clay = '#dc7a4b', dark = '#b95a32', leaf = ['#6cbc55', '#4aa04e', '#8bd05f'];
+    const pot = (x, y, z, s, r = [0, 0, 0]) => { const m = mtx([x, y, z], [s, s, s], r), put = (geo, col, pos = [0, 0, 0], sc, ro) => k.parts[k.at].push({g: geo, c: col, m: m.clone().multiply(mtx(pos, sc, ro))}); put(new T.LatheGeometry([[0, 0], [.33, 0], [.36, .02], [.36, .11], [.33, .13], [.3, .13], [.215, .4], [.19, .42], [.08, .42], [.06, .39], [0, .39]].map(a => new T.Vector2(...a)), 28), clay); put(new T.TorusGeometry(.262, .018, 8, 28), g ? '#fff2df' : dark, [0, .25, 0], [1, 1, 1], [PI / 2, 0, 0]); };
+    const leafy = (x, y, z, s, a, tilt = .5, col = leaf[0]) => k.add(SPH, col, [x + sin(a) * s * .75, y + s * .35, z + cos(a) * s * .75], [s * .42, s * .1, s * .8], [-tilt, a, 0]);
+    const paw = (s, x, y, z, r, blade) => { k.ball(p, s * x, y, z, r, r * .62, r * 1.05, [.3, 0, 0]); for (let i = -1; i <= 1; i++) blade ? 0 : k.bit('#fff6ea', s * x + i * r * .55, y - r * .12, z + r * 1.05, r * .2, r * .2, r * .4); if (blade) k.add(new T.CylinderGeometry(.001, blade * .42, blade, 4), '#c9d6dd', [s * x, y - blade * .12, z + r + blade * .42], [1, 1, .32], [PI / 2 + .35, 0, 0]).cyl('#ffd23f', s * x, y, z + r * .95, r * .55, r * .55, r * .3, [PI / 2, 0, 0]); };
+    if (g < 2) {
+      const u = g ? 1.12 : 1, y = g ? .12 : 0; k.ball(c, 0, .32 + y * .6, 0, .31 * u, .32 * u, .28 * u).ball(e, 0, .27 + y * .6, .12, .22 * u, .22 * u, .19 * u).ball(c, 0, .55 + y, .04, .29, .25, .26);
+      for (const s of [-1, 1]) { k.ball(p, s * .15 * u, .045, .13, .1, .05, .15); if (!g) paw(s, .31, .33, .16, .1); }
+      k.ball(e, 0, .5 + y, .22, .15, .11, .12).ball(p, 0, .545 + y, .345, .062, .052, .05).eyes(.145, .6 + y, .235, .05, .4).smile(.475 + y, .335, .04).cheeks(.22, .52 + y, .21, '#ff8d7a'); for (let i = -1; i < 2; i += 2) k.tube('#5b3a30', [[i * .1, .5 + y, .31], [i * .27, .52 + y, .3]], .006);
+      pot(0, .68 + y, .0, g ? 1.02 : .98, [-.1, 0, g ? 0 : .06]);
+      if (!g) { k.tube(leaf[1], [[-.02, 1.06, -.04], [-.03, 1.16, -.04], [0, 1.24, -.03]], .022); leafy(0, 1.2, -.03, .2, 1.35, .35); leafy(0, 1.2, -.03, .17, -1.7, .45, leaf[2]); }
+      else { for (let i = 0; i < 9; i++) leafy(0, 1.17 + (i % 3) * .03, -.05, .24, i * .7, .3 + (i % 3) * .35, leaf[i % 3]); petals(k, '#fff', .04, 1.36, .06, .075, -.5); for (const s of [-1, 1]) { k.tube(c, [[s * .25, .5, .04], [s * .42, .42, .12], [s * .4, .36, .24]], .075); paw(s, .4, .35, .27, .11, .34); } for (let i = 0; i < 9; i++) leafy(0, .5, .05, .3, -2 + i * .5, -.25, leaf[i % 2]); }
+    } else {
+      k.ball(c, 0, .47, -.14, .5, .43, .54).ball(e, 0, .36, .2, .34, .28, .3).ball(c, 0, .62, .42, .31, .27, .28).ball(e, 0, .55, .62, .17, .12, .12).ball(p, 0, .6, .745, .07, .06, .055).eyes(.155, .68, .62, .05, .4).smile(.525, .735, .045).cheeks(.24, .59, .59, '#ff8d7a'); for (let i = -1; i < 2; i += 2) { k.box('#4a2f28', i * .15, .765, .64, .12, .026, .04, [0, i * .3, -i * .18], .01); k.ball('#fff2df', i * .11, .48, .68, .1, .045, .05, [0, 0, -i * .45]); }
+      pot(0, .8, .36, .86, [.12, 0, 0]); for (let i = 0; i < 6; i++) leafy(0, 1.14, .4, .17, i * 1.05, .5, leaf[i % 3]);
+      for (const s of [-1, 1]) { k.ball(c, s * .32, .12, -.42, .17, .14, .2).ball(p, s * .32, .05, -.28, .13, .05, .13).tube(c, [[s * .4, .5, .16], [s * .58, .36, .32], [s * .52, .2, .46]], .115); paw(s, .52, .2, .52, .16, .5); }
+      k.cyl(clay, 0, .8, -.32, .47, .4, .16, [0, 0, 0], 28).ring('#fff2df', 0, .88, -.32, .46, .035, [PI / 2, 0, 0]).cyl('#5a3a2a', 0, .875, -.32, .44, .44, .03, [0, 0, 0], 28);
+      const R = .44; for (let i = 0; i < 4; i++) k.ring('#eef7f2', 0, .9, -.32, R, .017, [0, i * PI / 4, 0], PI); k.ring('#eef7f2', 0, .9 + R * .5, -.32, R * .866, .015, [PI / 2, 0, 0]).ball('#ffd23f', 0, .9 + R + .03, -.32, .045, .06, .045);
+      for (let i = 0; i < 12; i++) { const a = i * 2.4, q = .08 + (i % 4) * .075; k.bit(leaf[i % 3], sin(a) * q, .95 + (i % 3) * .07, -.32 + cos(a) * q, .1, .11, .1); } petals(k, '#ff8fb8', .16, 1.1, -.12, .06, -.5); petals(k, '#fff', -.18, 1.13, -.2, .055, -.5); petals(k, '#c79bff', .03, 1.22, -.34, .06, -1); for (const [x, y, z] of [[.24, 1.03, -.3], [-.1, 1.04, -.02], [-.26, 1.0, -.42]]) k.bit('#ee4b3a', x, y, z, .045);
+      k.part('dome', [0, .9, -.32], 'glass').dome('#d8f6f2', 0, .9, -.32, R, R, R);
+    }
+    k.part('tail', [0, .2, -.26]).tube(p, g < 2 ? [[0, .2, -.24], [.04, .16, -.36], [.1, .2, -.44]] : [[0, .3, -.62], [.05, .24, -.76], [.13, .3, -.86]], .028);
+  },
+  embear(k, g) { // a bear with a stove for a belly
+    const c = ['#7d7089', '#6a5e78', '#574c66'][g], d = '#2f2938', e = '#f5dcc2', o = '#ff8a3d', iron = '#8f8a9c', brass = '#ffc23c';
+    const head = (y, z, s) => { k.ball(c, 0, y, z, .31 * s, .27 * s, .27 * s).ball(e, 0, y - .07 * s, z + .2 * s, .15 * s, .11 * s, .12 * s).ball('#22101f', 0, y - .015 * s, z + .315 * s, .05 * s, .038 * s, .03 * s); for (const a of [-1, 1]) { k.ball(c, a * .23 * s, y + .21 * s, z - .02, .1 * s, .1 * s, .065 * s).ball(o, a * .23 * s, y + .205 * s, z + .025 * s, .06 * s, .06 * s, .045 * s); } k.eyes(.135 * s, y + .05 * s, z + .235 * s, .048 * s, .4).smile(y - .09 * s, z + .315 * s, .04 * s).cheeks(.225 * s, y - .04 * s, z + .19 * s, '#ff7a55'); };
+    const stove = (y, z, r, bars) => { k.cyl(iron, 0, y, z, r * 1.16, r * 1.22, .08, [PI / 2, 0, 0], 28).ring('#b9b4c6', 0, y, z + .045, r * 1.06, .022).cyl(d, 0, y, z + .035, r, r, .03, [PI / 2, 0, 0], 28); for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2 + .5; k.bit(brass, cos(a) * r * 1.12, y + sin(a) * r * 1.12, z + .055, .018); } for (let i = 0; i < bars; i++) { const x = (i - (bars - 1) / 2) * r * 1.5 / bars; k.cyl(d, x, y, z + .085, .014, .014, 1.75 * sqrt(r * r - x * x)); } k.box(brass, r * 1.18, y, z + .06, .05, .1, .05, [0, 0, 0], .02);
+      const at = k.at; k.part('glow', [0, y, z], 'glow').cyl('#ff7a2a', 0, y, z + .055, r * .9, r * .9, .01, [PI / 2, 0, 0], 28); for (let i = -1; i <= 1; i++) k.ball('#ffc23c', i * r * .42, y - r * .28 + (i ? 0 : r * .12), z + .065, r * .24, r * (i ? .42 : .62), .012); k.ball('#fff3b0', 0, y - r * .3, z + .075, r * .16, r * .34, .01); k.part(at); };
+    const pipe = (x, y, z, h, r) => { k.cyl(iron, x, y + h / 2, z, r, r, h).ring(d, x, y + h * .35, z, r * 1.05, .02, [PI / 2, 0, 0]).cyl(d, x, y + h + .02, z, r * 1.35, r * 1.2, .06).add(new T.ConeGeometry(r * 1.7, .1, 16), iron, [x, y + h + .16, z]); for (const s of [-1, 1]) k.cyl(d, x + s * r * .9, y + h + .08, z, .012, .012, .1); };
+    if (g === 0) {
+      k.ball(c, 0, .33, 0, .33, .33, .29); stove(.32, .24, .155, 3); head(.74, .04, 1.05); pipe(-.05, .42, -.28, .66, .06);
+      for (const s of [-1, 1]) k.ball(c, s * .19, .08, .2, .11, .1, .15).ball(o, s * .19, .09, .345, .06, .055, .015).ball(c, s * .33, .4, .1, .085, .15, .1, [-.5, 0, s * .55]);
+      k.part('puff', [-.05, 1.36, -.28], 'glass').bit('#ffffff', -.05, 1.36, -.28, .07).bit('#ffffff', .02, 1.48, -.3, .09);
+    } else if (g === 1) {
+      k.ball(c, 0, .46, 0, .39, .43, .34).ball(c, 0, .72, 0, .33, .24, .27); stove(.45, .29, .2, 4); head(1.0, .08, 1.0); pipe(.0, .55, -.36, .72, .075);
+      for (const s of [-1, 1]) { k.ball(c, s * .21, .12, .07, .15, .14, .19).ball(o, s * .21, .06, .25, .07, .045, .03).box('#22101f', s * .13, 1.13, .3, .1, .022, .03, [0, s * .3, -s * .25], .008); k.ball(e, s * .28, .9, .13, .1, .07, .1); }
+      k.tube(c, [[-.33, .74, .02], [-.52, .62, .12], [-.5, .5, .28]], .1).tube(c, [[.33, .74, .02], [.55, .74, .12], [.56, .9, .26]], .1); for (let i = -1; i <= 1; i++) k.bit(o, -.5 + i * .05, .47, .385, .02, .02, .04);
+      k.box('#b8702f', .56, 1.08, .32, .32, .32, .07, [-.12, -.2, .1], .05).box('#ffd68a', .565, 1.08, .345, .25, .25, .05, [-.12, -.2, .1], .04).box('#fff3a8', .57, 1.1, .375, .1, .08, .02, [-.12, -.2, .3], .01);
+      k.part('puff', [0, 1.55, -.36], 'glass').bit('#ffffff', 0, 1.52, -.36, .09).bit('#ffffff', .09, 1.68, -.38, .12).bit('#ffffff', 0, 1.86, -.38, .08);
+    } else {
+      k.ball(c, 0, .55, 0, .54, .5, .44).ball(c, 0, .9, -.03, .52, .3, .36); stove(.5, .41, .27, 5); head(1.16, .24, 1.02); k.box(brass, 0, .845, .4, .52, .06, .08, [.1, 0, 0], .025);
+      for (let r = 0; r < 3; r++) for (let i = -2; i <= 2; i++) k.box((r + i) & 1 ? '#c9553f' : '#dc7050', i * .2 + (r & 1) * .1 - .05, .86 + r * .115, -.36, .185, .1, .17, [0, 0, 0], .02); k.box('#f0dcc0', 0, 1.23, -.36, 1.16, .08, .28, [0, 0, 0], .03); pipe(-.36, 1.25, -.36, .34, .085); pipe(.36, 1.25, -.36, .34, .085);
+      for (const s of [-1, 1]) { k.ball(c, s * .29, .15, .1, .2, .17, .25).ball(o, s * .29, .08, .33, .09, .05, .03).tube(c, [[s * .46, .98, .02], [s * .74, .78, .1], [s * .74, .46, .26]], .155).ring(brass, s * .745, .53, .23, .15, .03, [1.1, 0, 0]).ball(c, s * .74, .4, .3, .17, .15, .18).box('#22101f', s * .14, 1.31, .455, .13, .03, .04, [0, s * .3, -s * .3], .01).ball(e, s * .3, 1.06, .32, .13, .09, .11); for (let i = -1; i <= 1; i++) k.bit(o, s * .74 + i * .085, .33, .455, .032, .032, .07); }
+      k.part('puff', [0, 1.8, -.36], 'glass'); for (const s of [-1, 1]) k.bit('#ffffff', s * .36, 1.84, -.36, .1).bit('#ffffff', s * .42, 2.0, -.38, .13).bit('#ffffff', s * .35, 2.18, -.38, .08);
+    }
+  },
+  hippail(k, g) { // a hippo that never leaves its bath
+    const c = ['#93a5e0', '#7f92d6', '#6b7fc8'][g], d = '#5a6cb0', p = '#f7b3c2', brass = '#ffc23c';
+    const bowl = (col, pts, sz = 1, y = 0) => k.add(new T.LatheGeometry(pts.map(a => new T.Vector2(...a)), 32), col, [0, y, 0], [1, 1, sz]);
+    const head = (y, z, s) => { k.ball(c, 0, y, z, .27 * s, .25 * s, .25 * s).ball(p, 0, y - .09 * s, z + .24 * s, .245 * s, .165 * s, .17 * s); for (const a of [-1, 1]) { k.ball(c, a * .115 * s, y - .01 * s, z + .3 * s, .06 * s, .05 * s, .055 * s).ball('#7a4a63', a * .115 * s, y + .01 * s, z + .352 * s, .022 * s, .018 * s, .012 * s).ball(c, a * .2 * s, y + .24 * s, z - .05 * s, .065 * s, .075 * s, .04 * s).ball(p, a * .2 * s, y + .24 * s, z - .02 * s, .04 * s, .048 * s, .03 * s).box('#ffffff', a * .07 * s, y - .235 * s, z + .335 * s, .045 * s, .05 * s, .03 * s, [0, 0, 0], .01 * s); } k.eyes(.135 * s, y + .11 * s, z + .2 * s, .048 * s, .35).add(new T.TorusGeometry(.15 * s, .012 * s, 6, 14, PI * .8), '#7a4a63', [0, y - .08 * s, z + .4 * s], [1, .7, .6], [.25, 0, PI + PI * .1]).cheeks(.235 * s, y - .02 * s, z + .2 * s, '#ff8fa6'); };
+    const foam = (list, r) => { for (const [x, y, z, q] of list) k.bit('#ffffff', x, y, z, r * (q || 1)); };
+    if (g === 0) {
+      bowl(brass, [[0, .02], [.25, .02], [.27, .05], [.36, .44], [.4, .44], [.41, .47], [.4, .5], [.34, .5], [.32, .4]]).cyl('#4fc3ea', 0, .42, 0, .34, .34, .03, [0, 0, 0], 28).ring('#ff6a4a', 0, .16, 0, .298, .024, [PI / 2, 0, 0]).ring('#ff6a4a', 0, .3, 0, .33, .024, [PI / 2, 0, 0]);
+      k.add(new T.TorusGeometry(.4, .018, 8, 26, PI), '#eef3f6', [0, .47, -.02], [1, .85, 1], [-1.15, 0, 0]); for (const s of [-1, 1]) k.bit('#ff6a4a', s * .4, .46, 0, .04).ball(c, s * .2, .53, .32, .09, .07, .1).ball(d, s * .2, .5, .41, .07, .045, .03);
+      k.ball(c, 0, .5, -.02, .27, .2, .24); head(.8, .04, 1.05); foam([[-.27, .5, .13, 1.1], [-.3, .52, -.08], [.29, .5, -.1, 1.2], [.02, .5, -.3, 1.1], [.3, .5, .1, .8]], .07); foam([[.02, 1.1, .02, 1.2], [.1, 1.08, -.02], [-.07, 1.08, .04, .9], [.03, 1.18, 0, .8]], .065);
+    } else if (g === 1) {
+      const z = 1.36; bowl('#fffdf6', [[0, .12], [.24, .12], [.36, .2], [.42, .38], [.45, .6], [.5, .62], [.51, .65], [.5, .68], [.42, .68], [.4, .58]], z).add(new T.CylinderGeometry(.42, .42, .03, 28), '#4fc3ea', [0, .6, 0], [1, 1, z]).add(new T.TorusGeometry(.435, .016, 8, 36), '#7fd6e8', [0, .46, 0], [1, z, 1], [PI / 2, 0, 0]);
+      for (const [a, b] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) k.tube(brass, [[a * .24, .2, b * .34], [a * .33, .13, b * .43], [a * .3, .05, b * .47]], .04).ball(brass, a * .3, .045, b * .5, .065, .045, .085);
+      k.ball(c, 0, .66, -.05, .33, .27, .36); head(1.02, .14, 1.12); for (const s of [-1, 1]) k.ball(c, s * .25, .72, .5, .1, .08, .13).ball(d, s * .25, .69, .62, .075, .05, .035);
+      k.dome('#ff7aa2', 0, 1.13, .07, .32, .3, .3); for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2; k.bit('#ffd6e2', cos(a) * .315, 1.14, .07 + sin(a) * .295, .05, .04, .05); } for (let i = 0; i < 9; i++) { const a = i * 2.4, q = .1 + i * .1; k.bit('#ffffff', sin(a) * .31 * q, 1.13 + .3 * sqrt(1 - q * q), .07 + cos(a) * .29 * q, .035, .02, .035); }
+      foam([[-.36, .7, .2, 1.1], [-.4, .7, 0, 1.2], [-.33, .72, -.24, 1.3], [-.1, .74, -.48, 1.5], [.16, .72, -.46, 1.2], [.36, .7, .16], [-.22, .72, -.4, 1.2]], .08);
+      k.tube(brass, [[.0, .62, -.66], [0, .92, -.68], [0, 1.0, -.6], [0, .95, -.5]], .035); for (const s of [-1, 1]) k.cyl(brass, s * .09, .82, -.68, .02, .02, .16, [0, 0, PI / 2]).bit('#ffffff', s * .18, .82, -.68, .038);
+      k.ball('#ffd23f', .36, .73, -.14, .1, .075, .12).ball('#ffd23f', .36, .84, -.07, .065).bit('#ff8a3d', .36, .83, .0, .035, .018, .04).bit('#22101f', .4, .86, -.03, .012).bit('#22101f', .32, .86, -.03, .012);
+    } else {
+      const z = 1.72; bowl('#d9453c', [[0, 0], [.2, 0], [.36, .08], [.44, .22]], z).add(new T.CylinderGeometry(.502, .442, .32, 36, 1, true), '#24407a', [0, .38, 0], [1, 1, z]).add(new T.TorusGeometry(.446, .018, 8, 40), '#ffffff', [0, .225, 0], [1, z, 1], [PI / 2, 0, 0]).add(new T.TorusGeometry(.505, .03, 8, 40), '#ffffff', [0, .55, 0], [1, z, 1], [PI / 2, 0, 0]).add(new T.CylinderGeometry(.49, .49, .03, 32), '#d9a066', [0, .54, 0], [1, 1, z]);
+      for (const s of [-1, 1]) for (let i = -1; i <= 2; i++) { const a = PI / 2 + (i - .5) * .42, x = s * sin(a) * .478, q = cos(a) * .478 * z; k.add(new T.TorusGeometry(.05, .016, 8, 18), brass, [x, .39, q], [1, 1, 1], [0, s * PI / 2 - s * (i - .5) * .3, 0]).ball('#9fe0f5', x * .985, .39, q, .02, .045, .045); }
+      k.ball(c, 0, .62, .2, .4, .36, .42); head(1.02, .5, 1.3); for (const s of [-1, 1]) k.ball(c, s * .32, .62, .7, .12, .1, .15).ball(d, s * .32, .58, .84, .09, .06, .035);
+      k.cyl('#ffffff', 0, 1.35, .42, .25, .22, .1, [-.1, 0, 0], 26).cyl('#ffffff', 0, 1.42, .41, .31, .27, .05, [-.1, 0, 0], 26).cyl('#24407a', 0, 1.31, .43, .235, .235, .05, [-.1, 0, 0], 26).add(SPH, '#1a2f5c', [0, 1.29, .62], [.17, .018, .1], [.25, 0, 0]).ball(brass, 0, 1.37, .655, .035, .035, .02);
+      k.box('#ffffff', 0, .74, -.4, .56, .4, .44, [0, 0, 0], .05).box('#ffffff', 0, 1.0, -.42, .42, .2, .32, [0, 0, 0], .04).box('#24407a', 0, 1.03, -.42, .435, .08, .335, [0, 0, 0], .01).box('#d9453c', 0, 1.115, -.42, .5, .035, .4, [0, 0, 0], .015); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) k.ball('#9fe0f5', s * .282, .78, -.3 - i * .2, .012, .05, .05);
+      k.cyl(brass, 0, 1.3, -.45, .12, .13, .36, [-.12, 0, 0], 22).cyl('#ffffff', 0, 1.34, -.455, .126, .129, .07, [-.12, 0, 0], 22).cyl('#22304f', 0, 1.48, -.472, .125, .122, .07, [-.12, 0, 0], 22);
+      k.add(new T.TorusGeometry(.07, .015, 6, 16, PI), '#dfe8ee', [.3, .33, .72], [1, 1, 1], [0, .45, PI]).cyl('#dfe8ee', .3, .35, .72, .013, .013, .18).ring('#dfe8ee', .3, .45, .72, .025, .01);
+      k.part('puff', [0, 1.62, -.5], 'glass').bit('#ffffff', 0, 1.62, -.5, .11).bit('#ffffff', .06, 1.8, -.56, .15).bit('#ffffff', -.03, 2.02, -.6, .1);
+    }
+    k.part('halo', [0, .5, 0], 'glass'); const n = g === 2 ? 14 : 5, R = [.56, .74, .72][g]; for (let i = 0; i < n; i++) { const a = i / n * PI * 2; g === 2 ? k.ball('#e2f7ff', sin(a) * R, .06, cos(a) * R, .17, .07, .17) : k.bit('#d6f3ff', sin(a) * R, .55 + (i * 7 % 5) * .12, cos(a) * R, .04 + (i % 3) * .018); }
+  },
   snailbox(k, g) {
     k.ball('#f6d3a0', 0, .1, .06, .3, .11, .62).ball('#f9ddb2', 0, .3, .5, .17, .24, .16).ball('#f9ddb2', 0, .46, .54, .19, .17, .17);
     for (const s of [-1, 1]) { k.tube('#f6d3a0', [[s * .08, .56, .52], [s * .13, .7, .56], [s * .15, .8, .6]], .025); k.ball('#ffffff', s * .15, .84, .61, .07); k.ball('#22101f', s * .15, .845, .66, .042, .05, .03); }
@@ -208,9 +290,9 @@ const ART = {
 };
 const FLY = {brolly: .28, bumbell: .3, lampmoth: .3, moonkoi: .35}, made = {};
 N.model = (id, f = 0) => {
-  const key = id + f; if (!made[key]) { const k = new Kit(); ART[id](k, f); made[key] = k.build(); const b = new T.Box3().setFromObject(made[key]); made[key].userData.h = b.max.y; }
+  const key = id + f; if (!made[key]) { const k = new Kit(); ART[id](k, f); made[key] = k.build(); const b = new T.Box3(); for (const c of made[key].children) if (!/puff|halo/.test(c.name)) b.expandByObject(c); made[key].userData.h = b.max.y; made[key].userData.wide = max(b.max.x - b.min.x, b.max.z - b.min.z); made[key].userData.size = f ? 1.22 : 1; }
   const src = made[key], g = new T.Group(), parts = {}; for (const c of src.children) { const m = new T.Mesh(c.geometry, c.material); m.position.copy(c.position); m.name = c.name; parts[c.name] = m; g.add(m); }
-  const out = new T.Group(); out.add(g); g.scale.setScalar(f ? 1.22 : 1); out.userData = {parts, inner: g, fly: FLY[id] || 0, h: src.userData.h * (f ? 1.22 : 1) + (FLY[id] || 0), seed: random() * 9}; return out;
+  const out = new T.Group(); out.add(g); const size = src.userData.size; g.scale.setScalar(size); out.userData = {parts, inner: g, fly: FLY[id] || 0, wide: src.userData.wide * size, h: src.userData.h * size + (FLY[id] || 0), seed: random() * 9}; return out;
 };
 N.animate = (m, t, o = {}) => { // idle movement; t in seconds
   const u = m.userData, p = u.parts, s = t + u.seed, g = u.inner, base = g.userData.k || (g.userData.k = g.scale.x);

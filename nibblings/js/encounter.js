@@ -30,7 +30,7 @@ const bar = () => { $('orbN').textContent = stock(E.type) + ' left'; $('mBun').q
 
 N.meet = (w, opt = {}) => {
   const k = N.kin(w.k), f = w.f, home = opt.home || k.home; E = {w, k, f, m: N.model(k.id, f), phase: 'in', t0: N.now, type: 'orb', free: opt.free ?? null, bun: false, hop: N.now + 3 + random() * 3, act: null, cp: N.cp(w), src: w.src}; if (E.free != null) E.type = 'grand'; else E.type = ['orb', 'bright', 'grand'].find(i => S.items[i]) || 'orb';
-  if (!S.dex[w.k + f]) S.dex[w.k + f] = 1; for (const h in sets) scene.remove(sets[h]); E.set = N.clearing(home); scene.add(E.set); E.size = (k.rare ? 1.75 : 1.55); E.m.scale.setScalar(E.size); E.h = E.m.userData.h * E.size; E.z = -(2.6 + (k.rare ? 1.3 : 0) + f * .6 + random() * .8); E.m.position.set(0, 0, E.z); scene.add(E.m); shade.scale.setScalar(E.size * .45); shade.position.z = E.z;
+  if (!S.dex[w.k + f]) S.dex[w.k + f] = 1; for (const h in sets) scene.remove(sets[h]); E.set = N.clearing(home); scene.add(E.set); E.size = (k.rare ? 1.75 : 1.55) * (f > 1 ? .82 : 1); E.m.scale.setScalar(E.size); E.h = E.m.userData.h * E.size; E.z = -(2.6 + (k.rare ? 1.3 : 0) + f * .6 + random() * .8); E.m.position.set(0, 0, E.z); scene.add(E.m); shade.scale.setScalar(E.size * .45); shade.position.z = E.z;
   E.mid = E.h * .52; E.r = min(1, E.h * .5); scene.userData.set(); N.mode = 'meet'; document.body.dataset.mode = 'meet'; $('meet').hidden = false; $('mName').textContent = k.names[f]; $('mCp').textContent = 'CP ' + E.cp; $('mType').textContent = N.TYPES[k.type].name + (S.dex[w.k + f] === 2 ? ', in your book' : ', new'); $('mAr').hidden = !navigator.mediaDevices?.getUserMedia || N.noCam; say(''); lens(); arm(); E.phase = 'in'; $('mRun').focus({preventScroll: true}); if (!S.tip) say('Swipe up to throw', 'hint'); N.save();
 };
 const lens = () => { const wide = innerWidth > innerHeight; cam.position.set(0, 1.5, wide ? 3.6 : 4.4); cam.lookAt(0, wide ? 1 : 1.15, -2.4); cam.updateMatrixWorld(); HOLD.copy(at(innerWidth / 2, innerHeight * .84, 2.7)); E.home = cam.position.clone(); };
@@ -57,14 +57,14 @@ const ringNow = () => 1 - ((N.now * .62) % 1) * .82;
 /* ---------- landing ---------- */
 const after = (s, f) => { E.wait = {t: s, f}; };
 const caught = () => { // the same shape of formula collectors will know: level, orb, bun, ring and curve all count
-  const c = 2 * N.cpm(E.w.lv), bonus = N.ORBS[E.type].k * (E.bun ? 1.5 : 1) * (E.q ? 1 + (1 - E.size0) : 1) * (E.curved ? 1.5 : 1) * (E.src === 'gift' ? 9 : 1); return 1 - pow(1 - min(.95, E.k.rate * (E.f ? .55 : 1) / c), bonus);
+  const c = 2 * N.cpm(E.w.lv), bonus = N.ORBS[E.type].k * (E.bun ? 1.5 : 1) * (E.q ? 1 + (1 - E.size0) : 1) * (E.curved ? 1.5 : 1) * (E.src === 'gift' ? 9 : 1); return 1 - pow(1 - min(.95, E.k.rate * [1, .55, .4][E.f] / c), bonus);
 };
 const landed = side => {
   const r = ringNow(); E.size0 = r; E.q = side < r * E.r ? r < .35 ? 3 : r < .65 ? 2 : 1 : 0; E.curved = !!E.fly.curve; const word = ['', 'Good', 'Great', 'Superb'][E.q]; say([word, E.curved && 'curve'].filter(Boolean).join(' ') + (word || E.curved ? '!' : ''), 'q' + E.q); N.sound('hit'); burst(orb.position, 12, 1.6); if (E.q > 1) N.count('great'); E.win = random() < caught(); E.shakes = E.win ? 3 : floor(random() * 3) + (random() < .3 ? 0 : 0); E.phase = 'suck'; E.s = 0;
 };
 const free = () => { E.phase = 'out'; E.s = 0; E.bun = false; burst(orb.position, 16, 2.4); N.sound('out'); orb.visible = false; const run = random() < (E.free != null ? 0 : E.k.rare ? .12 : .08); say(run ? `${E.k.names[E.f]} ran away` : 'It broke free'); after(1, () => { if (run) { E.phase = 'gone'; leave(); } else { say(''); arm(); } }); };
 const won = () => {
-  E.phase = 'won'; say('Caught!', 'q3'); N.sound('win'); burst(orb.position, 34, 3.2); const w = E.w, fresh = S.dex[w.k + w.f] !== 2, m = N.own(w), xp = [['Catch', 100], fresh && ['New in your book', 500], E.q && [['', 'Good throw', 'Great throw', 'Superb throw'][E.q], [0, 10, 50, 100][E.q]], E.curved && ['Curve throw', 20]].filter(Boolean), candy = E.f ? 6 : 3, dust = (E.k.rare ? 300 : 100) * (E.f ? 3 : 1) * (w.boost ? 1.25 : 1);
+  E.phase = 'won'; say('Caught!', 'q3'); N.sound('win'); burst(orb.position, 34, 3.2); const w = E.w, fresh = S.dex[w.k + w.f] !== 2, m = N.own(w), xp = [['Catch', 100], fresh && ['New in your book', 500], E.q && [['', 'Good throw', 'Great throw', 'Superb throw'][E.q], [0, 10, 50, 100][E.q]], E.curved && ['Curve throw', 20]].filter(Boolean), candy = 3 + E.f * 3, dust = (E.k.rare ? 300 : 100) * (1 + E.f * 2) * (w.boost ? 1.25 : 1);
   S.caught++; S.dust += dust; S.candy[w.k] = (S.candy[w.k] || 0) + candy; N.count('catch'); N.count('catch-' + E.k.type); after(1.5, () => { leave(true); N.ui.caught(m, xp, candy, dust, fresh); });
 };
 

@@ -46,7 +46,7 @@ Everything is stored in the browser: project data in localStorage, uploaded vide
 CutFlow also ships as native Android and iPhone apps built with Capacitor from the same `cutflow/` code. GitHub Actions builds an Android APK and an iPhone app on every change; download them from the **CutFlow mobile apps** run on the Actions tab. In a phone browser, CutFlow can also be added to the home screen and works offline. See [`mobile/README.md`](mobile/README.md) for installing, building and publishing.
 
 ### Nibblings: a 3D walking game (`nibblings/`)
-An original browser game: walk an endless 3D town, throw orbs to catch creatures, spin stops for supplies, hatch eggs, evolve and power up your team, and win tower battles and raids. There are 24 creatures to find, all designed for this game.
+An original browser game: walk an endless 3D town, throw orbs to catch creatures, spin stops for supplies, hatch eggs, evolve and power up your team, and win tower battles and raids. You start by choosing one of three partners (leaf, ember or water), each of which evolves twice. There are 33 creatures in the field book, all designed for this game.
 
 Tap or use the arrow keys to walk, drag to turn the camera. With GPS turned on (needs https) you walk for real, and the town can be replaced by the streets around you, loaded from OpenStreetMap. The game is saved in the browser.
 
