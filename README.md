@@ -14,10 +14,10 @@ I turn scattered feedback into clear, frame-accurate review flows. Before moving
 A video review tool where every comment is pinned to an exact frame and version.
 - Solo project, Aug to Dec 2026: research, UX, UI and prototypes
 - Survey of 24 video editors and creators, plus 6 interviews
-- 39 screens, desktop and mobile prototypes
+- 39 screens, desktop and mobile prototypes, redesigned to look like an edit bay
 - Usability test planned, not yet run
 
-[CutFlow in Figma](https://www.figma.com/design/cqUiabB5Op3H8QDhHswOFk/cutflow-desing)
+[Desktop prototype](https://www.figma.com/proto/cqUiabB5Op3H8QDhHswOFk/cutflow-desing?page-id=459%3A4200&node-id=445-2748&starting-point-node-id=445%3A2748&scaling=scale-down-width) · [Phone prototype](https://www.figma.com/proto/cqUiabB5Op3H8QDhHswOFk/cutflow-desing?page-id=459%3A4201&node-id=448-3645&starting-point-node-id=448%3A3645&scaling=scale-down) · [Visual case study](https://www.figma.com/proto/cqUiabB5Op3H8QDhHswOFk/cutflow-desing?page-id=459%3A4202&node-id=467-7393&starting-point-node-id=467%3A7393&scaling=scale-down-width)
 
 #### CutFlow web app (`cutflow/`)
 A working build of the design. Open `cutflow/index.html` through a local server (see below) and create an account; a sample project can be added when you sign up.
@@ -37,7 +37,7 @@ A working build of the design. Open `cutflow/index.html` through a local server 
 - **Team and review links**: roles (Owner, Editor, Reviewer, Viewer), guest review links with comment and approve permissions and expiry
 - **Notifications** and **Settings** (profile, playback, export, import, erase)
 - **New design** (`cutflow/neon.html`): the same app and data on a dark dashboard design, with charts for feedback over time, by project, by version and across the cut. Switch between the designs in the account menu
-- **Cinema design** (`cutflow/cinema.html`): the "Cinema v2" screens from the Figma file, on the same app and data: a film-edge navigation rail, clapperboard project cards, a filmstrip timeline, a wipe compare for versions and a signed approval sheet
+- **Cinema design** (`cutflow/cinema.html`): an earlier "Cinema v2" design direction, on the same app and data: a film-edge navigation rail, clapperboard project cards, a filmstrip timeline, a wipe compare for versions and a signed approval sheet
 - Keyboard: Space play, ←/→ one frame, Shift+←/→ one second, [ ] previous or next comment, C comment, I/O start or end a range, A draw, ? all shortcuts
 
 Everything is stored in the browser: project data in localStorage, uploaded videos in IndexedDB. There is no server, so accounts, projects and review links exist only in the browser that created them. Because the data sits in the browser, passwords keep people out of each other's accounts in the app but do not protect against someone who can open the browser's developer tools. Use "Switch account" in the account menu, or another tab, to work as a different person. Videos must be in a format the browser can play (MP4 H.264 or WebM). Browsers cannot read a file's frame rate, so you choose it on upload.
