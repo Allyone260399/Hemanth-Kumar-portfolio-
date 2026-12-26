@@ -38,8 +38,6 @@ A working build of the design. Open `cutflow/index.html` through a local server 
 - **Notifications** and **Settings** (profile, playback, export, import, erase)
 - **Edit bay design** (`cutflow/index.html`, the default): the "CutFlow Final" design from the Figma file, on the same app and data: monitors with tally lights, a cutting-room timeline with scenes and note flags, a jog wheel, light-up sign-off keys and a bottom dock, on desktop and phone
 - **Classic design** (`cutflow/classic.html`): the first look of the app. Switch between the designs in the account menu
-- **Neon design** (`cutflow/neon.html`): the same app and data on a dark dashboard design, with charts for feedback over time, by project, by version and across the cut
-- **Cinema design** (`cutflow/cinema.html`): an earlier "Cinema v2" design direction, on the same app and data: a film-edge navigation rail, clapperboard project cards, a filmstrip timeline, a wipe compare for versions and a signed approval sheet
 - Keyboard: Space play, ←/→ one frame, Shift+←/→ one second, [ ] previous or next comment, C comment, I/O start or end a range, A draw, ? all shortcuts
 
 Everything is stored in the browser: project data in localStorage, uploaded videos in IndexedDB. There is no server, so accounts, projects and review links exist only in the browser that created them. Because the data sits in the browser, passwords keep people out of each other's accounts in the app but do not protect against someone who can open the browser's developer tools. Use "Switch account" in the account menu, or another tab, to work as a different person. Videos must be in a format the browser can play (MP4 H.264 or WebM). Browsers cannot read a file's frame rate, so you choose it on upload.
@@ -71,19 +69,6 @@ An Android video editor that brings my production skills into one app: shoot, cu
 
 Rendering runs in WebGL 2. Projects and media are stored on the device. GitHub Actions builds the Android APK; download it from the **TakeOne Android app** run on the Actions tab. See [`takeone-mobile/README.md`](takeone-mobile/README.md). To try it in a browser, serve the repository (see below) and open http://localhost:8000/takeone/.
 
-### Greycard: photo editor (`greycard/`, `greycard-mobile/`)
-A photo editor for Android and iPhone. The photo sits on neutral grey so its colours read true, and the twelve tools are laid out like the patches of a colour test chart. The original is never changed: every edit is a setting you can come back to.
-
-- **Crop**: fixed or free shapes, straighten, turn, flip
-- **Looks**: 15 looks with adjustable strength
-- **Light, Colour, Curves, Detail**: exposure, highlights, shadows and more with one-tap Auto; warmth, tint, vibrance; hue, saturation and brightness for eight colours; RGB curves with a histogram; clarity, sharpen, noise reduction, grain, vignette. **Pick a grey** sets white balance from anything in the photo that should be neutral
-- **Retouch**: tap a spot to remove it
-- **Areas**: brush, circle or gradient to change one part of a photo, including blur and pixelate for faces and number plates
-- **Blur, Text, Draw, Frame**: lens blur and tilt-shift, nine typefaces, pen and shapes, borders and instant-print frames
-- **Saving**: JPEG or PNG at up to 16 megapixels, straight to the gallery or the share sheet, without location data
-
-Rendering runs in WebGL 2. Photos and edits stay on the device. GitHub Actions builds an Android APK and an iPhone app; download them from the **Greycard mobile apps** run on the Actions tab. See [`greycard-mobile/README.md`](greycard-mobile/README.md). To try it in a browser, serve the repository (see below) and open http://localhost:8000/greycard/.
-
 ### SkillzBridge: student and employer marketplace
 A two-sided marketplace connecting college students with local employers for gigs and internships.
 - UX and UI for both sides, desktop and mobile
@@ -93,10 +78,19 @@ A two-sided marketplace connecting college students with local employers for gig
 
 [SkillzBridge in Figma](https://www.figma.com/design/3LVY1Xf2KYK8EpIQqpmlge/skill-bridge)
 
+### Samaya: medicine reminder for older people
+A phone app that shows which tablet to take now, remembers what was taken and warns before a strip runs out.
+- 3-hour design test, 26 December 2026: research from published studies, user flow, UI, design system and prototype
+- 14 screens, 11 component sets
+- Scored 83 out of 100 in a Portfolio Readiness Test (pass mark 75)
+- Usability test planned, not yet run
+
+[Prototype](https://www.figma.com/proto/3ty6c2vkSgv8gmfOORpZHs/PRT-Hemanth?page-id=9%3A674&node-id=19-615&starting-point-node-id=19%3A615&scaling=scale-down) · [Design in Figma](https://www.figma.com/design/3ty6c2vkSgv8gmfOORpZHs/PRT-Hemanth?node-id=9-674)
+
 ## About this site
 
 - Static site: plain HTML, CSS and a little JavaScript, with no build step
-- `index.html` is the home page; the case studies are `work/cutflow.html`, `work/skillzbridge.html` and `work/takeone.html`
+- `index.html` is the home page; the case studies are `work/cutflow.html`, `work/skillzbridge.html`, `work/takeone.html` and `work/samaya.html`
 - Shared styles and script: `assets/site.css` and `assets/site.js`
 - One dark theme with a lime accent, responsive layout
 - Font: Poppins, served from `assets/fonts/` (SIL Open Font License)
@@ -112,7 +106,7 @@ For the CutFlow app, serve the folder so the browser allows storage and video ac
 python3 -m http.server 8000
 ```
 
-then open http://localhost:8000/cutflow/ (or http://localhost:8000/takeone/ for the video editor, http://localhost:8000/greycard/ for the photo editor).
+then open http://localhost:8000/cutflow/ (or http://localhost:8000/takeone/ for the video editor).
 
 ## Contact
 
