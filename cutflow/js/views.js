@@ -12,7 +12,6 @@
     if (!p || !S.role(p, me.id)) { setTimeout(() => { toast('That project was not found or you are not a member.', 'error'); location.replace('#/projects'); }); return null; }
     return p;
   };
-  const sIc = (name) => (CF.charts ? `<span class="s-ic">${ic(name)}</span>` : ''); // tile icons, new design only
   const openCount = (p, vid) => p.comments.filter((c) => c.status === 'open' && (!vid || c.versionId === vid)).length;
   const reviewers = (p) => p.members.filter((m) => m.role !== 'Owner').map((m) => m.userId);
   const empty = (icon, title, body, actionsHtml) => `<div class="empty">${ic(icon, 'big')}<h3>${title}</h3><p class="muted">${body}</p>${actionsHtml || ''}</div>`;
@@ -25,12 +24,7 @@
               <div class="hero-pin" style="left:62%;top:30%"><span class="av xs" style="--c:#F97316">AR</span><span>Arrow sweeps left too early</span><b>00:00:05:05</b></div>
             </div>
             <div class="hero-bar"><i style="width:34%"></i><b style="left:17%"></b><b style="left:34%" class="hi"></b><b style="left:65%"></b></div>
-          </div>
-          ${CF.charts ? `<div class="hero-layers" aria-hidden="true">
-            <svg viewBox="0 0 120 70"><path d="M8 54L24 40 38 47 54 24 70 36 88 16 112 28V62H8Z" fill="#B454F0" opacity=".25"/><path d="M8 54L24 40 38 47 54 24 70 36 88 16 112 28" fill="none" stroke="#C97BFF" stroke-width="2"/></svg>
-            <svg viewBox="0 0 120 70"><g fill="none" stroke-width="8"><circle cx="60" cy="35" r="21" stroke="#123B4A"/><circle cx="60" cy="35" r="21" stroke="#35D6F0" stroke-dasharray="95 132" stroke-linecap="round" transform="rotate(-90 60 35)"/></g></svg>
-            <svg viewBox="0 0 120 70"><g fill="#F472B6"><rect x="16" y="36" width="10" height="26" rx="2"/><rect x="36" y="22" width="10" height="40" rx="2"/><rect x="56" y="30" width="10" height="32" rx="2"/><rect x="76" y="12" width="10" height="50" rx="2"/><rect x="96" y="26" width="10" height="36" rx="2"/></g></svg>
-          </div>` : ''}</div></div>
+          </div></div></div>
           <ul class="hero-list">
             <li>${ic('check')} Every comment belongs to an exact frame and version</li>
             <li>${ic('check')} Everyone gets their own account and task list</li>
@@ -177,10 +171,10 @@
       html: shell(`
         <div class="page-head"><div><h1>My tasks</h1><p class="muted">Comments assigned to you, @${esc(me.username)} · ${openN} open${high ? ` · <span class="danger-t">${high} high priority</span>` : ''}</p></div></div>
         <div class="stats">
-          <div class="stat violet-a">${sIc('checks')}<small>Open</small><b>${openN}</b><span>assigned to you</span></div>
-          <div class="stat amber-a">${sIc('flag')}<small>High priority</small><b>${high}</b><span>open</span></div>
-          <div class="stat green-a">${sIc('check')}<small>Done</small><b>${doneN}</b><span>resolved</span></div>
-          <div class="stat cyan-a">${sIc('users')}<small>Assigned by you</small><b>${mine.filter((t) => t.c.status === 'open').length}</b><span>still open</span></div>
+          <div class="stat violet-a"><small>Open</small><b>${openN}</b><span>assigned to you</span></div>
+          <div class="stat amber-a"><small>High priority</small><b>${high}</b><span>open</span></div>
+          <div class="stat green-a"><small>Done</small><b>${doneN}</b><span>resolved</span></div>
+          <div class="stat cyan-a"><small>Assigned by you</small><b>${mine.filter((t) => t.c.status === 'open').length}</b><span>still open</span></div>
         </div>
         <div class="chips mb">${[['open', 'To do', openN], ['done', 'Done', doneN], ['sent', 'Assigned by me', mine.length]].map(([k, l, n]) => `<a class="chip ${tab === k ? 'on' : ''}" href="#/tasks?t=${k}">${l} <b>${n}</b></a>`).join('')}</div>
         ${list.length ? Object.keys(byProject).map((pid) => {
@@ -240,12 +234,11 @@
           <div class="row"><button class="btn primary" data-act="newProject" type="button">${ic('plus')} New project</button></div></div>
         ${all.length ? `
         <div class="stats">
-          <div class="stat violet-a">${sIc('msg')}<small>Open comments</small><b>${openC}</b><span>across all projects</span></div>
-          <div class="stat cyan-a">${sIc('film')}<small>Awaiting review</small><b>${waiting}</b><span>latest cut in review</span></div>
-          <div class="stat amber-a">${sIc('clock')}<small>Due this week</small><b>${dueWeek}</b><span>not yet approved</span></div>
-          <div class="stat green-a">${sIc('check')}<small>Approved</small><b>${approved}</b><span>signed off</span></div>
+          <div class="stat violet-a"><small>Open comments</small><b>${openC}</b><span>across all projects</span></div>
+          <div class="stat cyan-a"><small>Awaiting review</small><b>${waiting}</b><span>latest cut in review</span></div>
+          <div class="stat amber-a"><small>Due this week</small><b>${dueWeek}</b><span>not yet approved</span></div>
+          <div class="stat green-a"><small>Approved</small><b>${approved}</b><span>signed off</span></div>
         </div>
-        ${CF.charts ? CF.charts.dashboard(all) : ''}
         <div class="toolbar">
           <div class="chips">${chip('all', 'All', all.length)}${chip('in_review', 'In review', cnt('in_review'))}${chip('changes', 'Changes requested', cnt('changes'))}${chip('approved', 'Approved', cnt('approved'))}${cnt('empty') ? chip('empty', 'No cut yet', cnt('empty')) : ''}</div>
           <form data-form="psearch" class="mini-search">${ic('search')}<input name="q" value="${esc(q)}" placeholder="Filter projects" aria-label="Filter projects"></form>
@@ -376,14 +369,12 @@
               <div class="progress-row"><span>Feedback resolved across all versions</span><b>${res}/${all}</b></div>
               <div class="bar"><i style="width:${all ? (res / all) * 100 : 0}%"></i></div>
             </div>
-            ${CF.charts ? CF.charts.heat(p, v) : ''}
             <div class="card">
               <div class="card-head"><h2>Recent activity</h2></div>
               <ul class="activity">${p.activity.slice(0, 10).map((a) => `<li>${avatar(a.userId, 'sm')}<p><b>${esc(S.user(a.userId).name)}</b> ${esc(a.text)}<small>${rel(a.at)}</small></p></li>`).join('') || '<li class="muted">No activity yet.</li>'}</ul>
             </div>
           </div>
           <div class="stack">
-            ${CF.charts ? CF.charts.versions(p) : ''}
             <div class="card">
               <div class="card-head"><h2>Reviewers</h2><a class="btn sm ghost" href="#/p/${p.id}/team">Manage</a></div>
               <ul class="people">${p.members.map((m) => {
