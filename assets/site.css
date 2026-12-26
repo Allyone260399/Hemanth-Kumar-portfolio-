@@ -105,6 +105,7 @@ a{color:inherit;text-underline-offset:4px}
 .shot.duo{display:grid}.shot.duo:hover img:first-child{transform:translateY(-3%)}.shot.duo:hover img:last-child{transform:translateY(3%)}
 .cf{background:linear-gradient(140deg,#3A2412,#120C06)}
 .to{background:linear-gradient(140deg,#123C44,#071012)}
+.rg{background:linear-gradient(140deg,#2A379E,#0A0E2C)}
 /* Samaya: the four phones run from morning to night, like the background */
 .sm{background:linear-gradient(100deg,#FFCB57,#BFE3F2 52%,#2C286B)}
 .shot.row4{display:flex;align-items:flex-start;justify-content:center;gap:2.6%;padding:0 3.5%}
