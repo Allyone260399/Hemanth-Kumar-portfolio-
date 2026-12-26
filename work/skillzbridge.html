@@ -28,28 +28,31 @@
     <a class="back" href="../index.html#work">All projects</a>
     <h1>SkillzBridge</h1>
     <p class="tagline">Bridging campus and city.</p>
-    <p class="lead">SkillzBridge is a two-sided marketplace for college students and local employers. We designed both sides, desktop and mobile, from research to clickable prototypes, with one design system in an Ember colour theme.</p>
+    <p class="lead">SkillzBridge is a two-sided marketplace for college students and local employers. We designed both sides, phone and desktop, from research to a clickable prototype. Each side has its own look: loud and playful for students, calm and exact for employers.</p>
     <div class="btns"><a class="btn primary tilt" href="https://www.figma.com/design/3LVY1Xf2KYK8EpIQqpmlge/skill-bridge?node-id=295-16334" target="_blank" rel="noopener">Open the visual case study in Figma</a><a class="btn" href="#film">Watch the film</a></div>
-    <div class="cover"><img src="../shots/skillzbridge/candidates.webp" alt="Employer candidates list with skills, distance, free days, verification and ratings" width="1440" height="900"></div>
+    <div class="cover duo">
+      <div class="pop"><img src="../shots/skillzbridge/student-status.webp" alt="Student phone screen, You got it!, with a road from applied to paid" width="624" height="1351"><img src="../shots/skillzbridge/student-review.webp" alt="Student phone screen for rating an employer, filled by a big smiling face" width="624" height="1351"></div>
+      <div class="trade"><img src="../shots/skillzbridge/employer-home.webp" alt="Employer home screen with Saturday’s event, two workers confirmed and one place open" width="624" height="1351"><img src="../shots/skillzbridge/employer-student-file.webp" alt="Employer view of a student’s file with attendance and ratings" width="624" height="1351"></div>
+    </div>
     <dl class="cs-meta">
       <div><dt>Product</dt><dd>Student and employer marketplace</dd></div>
       <div><dt>My role</dt><dd>Research, student and employer screens, design system, prototype</dd></div>
       <div><dt>Team</dt><dd>Hemanth Kumar D, Kunal Bujibal, Omkar Kailkar</dd></div>
       <div><dt>Timeline</dt><dd>Jul to Dec 2026</dd></div>
-      <div><dt>Deliverables</dt><dd>50 screens, design system, brand board</dd></div>
+      <div><dt>Deliverables</dt><dd>80 main screens, design system, clickable prototype</dd></div>
       <div><dt>Status</dt><dd>Usability test not yet run</dd></div>
     </dl>
   </div>
 </section>
-<div class="chap"><div class="wrap"><nav aria-label="SkillzBridge chapters"><a href="#sb-research">Research</a><a href="#sb-decisions">Decisions</a><a href="#sb-student">Student screens</a><a href="#sb-employer">Desktop screens</a><a href="#film">Film</a></nav></div></div>
+<div class="chap"><div class="wrap"><nav aria-label="SkillzBridge chapters"><a href="#sb-research">Research</a><a href="#sb-decisions">Decisions</a><a href="#sb-looks">Two looks</a><a href="#sb-student">Student screens</a><a href="#sb-employer">Employer screens</a><a href="#film">Film</a></nav></div></div>
 <section class="case-body">
   <div class="wrap">
 
     <div class="cs-text">
       <div><h3>The problem</h3><p>Students look for flexible, paid work near campus. Local employers need reliable help fast. Today both sides rely on scattered chats and word of mouth, so trust and follow-through are hard to build.</p></div>
-      <div><h3>The approach</h3><p>Research and wireframes first, then two parallel flows: one for students (find, apply, get paid) and one for employers (post, shortlist, hire). Each flow was designed for desktop and mobile.</p></div>
-      <div><h3>The system</h3><p>One component library and colour variables drive every screen. The Ember theme replaced an earlier green version, which is kept in the Figma file as an archive.</p></div>
-      <div><h3>The prototype</h3><p>All four screen sets (student and employer, desktop and mobile) are wired in Figma, with 600+ clickable hotspots, so the flows can be tried, not just viewed.</p></div>
+      <div><h3>The approach</h3><p>Research and wireframes first, then two parallel flows: one for students (find, apply, get paid) and one for employers (post, shortlist, hire). Each flow was designed for phone and desktop.</p></div>
+      <div><h3>The system</h3><p>Two kits, one for each side, with their own colours, type and controls. More than 130 components sit behind the screens, so a change in one place carries through.</p></div>
+      <div><h3>The prototype</h3><p>40 main screens for phone and 40 for desktop, all linked in Figma. Pop-ups, messages and extra states are linked too, so the flows can be tried, not just viewed.</p></div>
     </div>
     <h2 class="cs-h3" id="sb-research">What the research showed</h2>
     <div class="cs-stats">
@@ -68,25 +71,45 @@
     <div class="cs-tbl sb-two" tabindex="0" role="region" aria-label="Research findings and design decisions"><table>
       <thead><tr><th scope="col">What we heard</th><th scope="col">What we designed</th></tr></thead>
       <tbody>
-        <tr><td>Scams are a real worry</td><td>Verified badges, job reporting, and a “never pay to get a job” warning when applying</td></tr>
-        <tr><td>Pay and timing decide a yes</td><td>Rate, date, hours and payment timing beside the Apply button</td></tr>
-        <tr><td>College timetables change</td><td>Availability in setup, matches that follow free hours, and a pause for exams</td></tr>
-        <tr><td>Beginners feel shut out</td><td>“No experience needed” and “Beginners welcome” labels on jobs</td></tr>
-        <tr><td>Cancellations happen late</td><td>A replace-a-worker view of people free now and nearby</td></tr>
+        <tr><td>Scams are a real worry</td><td>Both sides show papers before they start, any job can be reported, and “Never pay anyone to get a job” sits on the apply screen</td></tr>
+        <tr><td>Pay and timing decide a yes</td><td>Pay, date and hours sit on one ticket, close to the Apply button</td></tr>
+        <tr><td>College timetables change</td><td>Free hours marked once at sign-up, jobs matched to them, and a pause for exams</td></tr>
+        <tr><td>Beginners feel shut out</td><td>“No experience needed” written on the job card itself</td></tr>
+        <tr><td>Cancellations happen late</td><td>A replace-a-worker screen that shows who cancelled and who is free nearby, with one button to ask them all</td></tr>
       </tbody></table></div>
-    <h2 class="cs-h3" id="sb-student">Student screens</h2>
-    <div class="sc-track" tabindex="0" role="region" aria-label="SkillzBridge student mobile screens">
-      <figure class="sc-phone"><img src="../shots/skillzbridge/landing.webp" alt="SkillzBridge mobile landing page with the headline Real skills. Real jobs near you." width="390" height="758" loading="lazy"><figcaption><b>Landing</b>One clear split: find work or hire</figcaption></figure>
-      <figure class="sc-phone"><img src="../shots/skillzbridge/verify.webp" alt="Verify step with an uploaded college ID and a note on what employers can see" width="390" height="758" loading="lazy"><figcaption><b>Verify</b>Shows exactly what employers will see</figcaption></figure>
-      <figure class="sc-phone"><img src="../shots/skillzbridge/find-jobs-map.webp" alt="Find jobs map view with pay labels on nearby jobs" width="390" height="758" loading="lazy"><figcaption><b>Find jobs</b>Pay on the map, filtered by free days</figcaption></figure>
-      <figure class="sc-phone"><img src="../shots/skillzbridge/application-status.webp" alt="Application status screen with a timeline from applied to paid" width="390" height="758" loading="lazy"><figcaption><b>Application status</b>A timeline from applied to paid</figcaption></figure>
-      <figure class="sc-phone"><img src="../shots/skillzbridge/payment.webp" alt="Payment detail screen showing 700 rupees paid to UPI" width="390" height="758" loading="lazy"><figcaption><b>Payment</b>Amount, shift and reference in one place</figcaption></figure>
+    <h2 class="cs-h3" id="sb-looks">Two looks in one product</h2>
+    <div class="looks">
+      <figure><img src="../shots/skillzbridge/student-find-jobs-desktop.webp" alt="Student find jobs page: a job card with balloons, pay and distance on a yellow page" width="1440" height="884" loading="lazy"><figcaption><h3>For students, applying should feel like a day out</h3><p>Loud colour, a face on every page and a new scene on each screen. One student told us fake jobs made them stop looking, so this side tries to be good company.</p></figcaption></figure>
+      <figure><img src="../shots/skillzbridge/employer-offer-desktop.webp" alt="Employer offer letter to Sneha with the terms, a signature, a stamp and a pen" width="1440" height="884" loading="lazy"><figcaption><h3>For employers, hiring should feel like signing your name</h3><p>Letters, ledgers and stamps. An owner is putting money and a reputation on the line, so the screens stay calm and exact.</p></figcaption></figure>
     </div>
-    <h2 class="cs-h3" id="sb-employer">Desktop screens</h2>
-    <div class="sc-track" tabindex="0" role="region" aria-label="SkillzBridge desktop screens">
-      <figure class="sc-wide"><img src="../shots/skillzbridge/candidates.webp" alt="Employer candidates list with skills, distance, free days, verification and ratings" width="1440" height="900" loading="lazy"><figcaption><b>Employer: candidates</b>Skills, distance, free days and rating at a glance</figcaption></figure>
-      <figure class="sc-wide"><img src="../shots/skillzbridge/replace-a-worker.webp" alt="Employer replace a worker screen listing people free now within 5 km" width="1440" height="900" loading="lazy"><figcaption><b>Employer: replace a worker</b>For when someone cancels hours before a shift</figcaption></figure>
-      <figure class="sc-wide"><img src="../shots/skillzbridge/find-jobs-map-desktop.webp" alt="Student find jobs page on desktop with a map and filters" width="1440" height="900" loading="lazy"><figcaption><b>Student: find jobs</b>The same flow with filters always in view</figcaption></figure>
+    <p class="sc-src">What it cost: two kits to build and keep in step.</p>
+    <h2 class="cs-h3" id="sb-student">Student screens</h2>
+    <div class="sc-track" tabindex="0" role="region" aria-label="SkillzBridge student phone screens">
+      <figure class="sc-phone"><img src="../shots/skillzbridge/student-skills.webp" alt="Skills shown as bubbles, with event help, photography and social media picked" width="624" height="1351" loading="lazy"><figcaption><b>Skills</b>Bubbles you tap, with no experience needed</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/skillzbridge/student-find-jobs.webp" alt="Find jobs shown as a deck of cards with pay, date, hours and distance" width="624" height="1351" loading="lazy"><figcaption><b>Find jobs</b>A deck of cards, with the pay on the front</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/skillzbridge/student-sent.webp" alt="Off it goes! A paper plane flies as the application is sent" width="624" height="1351" loading="lazy"><figcaption><b>Application sent</b>Says when to expect a reply</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/skillzbridge/student-status.webp" alt="You got it! A road from applied to seen, accepted and paid" width="624" height="1351" loading="lazy"><figcaption><b>Application status</b>A road that ends at payday</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/skillzbridge/student-payments.webp" alt="Payments shown as a jar of coins holding 2,400 rupees this month" width="624" height="1351" loading="lazy"><figcaption><b>Payments</b>Pay drops into a jar</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/skillzbridge/student-review.webp" alt="Rate an employer with a face that smiles more as the score goes up" width="624" height="1351" loading="lazy"><figcaption><b>Rate an employer</b>The face changes with the score</figcaption></figure>
+    </div>
+    <div class="sc-track" tabindex="0" role="region" aria-label="SkillzBridge student desktop screens">
+      <figure class="sc-wide"><img src="../shots/skillzbridge/student-home-desktop.webp" alt="Student home on desktop with the next shift, earnings and matched jobs" width="1440" height="900" loading="lazy"><figcaption><b>Home on desktop</b>The next shift comes first, then jobs that match</figcaption></figure>
+      <figure class="sc-wide"><img src="../shots/skillzbridge/student-free-hours-desktop.webp" alt="Free hours on desktop as a week of tiles, with a distance picker and a pause for exams" width="1440" height="900" loading="lazy"><figcaption><b>Free hours on desktop</b>Class times stay blocked, and exam weeks can be paused</figcaption></figure>
+      <figure class="sc-wide"><img src="../shots/skillzbridge/student-profile-desktop.webp" alt="Student profile on desktop as a trading card with skills, languages and reviews" width="1440" height="900" loading="lazy"><figcaption><b>Profile on desktop</b>A card that fills up as you work</figcaption></figure>
+    </div>
+    <h2 class="cs-h3" id="sb-employer">Employer screens</h2>
+    <div class="sc-track" tabindex="0" role="region" aria-label="SkillzBridge employer phone screens">
+      <figure class="sc-phone"><img src="../shots/skillzbridge/employer-home.webp" alt="Employer home with Saturday’s event, open jobs and a to-do list" width="624" height="1351" loading="lazy"><figcaption><b>Home</b>What Saturday still needs, at a glance</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/skillzbridge/employer-post-job.webp" alt="Post a job as a work order with date, hours, place, pay and a total" width="624" height="1351" loading="lazy"><figcaption><b>Post a job</b>A work order that adds up the cost</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/skillzbridge/employer-student-file.webp" alt="A student’s file with a photo, checks, attendance and ratings" width="624" height="1351" loading="lazy"><figcaption><b>Student file</b>Shifts attended, and what past employers wrote</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/skillzbridge/employer-replace.webp" alt="Replace a worker with a clock, the roster and three people free on Saturday" width="624" height="1351" loading="lazy"><figcaption><b>Replace a worker</b>Who cancelled, who is free, and time left</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/skillzbridge/employer-offer.webp" alt="Offer letter with terms, a note, a signature and a stamp" width="624" height="1351" loading="lazy"><figcaption><b>Offer</b>A letter the owner signs and sends</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/skillzbridge/employer-payments.webp" alt="Payments as a cheque due today and a December ledger" width="624" height="1351" loading="lazy"><figcaption><b>Payments</b>A cheque to pay and a ledger to check</figcaption></figure>
+    </div>
+    <div class="sc-track" tabindex="0" role="region" aria-label="SkillzBridge employer desktop screens">
+      <figure class="sc-wide"><img src="../shots/skillzbridge/employer-applicants-desktop.webp" alt="Applicants on desktop with three students compared side by side" width="1440" height="900" loading="lazy"><figcaption><b>Applicants on desktop</b>Three people compared side by side</figcaption></figure>
+      <figure class="sc-wide"><img src="../shots/skillzbridge/employer-verify-desktop.webp" alt="Verify your business on desktop with a certificate that shows 2 of 4 checks done" width="1440" height="900" loading="lazy"><figcaption><b>Verify on desktop</b>A certificate that completes as the checks are done</figcaption></figure>
+      <figure class="sc-wide"><img src="../shots/skillzbridge/employer-home-desktop.webp" alt="Employer home on desktop with Saturday’s event, new applicants and open jobs" width="1440" height="900" loading="lazy"><figcaption><b>Home on desktop</b>Saturday’s event, new applicants and jobs on one page</figcaption></figure>
     </div>
     <p class="sc-src">Names, figures and policy wording on the screens are sample content.</p>
     <div class="links-row">

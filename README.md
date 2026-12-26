@@ -69,8 +69,8 @@ Rendering runs in WebGL 2. Projects and media are stored on the device. GitHub A
 ### SkillzBridge: student and employer marketplace
 A two-sided marketplace connecting college students with local employers for gigs and internships.
 - UX and UI for both sides, desktop and mobile
-- Ember design system
-- 50 screens, with clickable prototypes
+- A design system with one kit for each side: playful for students, calm for employers
+- 80 main screens (40 phone, 40 desktop), linked as clickable prototypes
 - Usability test planned, not yet run
 
 [SkillzBridge in Figma](https://www.figma.com/design/3LVY1Xf2KYK8EpIQqpmlge/skill-bridge)
