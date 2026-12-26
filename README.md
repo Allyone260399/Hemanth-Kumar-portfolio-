@@ -68,6 +68,19 @@ An Android video editor that brings my production skills into one app: shoot, cu
 
 Rendering runs in WebGL 2. Projects and media are stored on the device. GitHub Actions builds the Android APK; download it from the **TakeOne Android app** run on the Actions tab. See [`takeone-mobile/README.md`](takeone-mobile/README.md). To try it in a browser, serve the repository (see below) and open http://localhost:8000/takeone/.
 
+### Greycard: photo editor (`greycard/`, `greycard-mobile/`)
+A photo editor for Android and iPhone. The photo sits on neutral grey so its colours read true, and the twelve tools are laid out like the patches of a colour test chart. The original is never changed: every edit is a setting you can come back to.
+
+- **Crop**: fixed or free shapes, straighten, turn, flip
+- **Looks**: 15 looks with adjustable strength
+- **Light, Colour, Curves, Detail**: exposure, highlights, shadows and more with one-tap Auto; warmth, tint, vibrance; hue, saturation and brightness for eight colours; RGB curves with a histogram; clarity, sharpen, noise reduction, grain, vignette. **Pick a grey** sets white balance from anything in the photo that should be neutral
+- **Retouch**: tap a spot to remove it
+- **Areas**: brush, circle or gradient to change one part of a photo, including blur and pixelate for faces and number plates
+- **Blur, Text, Draw, Frame**: lens blur and tilt-shift, nine typefaces, pen and shapes, borders and instant-print frames
+- **Saving**: JPEG or PNG at up to 16 megapixels, straight to the gallery or the share sheet, without location data
+
+Rendering runs in WebGL 2. Photos and edits stay on the device. GitHub Actions builds an Android APK and an iPhone app; download them from the **Greycard mobile apps** run on the Actions tab. See [`greycard-mobile/README.md`](greycard-mobile/README.md). To try it in a browser, serve the repository (see below) and open http://localhost:8000/greycard/.
+
 ### SkillzBridge: student and employer marketplace
 A two-sided marketplace connecting college students with local employers for gigs and internships.
 - UX and UI for both sides, desktop and mobile
@@ -96,7 +109,7 @@ For the CutFlow app, serve the folder so the browser allows storage and video ac
 python3 -m http.server 8000
 ```
 
-then open http://localhost:8000/cutflow/ (or http://localhost:8000/takeone/ for the video editor).
+then open http://localhost:8000/cutflow/ (or http://localhost:8000/takeone/ for the video editor, http://localhost:8000/greycard/ for the photo editor).
 
 ## Contact
 

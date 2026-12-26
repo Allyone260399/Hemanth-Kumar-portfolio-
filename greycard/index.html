@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Greycard</title>
+<meta name="description" content="Greycard: a free photo editor for Android and iPhone. Crop, looks, light, colour, curves, retouch, brush edits, blur, text and frames. Everything stays on your phone.">
+<meta name="theme-color" content="#ececea">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main id="home"></main>
+<div id="editor" hidden>
+  <header id="bar"></header>
+  <div id="stage"><canvas id="view" role="img" aria-label="Your photo"></canvas><svg id="ov" aria-hidden="true"></svg><div id="hint" hidden></div></div>
+  <section id="panel" aria-label="Tool settings"></section>
+  <nav id="rail" aria-label="Tools"></nav>
+</div>
+<div id="busy" hidden><span></span></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px">Greycard needs JavaScript to run.</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

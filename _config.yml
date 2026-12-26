@@ -2,3 +2,4 @@
 # after an app build, and that missing target stops the site from building.
 exclude:
   - mobile
+  - greycard-mobile
