@@ -9,6 +9,9 @@ The Greycard photo editor (`../greycard`) packaged as native Android and iOS app
 - Photos over 16.7 megapixels are edited at 16.7, the largest picture an iPhone web view can draw
 - Android cannot open HEIC photos here; set the camera to save JPEG if yours uses HEIC
 
+- Subject selection (Areas, Layers) runs on the phone with MediaPipe. Its files are in `greycard/vendor/mediapipe` and `greycard/models` and add about 17 MB before compression; in a browser they download the first time the tool is used
+- Colour is worked out at 8 bits per channel, and camera RAW files are not supported
+
 Android test builds are signed with the public test key in `android/app/debug.keystore`, so a new build installs over the old one and keeps your edits. Use your own private key for a Google Play release.
 
 ## Get the apps without installing anything

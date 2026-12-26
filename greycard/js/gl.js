@@ -1,5 +1,5 @@
 /* WebGL 2 colour engine: takes the cropped photo as a canvas and returns a graded one. */
-import { LOOKS, curveTable } from './doc.js';
+import { LOOKS, curveTable, clamp } from './doc.js';
 
 const VS = `#version 300 es
 out vec2 uv; uniform float uFlip;
@@ -25,14 +25,19 @@ const FS = {
   copy: HEAD + `void main(){ o=texture(uTex,uv); }`,
   gauss: HEAD + `uniform vec2 uDir; void main(){ vec3 a=vec3(0.); float w=0.; for(int i=-8;i<=8;i++){ float g=exp(-float(i*i)/32.); a+=texture(uTex,uv+uDir*float(i)).rgb*g; w+=g; } o=vec4(a/w,1.); }`,
   grade: HEAD + `
-uniform sampler2D uSoft,uCurve; uniform float ev,con,hil,sha,whi,bla,temp,tint,sat,vib,fade,cla; uniform vec3 uHsl[8]; uniform bool uHslOn,uCurveOn;
+uniform sampler2D uSoft,uMid,uCurve; uniform float tex,haze,gBal; uniform vec3 gSh,gMid,gHi; uniform bool gOn; uniform float ev,con,hil,sha,whi,bla,temp,tint,sat,vib,fade,cla; uniform vec3 uHsl[8]; uniform bool uHslOn,uCurveOn;
 uniform float lAmt,lCon,lSat,lWarm,lFade; uniform vec3 lSh,lHi,lMono; uniform bool lOn,lIsMono;
 vec3 rgb2hsv(vec3 c){ vec4 K=vec4(0.,-1./3.,2./3.,-1.),p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g)),q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r)); float d=q.x-min(q.w,q.y); return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-6)),d/(q.x+1e-6),q.x); }
 vec3 hsv2rgb(vec3 c){ vec3 p=abs(fract(c.xxx+vec3(1.,2./3.,1./3.))*6.-3.); return c.z*mix(vec3(1.),clamp(p-1.,0.,1.),c.y); }
 vec3 satur(vec3 c,float k){ return max(vec3(0.),mix(vec3(luma(c)),c,1.+k)); }
 void main(){
   vec3 src=texture(uTex,uv).rgb, c=light(src,ev,temp,tint);
-  float sl=luma(light(texture(uSoft,uv).rgb,ev,temp,tint)), l=luma(c);
+  vec3 so=light(texture(uSoft,uv).rgb,ev,temp,tint);
+  // Dehaze: haze lifts the darkest channel, so take that lift away (or add it)
+  if(haze>0.){ float t=1.-haze*.8*clamp(min(so.r,min(so.g,so.b)),0.,.85); c=max((c-.92*(1.-t))/t,0.); so=max((so-.92*(1.-t))/t,0.); }
+  else if(haze<0.){ float t=1.+haze*.6; c=mix(vec3(.88),c,t); so=mix(vec3(.88),so,t); }
+  float sl=luma(so), l=luma(c);
+  if(tex!=0.) c+=clamp(luma(src)-luma(texture(uMid,uv).rgb),-.15,.15)*tex*1.5;
   // Clarity: difference from the soft copy, kept to the midtones so edges do not glow
   c+=(l-sl)*cla*(1.-pow(abs(2.*l-1.),3.));
   float g=mix(l,sl,.6);
@@ -48,6 +53,7 @@ void main(){
   float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));
   float skin=smoothstep(0.,.1,c.r-c.g)*smoothstep(0.,.1,c.g-c.b);
   c=satur(c,vib*(1.-(mx-mn))*(1.-.5*skin*step(0.,vib))); c=satur(c,sat);
+  if(gOn){ float y=pow(clamp(luma(c),0.,1.),exp2(-gBal)); c=clamp(c+gSh*(1.-y)*(1.-y)+gMid*4.*y*(1.-y)*.7+gHi*y*y,0.,1.); }
   if(lOn){ vec3 q=c; if(lWarm!=0.) q=light(q,0.,lWarm,0.); if(lIsMono) q=vec3(dot(q,lMono)); q=contrast(clamp(q,0.,1.),lCon); q=satur(q,lSat);
     float y=clamp(luma(q),0.,1.); q+=lSh*(1.-y)*(1.-y)*1.4+lHi*y*1.2; q=mix(q,q*(1.-lFade*1.1)+lFade,1.); c=mix(c,q,lAmt); }
   c=c*(1.-fade*.32)+fade*.2;
@@ -75,6 +81,12 @@ void main(){ float L=max(uSize.x,uSize.y); vec2 px=max(1.,L/2200.)/uSize; vec3 c
   if(grain>0.){ vec2 g=uv*uSize/L*1500.; float n=(vn(g)+vn(g*1.9+17.))-1.; float l=luma(c); c+=n*grain*.22*(1.-.6*abs(2.*l-1.)); }
   c+=(hash(gl_FragCoord.xy)-.5)/255.; o=vec4(clamp(c,0.,1.),1.); }`,
 };
+
+/* Colour wheels to amounts of red, green and blue, without changing brightness. */
+function tints(g) {
+  const v = ([h, s, l], k) => { const f = (o) => { const t = (o + h / 60) % 6; return clamp(Math.min(t, 4 - t, 1), 0, 1); }, c = [f(5), f(3), f(1)].map((x) => 1 - x), y = c[0] * .2126 + c[1] * .7152 + c[2] * .0722; return c.map((x) => (x - y) * s / 100 * k + l / 100 * .22); };
+  return { gSh: v(g.sh, .34), gMid: v(g.mid, .3), gHi: v(g.hi, .34), gBal: g.bal / 100, gOn: [g.sh, g.mid, g.hi].some((x) => x[1] || x[2]) };
+}
 
 export class GL {
   constructor() {
@@ -149,6 +161,9 @@ export class GL {
       const s = 256 / Math.max(w, h), sw = Math.max(1, Math.round(w * s)), sh = Math.max(1, Math.round(h * s));
       const a = this.target('softA', sw, sh), b = this.target('soft', sw, sh);
       this.pass('gauss', this.base, a, sw, sh, { uDir: [1 / sw, 0] }); this.pass('gauss', a.t, b, sw, sh, { uDir: [0, 1 / sh] });
+      const S = Math.min(1, 900 / Math.max(w, h)), mw = Math.max(1, Math.round(w * S)), mh = Math.max(1, Math.round(h * S));
+      const c = this.target('midA', mw, mh), d = this.target('mid', mw, mh);
+      this.pass('gauss', this.base, c, mw, mh, { uDir: [.6 / mw, 0] }); this.pass('gauss', c.t, d, mw, mh, { uDir: [0, .6 / mh] });
       this.mips(this.base, false);
     }
     const flat = (p) => p.length === 2 && p[0][0] === 0 && p[0][1] === 0 && p[1][0] === 1 && p[1][1] === 1;
@@ -162,10 +177,11 @@ export class GL {
     let cur = this.target('a', w, h), alt = this.target('b', w, h);
     this.pass('grade', this.base, cur, w, h, {
       ev: n('exposure') * 2, con: n('contrast'), hil: n('highlights'), sha: n('shadows'), whi: n('whites'), bla: n('blacks'),
-      temp: n('temp'), tint: n('tint'), sat: n('saturation'), vib: n('vibrance') * 1.1, fade: n('fade'), cla: n('clarity') * 1.3,
+      temp: n('temp'), tint: n('tint'), sat: n('saturation'), vib: n('vibrance') * 1.1, fade: n('fade'), cla: n('clarity') * 1.3, tex: n('texture'), haze: n('dehaze'),
+      ...tints(doc.grade),
       uCurveOn: curveOn, uHslOn: doc.hsl.some((x) => x.some(Boolean)), 'uHsl[0]': new Float32Array(doc.hsl.flat().map((v) => v / 100)),
       lOn: L.id !== 'none', lAmt: doc.look.amt / 100, lCon: L.con || 0, lSat: L.sat || 0, lWarm: L.warm || 0, lFade: L.fade || 0, lSh: L.sh || Z, lHi: L.hi || Z, lIsMono: !!L.mono, lMono: L.mono || Z,
-    }, { uSoft: this.rt.soft.t, uCurve: this.curve });
+    }, { uSoft: this.rt.soft.t, uMid: this.rt.mid.t, uCurve: this.curve });
     const swap = () => { [cur, alt] = [alt, cur]; };
     doc.locals.forEach((lo, i) => {
       const v = lo.v, on = Object.values(v).some(Boolean);

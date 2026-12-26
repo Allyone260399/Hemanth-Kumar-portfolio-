@@ -33,7 +33,7 @@ svg{display:block;flex:none}
 .go{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .go .btn{height:62px;justify-content:flex-start;padding:0 18px;font-size:17px;background:var(--paper);color:var(--ink)}
 .go .btn:first-child{background:var(--ink);color:#fff}
-.strip{display:grid;grid-template-columns:repeat(12,1fr);margin:18px -18px 0;height:18px}
+.strip{display:grid;grid-template-columns:repeat(14,1fr);margin:18px -18px 0;height:18px}
 .strip i{background:var(--c)}
 #home h2{font-size:17px;font-weight:600;margin:26px auto 10px}
 .none{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;color:var(--ink2)}
@@ -55,6 +55,8 @@ svg{display:block;flex:none}
 #stage{position:relative;overflow:hidden;background:var(--card);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #stage[data-tone=dark]{background:#141414}#stage[data-tone=light]{background:#f4f4f4}
 #view{position:absolute;left:0;top:0;transform-origin:0 0}
+#view{background:repeating-conic-gradient(#c9c9c9 0 25%,#fff 0 50%) 0 0/48px 48px}
+#hist{position:absolute;right:10px;top:10px;width:128px;height:56px;opacity:.88;pointer-events:none}
 #ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(16,16,16,.86);color:#fff;padding:6px 12px;font-size:14px;width:max-content;max-width:calc(100% - 24px);text-align:center;pointer-events:none}
 #panel{padding:8px 0 6px;min-height:128px;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow:hidden auto;max-height:46vh}
@@ -94,6 +96,12 @@ svg{display:block;flex:none}
 .look[aria-pressed=true]{color:var(--ink);font-weight:600}
 .look[aria-pressed=true] canvas{outline:4px solid var(--ink);outline-offset:-4px}
 .looks{align-items:flex-start;gap:8px}
+.wheels{display:flex;justify-content:center;gap:14px;padding:4px 12px}
+.wcol{flex:1;max-width:116px;text-align:center;font-size:14px;color:var(--ink2)}
+.wheel{position:relative;aspect-ratio:1;border-radius:50%;margin-bottom:4px;touch-action:none;background:radial-gradient(closest-side,#999,rgba(153,153,153,0)),conic-gradient(#c44,#bb4,#4b4,#4bb,#55c,#b4b,#c44)}
+.wheel i{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+.preset{display:flex;gap:6px;margin-bottom:6px}.preset .btn{flex:1;justify-content:flex-start;height:48px}.preset .ib{width:48px;display:grid;place-items:center}
+.newp{display:flex;gap:8px;margin-top:16px}.newp .btn{height:50px}.newp input{flex:1;min-width:0;height:50px;border:2px solid var(--ink);border-radius:0;padding:0 12px;background:#fff;font:inherit;font-size:17px;color:inherit}
 .curve{display:block;width:calc(100% - 24px);max-width:420px;height:150px;margin:0 auto;background:var(--paper2);touch-action:none}
 .msg{padding:0 14px;color:var(--ink2);margin:0}
 
@@ -116,12 +124,12 @@ dialog p{margin:0;color:var(--ink2)}
 @media (orientation:landscape) and (min-width:640px){
   #editor{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) clamp(300px,36vw,390px)}
   #bar{grid-column:2;grid-row:1}#stage{grid-column:1;grid-row:1/4}#panel{grid-column:2;grid-row:2;max-height:none;justify-content:flex-start;padding-top:14px}
-  #rail{grid-column:2;grid-row:3;display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:calc(var(--sab) + 6px)}
+  #rail{grid-column:2;grid-row:3;display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:calc(var(--sab) + 6px)}
   .tool{width:auto}
   .row.scroll{flex-wrap:wrap}
   .hero p{margin-bottom:48px}.go{max-width:460px}
 }
 @media (orientation:landscape) and (max-height:520px){.row.scroll{flex-wrap:nowrap}#rail{display:flex}.tool{width:60px}#panel{min-height:0;padding-top:2px}.hero h1{font-size:64px}}
 /* Typing: keep the sheet above the phone's keyboard */
-dialog:has(textarea){margin:0 auto auto;padding-top:calc(var(--sat) + 18px)}
+dialog:has(textarea,input[type=text]){margin:0 auto auto;padding-top:calc(var(--sat) + 18px)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
