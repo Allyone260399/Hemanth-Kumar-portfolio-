@@ -305,7 +305,7 @@
       <a href="#/tasks" role="menuitem">${ic('checks')} My tasks</a>
       <a href="#/settings" role="menuitem">${ic('gear')} Settings and password</a>
       <div class="pm-label">Design</div>
-      ${[['index.html', 'Classic', !CF.charts && !CF.cinema], ['neon.html', 'Neon', CF.charts], ['cinema.html', 'Cinema', CF.cinema]].map(([f, l, on]) => `<a href="${f}#/projects" role="menuitem" ${on ? 'aria-current="true"' : ''}>${ic(on ? 'check' : 'layers')} ${l}</a>`).join('')}
+      ${[['final.html', 'Edit bay', CF.bay], ['index.html', 'Classic', !CF.charts && !CF.cinema && !CF.bay], ['neon.html', 'Neon', CF.charts], ['cinema.html', 'Cinema', CF.cinema]].map(([f, l, on]) => `<a href="${f}#/projects" role="menuitem" ${on ? 'aria-current="true"' : ''}>${ic(on ? 'check' : 'layers')} ${l}</a>`).join('')}
       <hr><button role="menuitem" data-act="switchAccount" type="button">${ic('users')} Switch account</button>
       <button role="menuitem" data-act="signOut" type="button">${ic('logout')} Sign out</button>`);
   };
@@ -350,5 +350,5 @@
     if (e.target.closest('#gsearch-res a')) { const r = $('#gsearch-res'); if (r) r.hidden = true; }
   });
 
-  Object.assign(CF, { $, $$, esc, avatar, avStack, rel, fmtDate, fmtDue, fmtDur, fmtSize, badge, pri, fmtText, download, copy, ic, thumb, thumbSrc, toast, modal, confirm: confirmBox, shell, Router, actions, forms, popmenu, closeMenus, initials, STATUS });
+  Object.assign(CF, { $, $$, esc, avatar, avStack, rel, fmtDate, fmtDue, fmtDur, fmtSize, badge, pri, fmtText, download, copy, ic, thumb, thumbSrc, toast, modal, confirm: confirmBox, shell, Router, actions, forms, popmenu, closeMenus, initials, STATUS, icons: I });
 })();
