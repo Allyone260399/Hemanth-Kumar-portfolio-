@@ -77,10 +77,12 @@ A two-sided marketplace connecting college students with local employers for gig
 
 ## About this site
 
-- Single-page static site: plain HTML, CSS and a little JavaScript, with no build step
-- Four switchable colour themes
-- Responsive layout
-- Fonts: Anton, Caveat and DM Sans
+- Static site: plain HTML, CSS and a little JavaScript, with no build step
+- `index.html` is the home page; the case studies are `work/cutflow.html`, `work/skillzbridge.html` and `work/takeone.html`
+- Shared styles and script: `assets/site.css` and `assets/site.js`
+- One dark theme with a lime accent, responsive layout
+- Font: Poppins, served from `assets/fonts/` (SIL Open Font License)
+- Old links such as `#case-study` and `#skillzbridge` forward to the new pages
 
 ## Run locally
 

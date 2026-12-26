@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillzBridge case study, Hemanth Kumar D</title>
+<meta name="description" content="SkillzBridge is a two-sided marketplace for college students and local employers. UX case study by Hemanth Kumar D and team: research, screens, design system and prototypes.">
+<meta name="theme-color" content="#070902">
+<meta property="og:title" content="SkillzBridge case study, Hemanth Kumar D">
+<meta property="og:description" content="SkillzBridge is a two-sided marketplace for college students and local employers. UX case study by Hemanth Kumar D and team: research, screens, design system and prototypes.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070902'/%3E%3Cpath d='M6 12V6h6M20 6h6v6M26 20v6h-6M12 26H6v-6' fill='none' stroke='%23F5F8EA' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='%23C8F31D'/%3E%3C/svg%3E">
+<link rel="preload" href="../assets/fonts/poppins-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../index.html#top"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 10V3h7M22 3h7v7M29 22v7h-7M10 29H3v-7"/><circle cx="16" cy="16" r="5" fill="#C8F31D" stroke="none"/></svg>Hemanth</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu<i aria-hidden="true"></i></button>
+    <nav class="menu" id="menu" aria-label="Main"><a href="../index.html#top">Home</a><a href="../index.html#work" class="on">Projects</a><a href="../index.html#about">About</a><a href="../index.html#resume">Resume</a><a href="../index.html#contact">Contact</a></nav>
+  </div>
+</header>
+<main id="main">
+<section class="case-top">
+  <div class="wrap">
+    <a class="back" href="../index.html#work">All projects</a>
+    <h1>SkillzBridge</h1>
+    <p class="tagline">Bridging campus and city.</p>
+    <p class="lead">SkillzBridge is a two-sided marketplace for college students and local employers. We designed both sides, desktop and mobile, from research to clickable prototypes, with one design system in an Ember colour theme.</p>
+    <div class="btns"><a class="btn primary tilt" href="https://www.figma.com/design/3LVY1Xf2KYK8EpIQqpmlge/skill-bridge?node-id=295-16334" target="_blank" rel="noopener">Open the visual case study in Figma</a><a class="btn" href="#film">Watch the film</a></div>
+    <div class="cover"><img src="../shots/skillzbridge/candidates.webp" alt="Employer candidates list with skills, distance, free days, verification and ratings" width="1440" height="900"></div>
+    <dl class="cs-meta">
+      <div><dt>Product</dt><dd>Student and employer marketplace</dd></div>
+      <div><dt>My role</dt><dd>Research, student and employer screens, design system, prototype</dd></div>
+      <div><dt>Team</dt><dd>Hemanth Kumar D, Kunal Bujibal, Omkar Kailkar</dd></div>
+      <div><dt>Timeline</dt><dd>Jul to Dec 2026</dd></div>
+      <div><dt>Deliverables</dt><dd>50 screens, design system, brand board</dd></div>
+      <div><dt>Status</dt><dd>Usability test not yet run</dd></div>
+    </dl>
+  </div>
+</section>
+<div class="chap"><div class="wrap"><nav aria-label="SkillzBridge chapters"><a href="#sb-research">Research</a><a href="#sb-decisions">Decisions</a><a href="#sb-student">Student screens</a><a href="#sb-employer">Desktop screens</a><a href="#film">Film</a></nav></div></div>
+<section class="case-body">
+  <div class="wrap">
+
+    <div class="cs-text">
+      <div><h3>The problem</h3><p>Students look for flexible, paid work near campus. Local employers need reliable help fast. Today both sides rely on scattered chats and word of mouth, so trust and follow-through are hard to build.</p></div>
+      <div><h3>The approach</h3><p>Research and wireframes first, then two parallel flows: one for students (find, apply, get paid) and one for employers (post, shortlist, hire). Each flow was designed for desktop and mobile.</p></div>
+      <div><h3>The system</h3><p>One component library and colour variables drive every screen. The Ember theme replaced an earlier green version, which is kept in the Figma file as an archive.</p></div>
+      <div><h3>The prototype</h3><p>All four screen sets (student and employer, desktop and mobile) are wired in Figma, with 600+ clickable hotspots, so the flows can be tried, not just viewed.</p></div>
+    </div>
+    <h2 class="cs-h3" id="sb-research">What the research showed</h2>
+    <div class="cs-stats">
+      <div><b>69%</b><span>say finding genuine opportunities is their biggest difficulty</span></div>
+      <div><b>82%</b><span>find work through friends and referrals</span></div>
+      <div><b>82%</b><span>would probably or definitely use a nearby short-term jobs platform</span></div>
+      <div><b>4.33</b><span>out of 5: how much the job's location matters</span></div>
+    </div>
+    <p class="sc-src">Source: our survey of 39 students, plus interviews with 6 students and 3 business owners.</p>
+    <div class="cs-quotes">
+      <blockquote>“Before saying yes to any job, I always want to know the exact pay and timing.”<cite>Student interview</cite></blockquote>
+      <blockquote>“I found it really hard to get noticed as a beginner.”<cite>Student interview</cite></blockquote>
+      <blockquote>“Finding reliable and available people quickly is difficult.”<cite>Business owner interview</cite></blockquote>
+    </div>
+    <h2 class="cs-h3" id="sb-decisions">From finding to screen</h2>
+    <div class="cs-tbl sb-two" tabindex="0" role="region" aria-label="Research findings and design decisions"><table>
+      <thead><tr><th scope="col">What we heard</th><th scope="col">What we designed</th></tr></thead>
+      <tbody>
+        <tr><td>Scams are a real worry</td><td>Verified badges, job reporting, and a “never pay to get a job” warning when applying</td></tr>
+        <tr><td>Pay and timing decide a yes</td><td>Rate, date, hours and payment timing beside the Apply button</td></tr>
+        <tr><td>College timetables change</td><td>Availability in setup, matches that follow free hours, and a pause for exams</td></tr>
+        <tr><td>Beginners feel shut out</td><td>“No experience needed” and “Beginners welcome” labels on jobs</td></tr>
+        <tr><td>Cancellations happen late</td><td>A replace-a-worker view of people free now and nearby</td></tr>
+      </tbody></table></div>
+    <h2 class="cs-h3" id="sb-student">Student screens</h2>
+    <div class="sc-track" tabindex="0" role="region" aria-label="SkillzBridge student mobile screens">
+      <figure class="sc-phone"><img src="../shots/skillzbridge/landing.webp" alt="SkillzBridge mobile landing page with the headline Real skills. Real jobs near you." width="390" height="758" loading="lazy"><figcaption><b>Landing</b>One clear split: find work or hire</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/skillzbridge/verify.webp" alt="Verify step with an uploaded college ID and a note on what employers can see" width="390" height="758" loading="lazy"><figcaption><b>Verify</b>Shows exactly what employers will see</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/skillzbridge/find-jobs-map.webp" alt="Find jobs map view with pay labels on nearby jobs" width="390" height="758" loading="lazy"><figcaption><b>Find jobs</b>Pay on the map, filtered by free days</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/skillzbridge/application-status.webp" alt="Application status screen with a timeline from applied to paid" width="390" height="758" loading="lazy"><figcaption><b>Application status</b>A timeline from applied to paid</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/skillzbridge/payment.webp" alt="Payment detail screen showing 700 rupees paid to UPI" width="390" height="758" loading="lazy"><figcaption><b>Payment</b>Amount, shift and reference in one place</figcaption></figure>
+    </div>
+    <h2 class="cs-h3" id="sb-employer">Desktop screens</h2>
+    <div class="sc-track" tabindex="0" role="region" aria-label="SkillzBridge desktop screens">
+      <figure class="sc-wide"><img src="../shots/skillzbridge/candidates.webp" alt="Employer candidates list with skills, distance, free days, verification and ratings" width="1440" height="900" loading="lazy"><figcaption><b>Employer: candidates</b>Skills, distance, free days and rating at a glance</figcaption></figure>
+      <figure class="sc-wide"><img src="../shots/skillzbridge/replace-a-worker.webp" alt="Employer replace a worker screen listing people free now within 5 km" width="1440" height="900" loading="lazy"><figcaption><b>Employer: replace a worker</b>For when someone cancels hours before a shift</figcaption></figure>
+      <figure class="sc-wide"><img src="../shots/skillzbridge/find-jobs-map-desktop.webp" alt="Student find jobs page on desktop with a map and filters" width="1440" height="900" loading="lazy"><figcaption><b>Student: find jobs</b>The same flow with filters always in view</figcaption></figure>
+    </div>
+    <p class="sc-src">Names, figures and policy wording on the screens are sample content.</p>
+    <div class="links-row">
+      <a class="btn primary" href="https://www.figma.com/design/3LVY1Xf2KYK8EpIQqpmlge/skill-bridge?node-id=295-16334" target="_blank" rel="noopener">Open the visual case study in Figma</a>
+      <a class="btn" href="https://www.figma.com/design/3LVY1Xf2KYK8EpIQqpmlge/skill-bridge" target="_blank" rel="noopener">Open the file and prototypes</a>
+      <a class="btn" href="#film">Watch the film</a>
+    </div>
+    <p class="sc-src">Usability testing is the next step. Screens are design work, not a shipped product.</p>
+    <div class="film">
+      <h2 class="cs-h3" id="film">Watch the film</h2>
+      <p>How survey and interview findings became verified badges, skill-based matching and clear pay and timing for students and employers. 2 minutes 56 seconds, with a voiceover and captions on screen.</p>
+      <video controls preload="none" playsinline poster="../films/skillzbridge-poster.jpg" aria-label="SkillzBridge case study film, 2 minutes 56 seconds"><source src="../films/skillzbridge-16x9.mp4" type="video/mp4"></video>
+      <div class="links-row"><a class="btn" href="../films/skillzbridge-9x16.mp4">Vertical version for phones (9:16)</a></div>
+    </div>
+    <a class="next" href="cutflow.html"><span>Next project<b>CutFlow</b></span><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 22h32M26 10l12 12-12 12"/></svg></a>
+    <div class="hire" id="contact">
+      <div>
+        <h2>Let’s work together on your next project</h2>
+        <p>Hiring, collaborating, or curious about CutFlow? Send a note.</p>
+        <div class="reach">
+          <a href="mailto:hemanthhkdd2608@gmail.com">hemanthhkdd2608@gmail.com</a>
+          <button type="button" id="copy-mail">Copy email</button>
+          <a href="https://www.linkedin.com/in/hemanth-kumar-72481a193/">LinkedIn</a>
+          <span id="copy-msg" role="status"></span>
+        </div>
+      </div>
+      <a class="btn primary tilt" href="mailto:hemanthhkdd2608@gmail.com">Email me</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="brand" href="../index.html#top"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 10V3h7M22 3h7v7M29 22v7h-7M10 29H3v-7"/><circle cx="16" cy="16" r="5" fill="#C8F31D" stroke="none"/></svg>Hemanth</a>
+    <nav aria-label="Footer"><a href="../index.html#work">Projects</a><a href="../index.html#about">About</a><a href="../index.html#resume">Resume</a><a href="#contact">Contact</a></nav>
+    <p>© 2026 Hemanth Kumar D, Bengaluru, India</p>
+  </div>
+</footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>

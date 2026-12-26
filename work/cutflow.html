@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CutFlow case study, Hemanth Kumar D</title>
+<meta name="description" content="CutFlow is a video review tool where every client comment is pinned to an exact frame and version. Solo UX case study by Hemanth Kumar D.">
+<meta name="theme-color" content="#070902">
+<meta property="og:title" content="CutFlow case study, Hemanth Kumar D">
+<meta property="og:description" content="CutFlow is a video review tool where every client comment is pinned to an exact frame and version. Solo UX case study by Hemanth Kumar D.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070902'/%3E%3Cpath d='M6 12V6h6M20 6h6v6M26 20v6h-6M12 26H6v-6' fill='none' stroke='%23F5F8EA' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='%23C8F31D'/%3E%3C/svg%3E">
+<link rel="preload" href="../assets/fonts/poppins-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../index.html#top"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 10V3h7M22 3h7v7M29 22v7h-7M10 29H3v-7"/><circle cx="16" cy="16" r="5" fill="#C8F31D" stroke="none"/></svg>Hemanth</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu<i aria-hidden="true"></i></button>
+    <nav class="menu" id="menu" aria-label="Main"><a href="../index.html#top">Home</a><a href="../index.html#work" class="on">Projects</a><a href="../index.html#about">About</a><a href="../index.html#resume">Resume</a><a href="../index.html#contact">Contact</a></nav>
+  </div>
+</header>
+<main id="main">
+<section class="case-top">
+  <div class="wrap">
+    <a class="back" href="../index.html#work">All projects</a>
+    <h1>CutFlow</h1>
+    <p class="tagline">Feedback, pinned to the frame.</p>
+    <p class="lead">A video review tool where every client comment is pinned to an exact frame and version. Solo project, Aug to Dec 2026: research, UX, UI and interactive prototypes.</p>
+    <div class="btns"><a class="btn primary tilt" href="https://www.figma.com/proto/cqUiabB5Op3H8QDhHswOFk/cutflow-desing?page-id=459%3A4200&amp;node-id=445-2748&amp;starting-point-node-id=445%3A2748&amp;scaling=scale-down-width" target="_blank" rel="noopener">Play the desktop prototype</a><a class="btn" href="../cutflow/">Try the live app</a><a class="btn" href="#film">Watch the film</a></div>
+    <div class="cover"><img src="../shots/cutflow/review.webp" alt="CutFlow review screen: a video frame with a red circle drawn on it, notes on the right and a timeline below" width="1208" height="753"></div>
+    <dl class="cs-meta">
+      <div><dt>Role</dt><dd>Research, UX and UI, solo</dd></div>
+      <div><dt>Timeline</dt><dd>Aug to Dec 2026</dd></div>
+      <div><dt>Deliverables</dt><dd>39 screens, 2 prototypes</dd></div>
+      <div><dt>Status</dt><dd>Usability test planned</dd></div>
+    </dl>
+  </div>
+</section>
+<div class="chap"><div class="wrap"><nav aria-label="Case study chapters"><a href="#cs-research">Research</a><a href="#cs-solution">Solution</a><a href="#cs-voices">Voices</a><a href="#cs-compete">Competitors</a><a href="#cs-decisions">Decisions</a><a href="#cs-redesign">Redesign</a><a href="#cs-slides">Final screens</a><a href="#cs-boards">Research boards</a><a href="#cs-test">Next test</a><a href="#film">Film</a></nav></div></div>
+<section class="case-body">
+  <div class="wrap">
+
+    <div class="cs-text">
+      <div><h3>The problem</h3><p>Video feedback usually arrives as loose timestamps in email, chat and calls. Editors have to hunt for the moment, guess what was meant, and track what is fixed by hand.</p></div>
+      <div><h3>The aim</h3><p>One place where a comment belongs to a frame, has an owner, and can be resolved.</p></div>
+    </div>
+    <div class="cs-stats">
+      <div><b>92%</b><span>re-exported a video because a client reviewed the wrong version (22 of 24)</span></div>
+      <div><b>96%</b><span>say clients struggle with their review tools (23 of 24)</span></div>
+      <div><b>88%</b><span>had a project delayed by slow feedback this month (21 of 24)</span></div>
+      <div><b>63%</b><span>are dissatisfied with their current workflow (15 of 24)</span></div>
+    </div>
+    <p class="sc-src">Source: my survey of 24 video editors and creators, plus 6 interviews.</p>
+    <h2 class="cs-h3" id="cs-research">What the research showed</h2>
+    <ol class="cs-ins">
+      <li><b>Feedback lives where work is not tracked.</b><span>14 of 24 collect notes in chat apps and calls.</span><em>Response: one review link, one list of notes.</em></li>
+      <li><b>Nobody can tell who approved what.</b><span>11 of 24 named unclear approvals as the main slowdown.</span><em>Response: numbered versions and sign-off records.</em></li>
+      <li><b>“Fix this part” is not feedback.</b><span>17 of 24 wanted to draw on the frame.</span><em>Response: frame-pinned comments with drawing and priority.</em></li>
+    </ol>
+    <h2 class="cs-h3" id="cs-solution">The solution</h2>
+    <div class="cs-text">
+      <div><h3>Pinned comments</h3><p>Notes sit on the exact frame with timecode, author and priority.</p></div>
+      <div><h3>Draw on frame</h3><p>Circle or point at what you mean; it saves with the version.</p></div>
+      <div><h3>Versions</h3><p>Reviewers land on the current cut; editors compare two side by side.</p></div>
+      <div><h3>Approvals</h3><p>Section-by-section sign-off that records who approved what, and when.</p></div>
+    </div>
+    <h2 class="cs-h3" id="cs-voices">In their words</h2>
+    <div class="cs-quotes">
+      <blockquote>“I’d adopt it immediately if the client didn’t need to create an account.”<cite>P1, video editor</cite></blockquote>
+      <blockquote>“Most clients are going to review videos on their phones.”<cite>P6, video editor</cite></blockquote>
+      <blockquote>“The editing itself wasn’t difficult. The approval process was the bottleneck.”<cite>P5, video editor</cite></blockquote>
+    </div>
+    <h2 class="cs-h3" id="cs-compete">Competitors</h2>
+    <div class="cs-tbl" tabindex="0" role="region" aria-label="Competitor comparison"><table>
+      <thead><tr><td></td><th>Frame.io</th><th>Wipster</th><th>Dropbox Replay</th><th>CutFlow</th></tr></thead>
+      <tbody>
+      <tr><th>Frame-accurate comments</th><td>Yes, plus ranges</td><td>Timeline comments</td><td>Yes, with markup</td><td>Pinned automatically</td></tr>
+      <tr><th>Drawing on the frame</th><td>Yes</td><td>Limited</td><td>Yes</td><td>Central to the design</td></tr>
+      <tr><th>Reviewer needs an account</th><td>Optional passphrase links</td><td>No sign-up to review</td><td>No Dropbox account</td><td>No account, mobile-first</td></tr>
+      <tr><th>Editor checklist</th><td>Comment list</td><td>Mark edits done</td><td>Resolve comments</td><td>One checklist per version</td></tr>
+      </tbody></table></div>
+    <p class="sc-src">Indicative; competitor features change often.</p>
+    <h2 class="cs-h3" id="cs-decisions">Design decisions</h2>
+    <p class="cs-hint">Tap any decision to read the reasoning.</p>
+    <div class="cs-dds">
+      <details class="cs-dd" open><summary><h3>No reviewer accounts</h3></summary><p>23 of 24 said clients struggle with tools. Trade-off: guests are named, not verified.</p></details>
+      <details class="cs-dd"><summary><h3>Auto-pinned timestamp</h3></summary><p>Reviewers just pause and comment; frame and version attach themselves.</p></details>
+      <details class="cs-dd"><summary><h3>Comments become a checklist</h3></summary><p>10 of 24 spent 30+ minutes per version consolidating notes.</p></details>
+      <details class="cs-dd"><summary><h3>Section approvals</h3></summary><p>Approved parts stay locked, so they don't reopen in later rounds.</p></details>
+    </div>
+    <h2 class="cs-h3" id="cs-redesign">Why it looks like an edit bay</h2>
+    <p class="cf-p">The flow held up in my first colour version, but the look didn’t say video yet. I spend my working days around studio cameras, so I redesigned it as a room editors already know. A clapperboard starts a film. Amber waits, green is signed, and three greens lock the picture.</p>
+    <div class="cs-tbl cf-two"><table>
+      <thead><tr><th>What the first version got wrong</th><th>Now</th></tr></thead>
+      <tbody>
+      <tr><td>462 of 1,482 labels were smaller than 11 px</td><td>Nothing is under 12 px</td></tr>
+      <tr><td>Open notes didn’t add up from screen to screen</td><td>Every screen shares one set of facts</td></tr>
+      <tr><td>Timecodes came in two formats</td><td>Minutes, seconds, frames. Always</td></tr>
+      </tbody></table></div>
+    <h2 class="cs-h3" id="cs-slides">Final screens</h2>
+    <div class="cs-track" id="cs-track" tabindex="0" role="region" aria-label="CutFlow final desktop screens">
+<figure class="cs-slide cf-slide"><img src="../shots/cutflow/review.webp" alt="Review screen with the paused frame, timecoded notes and a timeline" width="1440" height="900" loading="lazy"><figcaption><b>Pause, type, done.</b> The note takes the timecode and version by itself.</figcaption></figure>
+<figure class="cs-slide cf-slide"><img src="../shots/cutflow/compare.webp" alt="Versions screen with version 2 and version 3 split by a drag handle" width="1440" height="900" loading="lazy"><figcaption><b>Drag between two cuts.</b> The old note sits beside the new cut, so you can see it was heard.</figcaption></figure>
+<figure class="cs-slide cf-slide"><img src="../shots/cutflow/fix-list.webp" alt="Fix list with two of six notes marked fixed" width="1440" height="900" loading="lazy"><figcaption><b>One list, one job at a time.</b> Every note becomes a fix, in film order.</figcaption></figure>
+<figure class="cs-slide cf-slide"><img src="../shots/cutflow/sign-off.webp" alt="Sign-off screen with Opening signed and two scenes waiting" width="1440" height="900" loading="lazy"><figcaption><b>Sign it, lock it.</b> One key per scene. When all three are green, the picture locks.</figcaption></figure>
+<figure class="cs-slide cf-slide"><img src="../shots/cutflow/wrap.webp" alt="Final approval screen reading That’s a wrap with the sign-off record" width="1440" height="900" loading="lazy"><figcaption><b>That’s a wrap.</b> The versions, the notes fixed and who signed what, when.</figcaption></figure>
+<figure class="cs-slide cf-slide"><img src="../shots/cutflow/new-project.webp" alt="New project screen drawn as a clapperboard" width="1440" height="900" loading="lazy"><figcaption><b>Fill in the slate.</b> Starting a film means filling in a clapperboard.</figcaption></figure>
+    </div>
+    <div class="cs-nav"><button class="btn" type="button" id="cs-prev">‹ Previous</button><span class="cs-count" id="cs-count" aria-live="polite">1 / 6</span><button class="btn" type="button" id="cs-next">Next ›</button></div>
+    <h2 class="cs-h3" id="cs-phone">The client’s side, on a phone</h2>
+    <div class="sc-track" tabindex="0" role="region" aria-label="CutFlow final phone screens">
+      <figure class="sc-phone"><img src="../shots/cutflow/phone-link.webp" alt="Phone landing page for a client with a Start watching button" width="546" height="1182" loading="lazy"><figcaption><b>Open the link</b>No account, no password</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/cutflow/phone-review.webp" alt="Phone review screen with timeline and notes" width="546" height="1182" loading="lazy"><figcaption><b>Watch and note</b>Notes sit under the frame</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/cutflow/phone-draw.webp" alt="Phone screen for drawing on the video frame" width="546" height="1182" loading="lazy"><figcaption><b>Draw on the frame</b>“Move it left” can’t be misread</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/cutflow/phone-old-cut.webp" alt="Phone screen warning that version 2 is an old cut" width="546" height="1182" loading="lazy"><figcaption><b>Old cut warning</b>The frame turns red and notes switch off</figcaption></figure>
+      <figure class="sc-phone"><img src="../shots/cutflow/phone-sign-off.webp" alt="Phone sign-off screen with one scene signed and two waiting" width="546" height="1182" loading="lazy"><figcaption><b>Sign off</b>Scene by scene, with a time on record</figcaption></figure>
+    </div>
+    <p class="sc-src">Names, dates and the film on the screens are sample content. The prototypes run in Figma, no account needed.</p>
+    <div class="links-row">
+      <a class="btn primary" href="https://www.figma.com/proto/cqUiabB5Op3H8QDhHswOFk/cutflow-desing?page-id=459%3A4200&amp;node-id=445-2748&amp;starting-point-node-id=445%3A2748&amp;scaling=scale-down-width" target="_blank" rel="noopener">Play the desktop prototype</a>
+      <a class="btn" href="https://www.figma.com/proto/cqUiabB5Op3H8QDhHswOFk/cutflow-desing?page-id=459%3A4201&amp;node-id=448-3645&amp;starting-point-node-id=448%3A3645&amp;scaling=scale-down" target="_blank" rel="noopener">Play the phone prototype</a>
+      <a class="btn" href="https://www.figma.com/proto/cqUiabB5Op3H8QDhHswOFk/cutflow-desing?page-id=459%3A4202&amp;node-id=467-7393&amp;starting-point-node-id=467%3A7393&amp;scaling=scale-down-width" target="_blank" rel="noopener">Open the visual case study in Figma</a>
+    </div>
+    <h2 class="cs-h3" id="cs-boards">Research boards and wireframes</h2>
+    <div class="cs-track" tabindex="0" role="region" aria-label="CutFlow research boards and wireframes">
+<figure class="cs-slide"><img src="../shots/cutflow/boards/problem.jpg" alt="CutFlow The problem: feedback scattered across chat, email and calls" width="1280" height="720" loading="lazy"><figcaption>The problem: feedback scattered across chat, email and calls</figcaption></figure>
+<figure class="cs-slide"><img src="../shots/cutflow/boards/empathy-map.jpg" alt="CutFlow Research: empathy map from 6 interviews and 24 survey responses" width="1280" height="720" loading="lazy"><figcaption>Research: empathy map from 6 interviews and 24 survey responses</figcaption></figure>
+<figure class="cs-slide"><img src="../shots/cutflow/boards/affinity-map.jpg" alt="CutFlow Research: affinity map of interview observations" width="1280" height="720" loading="lazy"><figcaption>Research: affinity map of interview observations</figcaption></figure>
+<figure class="cs-slide"><img src="../shots/cutflow/boards/persona.jpg" alt="CutFlow Persona: Rohit, freelance video editor" width="1280" height="720" loading="lazy"><figcaption>Persona: Rohit, freelance video editor</figcaption></figure>
+<figure class="cs-slide"><img src="../shots/cutflow/boards/storyboards.jpg" alt="CutFlow Storyboards: editor and reviewer journeys" width="1280" height="720" loading="lazy"><figcaption>Storyboards: editor and reviewer journeys</figcaption></figure>
+<figure class="cs-slide"><img src="../shots/cutflow/boards/wireframes.jpg" alt="CutFlow Low-fi wireframes: six core screens in grey" width="1280" height="720" loading="lazy"><figcaption>Low-fi wireframes: six core screens in grey</figcaption></figure>
+    </div>
+    <h2 class="cs-h3" id="cs-test">Next: usability test</h2>
+    <p class="cf-p">Not run yet, so no results are claimed. Plan: 5 people (3 editors, 2 clients), moderated think-aloud, about 20 minutes each. Tasks: leave a drawn comment, find it in the checklist, compare versions 2 and 3, approve a version. Measures: completion, time on task, errors and a 1 to 5 satisfaction rating.</p>
+    <h2 class="cs-h3" id="cs-made">How it was made</h2>
+    <ul class="cs-list">
+      <li>Phase 1: core flows and first screens.</li>
+      <li>Phase 2: 20 more detailed screens, 10 desktop and 10 mobile.</li>
+      <li>Mid-fi: the ten hi-fi screens redrawn in greyscale to judge layout before colour.</li>
+      <li>Final set: 39 screens, 21 desktop and 18 mobile, from one component library, redesigned to look like an edit bay.</li>
+      <li>Prototypes: separate desktop and mobile versions with 950+ linked interactions, where every button, tab, filter and list item responds.</li>
+      <li>Working build: CutFlow also <a href="../cutflow/">runs in the browser</a> with frame-pinned comments, drawings, version compare and approvals. It still has an earlier look.</li>
+      <li>Flow board: <a href="https://www.figma.com/board/B8mgpWHP0RusYzY8mf4Qqq/cutflow" target="_blank" rel="noopener">open the FigJam board</a>.</li>
+    </ul>
+    <div class="film">
+      <h2 class="cs-h3" id="film">Watch the film</h2>
+      <p>From 22 of 24 editors re-exporting the wrong version to a review link, frame-pinned notes and section-by-section approval. Made before the redesign, so it shows the earlier screens. 2 minutes 50 seconds, with a voiceover and captions on screen.</p>
+      <video controls preload="none" playsinline poster="../films/cutflow-poster.jpg" aria-label="CutFlow case study film, 2 minutes 50 seconds"><source src="../films/cutflow-16x9.mp4" type="video/mp4"></video>
+      <div class="links-row"><a class="btn" href="../films/cutflow-9x16.mp4">Vertical version for phones (9:16)</a></div>
+    </div>
+    <a class="next" href="takeone.html"><span>Next project<b>TakeOne</b></span><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 22h32M26 10l12 12-12 12"/></svg></a>
+    <div class="hire" id="contact">
+      <div>
+        <h2>Let’s work together on your next project</h2>
+        <p>Hiring, collaborating, or curious about CutFlow? Send a note.</p>
+        <div class="reach">
+          <a href="mailto:hemanthhkdd2608@gmail.com">hemanthhkdd2608@gmail.com</a>
+          <button type="button" id="copy-mail">Copy email</button>
+          <a href="https://www.linkedin.com/in/hemanth-kumar-72481a193/">LinkedIn</a>
+          <span id="copy-msg" role="status"></span>
+        </div>
+      </div>
+      <a class="btn primary tilt" href="mailto:hemanthhkdd2608@gmail.com">Email me</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="brand" href="../index.html#top"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 10V3h7M22 3h7v7M29 22v7h-7M10 29H3v-7"/><circle cx="16" cy="16" r="5" fill="#C8F31D" stroke="none"/></svg>Hemanth</a>
+    <nav aria-label="Footer"><a href="../index.html#work">Projects</a><a href="../index.html#about">About</a><a href="../index.html#resume">Resume</a><a href="#contact">Contact</a></nav>
+    <p>© 2026 Hemanth Kumar D, Bengaluru, India</p>
+  </div>
+</footer>
+<script src="../assets/site.js"></script>
+</body>
+</html>
