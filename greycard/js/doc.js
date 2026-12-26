@@ -11,7 +11,8 @@ export const newDoc = () => ({
   look: { id: 'none', amt: 100 },
   curves: { m: [[0, 0], [1, 1]], r: [[0, 0], [1, 1]], g: [[0, 0], [1, 1]], b: [[0, 0], [1, 1]] },
   hsl: HUES.map(() => [0, 0, 0]),
-  heal: [], locals: [],
+  grade: { sh: [0, 0, 0], mid: [0, 0, 0], hi: [0, 0, 0], bal: 0 }, // each: hue, strength, brightness
+  heal: [], locals: [], layers: [], cut: { on: false, fill: 'none' },
   blur: { type: 'none', amount: 45, size: 35, feather: 50, angle: 0, x: null, y: null },
   strokes: [], texts: [],
   frame: { size: 0, ratio: 'auto', color: '#ffffff', card: false },
@@ -39,6 +40,10 @@ export const LOOKS = [
   { id: 'selenium', name: 'Selenium', mono: [.3, .55, .15], con: .14, sh: [.03, -.015, .035], hi: [.01, 0, -.01] },
   { id: 'sepia', name: 'Sepia', mono: [.35, .55, .1], con: -.02, fade: .05, sh: [.07, .02, -.04], hi: [.05, .01, -.09] },
 ];
+
+/* What a preset, or copy and paste, carries: the overall treatment, not edits tied to one photo. */
+export const STYLE = ['adj', 'look', 'curves', 'hsl', 'grade'];
+export const styleOf = (d) => clone(Object.fromEntries(STYLE.map((k) => [k, d[k]])));
 
 /* Photo pixels to picture pixels. k: output pixels per (turned) photo pixel. full: ignore the crop. */
 export function geometry(doc, sw, sh, long, full) {

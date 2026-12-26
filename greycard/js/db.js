@@ -11,4 +11,4 @@ export const allEdits = async () => (await run(['edits'], 'readonly', (t) => t.o
 export const putEdit = (e) => run(['edits'], 'readwrite', (t) => { t.objectStore('edits').put(e); });
 export const putPhoto = async (id, blob) => { const d = { type: blob.type, buf: await blob.arrayBuffer() }; return run(['photos'], 'readwrite', (t) => { t.objectStore('photos').put(d, id); }); };
 export const getPhoto = async (id) => { const d = await run(['photos'], 'readonly', (t) => t.objectStore('photos').get(id)); return d && new Blob([d.buf], { type: d.type }); };
-export const removeEdit = (id) => run(['edits', 'photos'], 'readwrite', (t) => { t.objectStore('edits').delete(id); t.objectStore('photos').delete(id); });
+export const removeEdit = (id) => run(['edits', 'photos'], 'readwrite', (t) => { t.objectStore('edits').delete(id); const p = t.objectStore('photos'); p.delete(id); p.delete(IDBKeyRange.bound(`${id}/`, `${id}/\uffff`)); }); // the photo and its layers

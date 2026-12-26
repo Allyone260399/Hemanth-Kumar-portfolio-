@@ -1,4 +1,5 @@
 const P = {
+  grade: '<circle cx="12" cy="8" r="5.500"/><circle cx="7.500" cy="15.500" r="5.500"/><circle cx="16.500" cy="15.500" r="5.500"/>', layers: '<path d="M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/>', person: '<circle cx="12" cy="7" r="4"/><path d="M4 21c0-6 3-8 8-8s8 2 8 8z"/>', copy: '<rect x="8" y="8" width="12" height="13"/><path d="M16 8V3H4v13h4"/>', up: '<path d="M12 20V4M5 11l7-7 7 7"/>', down: '<path d="M12 4v16M5 13l7 7 7-7"/>',
   crop: '<path d="M7 2v15h15M2 7h15v15"/>', looks: '<circle cx="9" cy="9" r="6"/><circle cx="15" cy="15" r="6"/>', light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
   colour: '<path d="M12 3s6.5 6.6 6.5 11a6.5 6.5 0 0 1-13 0C5.500 9.600 12 3 12 3z"/><path d="M12 17.500a3.500 3.500 0 0 0 3.500-3.500"/>', curves: '<path d="M3 3v18h18"/><path d="M4 20C12 20 10 6 20 5"/>',
   detail: '<path d="M12 3l8.500 17h-17z"/><path d="M12 3v17"/>', retouch: '<rect x="1.500" y="8" width="21" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M12 10v4M10 12h4"/>',

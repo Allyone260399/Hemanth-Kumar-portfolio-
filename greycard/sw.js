@@ -1,7 +1,7 @@
 /* Greycard service worker: the web version works offline once it has been opened. */
-const VERSION = 'greycard-v1';
+const VERSION = 'greycard-v2';
 const APP = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  ...['app', 'controls', 'db', 'doc', 'gl', 'heal', 'icons', 'native', 'render', 'sample', 'stage', 'tools'].map((n) => `js/${n}.js`),
+  ...['app', 'controls', 'db', 'doc', 'gl', 'heal', 'icons', 'native', 'render', 'sample', 'stage', 'subject', 'tools'].map((n) => `js/${n}.js`),
   ...['Barlow-400', 'Barlow-500', 'Barlow-600', 'Anton', 'BebasNeue', 'Caveat', 'Pacifico', 'Montserrat', 'PlayfairDisplay-italic', 'AbrilFatface', 'SpaceGrotesk'].map((n) => `fonts/${n}.woff2`),
   'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(APP)).then(() => self.skipWaiting())); });

@@ -3,8 +3,8 @@ import { clamp } from './doc.js';
 import { mk } from './render.js';
 
 export class Stage {
-  constructor(A, box, view, ov, hint) {
-    Object.assign(this, { A, box, view, ov, hint, z: 1, px: 0, py: 0, mode: null, pts: new Map(), compare: false });
+  constructor(A, box, view, ov, hint, hist) {
+    Object.assign(this, { A, box, view, ov, hint, hist, z: 1, px: 0, py: 0, mode: null, pts: new Map(), compare: false });
     new ResizeObserver(() => this.dirty()).observe(box);
     for (const k of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) box.addEventListener(k, (e) => this[k](e));
     box.addEventListener('wheel', (e) => { e.preventDefault(); this.zoomAt(this.at(e), Math.exp(-e.deltaY * .003)); this.dirty(); }, { passive: false });
@@ -28,7 +28,16 @@ export class Stage {
     const M = new DOMMatrix().translate(this.x0 + r.F.x * this.s, this.y0 + r.F.y * this.s).scale(this.s).multiply(r.G.M);
     this.M = M; this.I = M.inverse(); this.ps = this.s * r.G.scale; // screen pixels per photo pixel
     this.ov.innerHTML = m.overlay && !cmp ? m.overlay(this) : '';
+    this.hist.hidden = !['light', 'colour', 'grade', 'detail'].includes(A.tool); if (!this.hist.hidden && !this.histT) this.histT = setTimeout(() => { this.histT = 0; this.histogram(); }, 90);
     const t = cmp ? 'Original' : m.hint && m.hint(); this.hint.hidden = !t; if (t) this.hint.textContent = t;
+  }
+  /* Red, green and blue from dark to bright. A bar at an end means detail is being lost there. */
+  histogram() {
+    const n = 110, V = this.view; if (this.hist.hidden || !V.width) return; const c = this.hc || (this.hc = mk(n, n)), g = c.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, n, n); g.drawImage(V, 0, 0, n, n);
+    const d = g.getImageData(0, 0, n, n).data, H = [0, 1, 2].map(() => new Float32Array(64)); let lo = 0, hi = 0; for (let i = 0; i < d.length; i += 4) { for (let k = 0; k < 3; k++) H[k][d[i + k] >> 2]++; if (d[i] + d[i + 1] + d[i + 2] < 5) lo++; if (d[i] + d[i + 1] + d[i + 2] > 760) hi++; }
+    const x = this.hist.getContext('2d'), W = 128, T = 56, top = [...H[0], ...H[1], ...H[2]].sort((a, b) => b - a)[6] || 1; x.globalCompositeOperation = 'source-over'; x.fillStyle = '#141414'; x.fillRect(0, 0, W, T); x.globalCompositeOperation = 'lighter';
+    ['#b8322f', '#2f9a3c', '#3a55c8'].forEach((col, k) => { x.fillStyle = col; x.beginPath(); x.moveTo(0, T); H[k].forEach((v, i) => x.lineTo(i / 63 * W, T - Math.min(1, v / top) * (T - 5))); x.lineTo(W, T); x.fill(); });
+    x.globalCompositeOperation = 'source-over'; x.fillStyle = '#e7c71f'; if (lo > n * n * .004) x.fillRect(0, 0, 4, T); if (hi > n * n * .004) x.fillRect(W - 4, 0, 4, T);
   }
   toScreen(x, y) { return this.M.transformPoint({ x, y }); }
   toPhoto(p) { const q = this.I.transformPoint(p); return { x: q.x, y: q.y }; }

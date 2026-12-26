@@ -1,6 +1,6 @@
-/* The twelve tools. Each has panel(A) for its controls and, if it works on the photo itself, stage(A). */
+/* The tools. Each has panel(A) for its controls and, if it works on the photo itself, stage(A). */
 import { LOOKS, HUES, HUE_CSS, newDoc, clamp, uid, turn, mirror, geometry, curveTable } from './doc.js';
-import { TEXT_FONTS, textBox, mk } from './render.js';
+import { TEXT_FONTS, BLENDS, textBox, mk } from './render.js';
 import { findSources } from './heal.js';
 import { el, row, btn, chips, swatches, params, ruler } from './controls.js';
 
@@ -73,7 +73,8 @@ const looks = {
       const c = mk(148, 148), d = A.r.draw({ ...tiny, look: { id: L.id, amt: 100 } }, { long: 220, slot: 'look', bare: true, out: A.ui.lookC || (A.ui.lookC = mk(1, 1)) }).canvas, k = Math.max(148 / d.width, 148 / d.height), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(d, (148 - d.width * k) / 2, (148 - d.height * k) / 2, d.width * k, d.height * k);
       const b = el('button', { type: 'button', class: 'look', 'aria-pressed': String(A.doc.look.id === L.id), onclick: () => { if (A.doc.look.id !== L.id) A.doc.look = { id: L.id, amt: 100 }; for (const o of list.children) o.setAttribute('aria-pressed', String(o === b)); strength(); A.commit(); A.redraw(); } }, c, L.name); list.append(b);
     }
-    strength(); return [list, amt];
+    strength();
+    const cp = A.copied(); return [row('scroll', btn('looks', 'My presets', () => A.presets()), btn('copy', 'Copy edits', () => A.copyEdits()), btn('check', 'Paste edits', () => A.paste(cp), { disabled: !cp })), list, amt];
   },
 };
 
@@ -86,7 +87,7 @@ function autoLight(A) {
 }
 const light = { panel: (A) => { const P = params('light', [adj(A, 'exposure', 'Exposure'), adj(A, 'contrast', 'Contrast'), adj(A, 'highlights', 'Highlights'), adj(A, 'shadows', 'Shadows'), adj(A, 'whites', 'Whites'), adj(A, 'blacks', 'Blacks'), adj(A, 'fade', 'Fade', 0)], () => A.commit());
   return [row('', btn('auto', 'Auto', () => { autoLight(A); P.refresh(); A.commit(); A.redraw(); }), btn('reset', 'Reset', () => { for (const k of ['exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks', 'fade']) delete A.doc.adj[k]; P.refresh(); A.commit(); A.redraw(); })), P]; } };
-const detail = { panel: (A) => params('detail', [adj(A, 'clarity', 'Clarity'), adj(A, 'sharpen', 'Sharpen', 0), adj(A, 'denoise', 'Reduce noise', 0), adj(A, 'grain', 'Grain', 0), adj(A, 'vignette', 'Vignette')], () => A.commit()) };
+const detail = { panel: (A) => params('detail', [adj(A, 'texture', 'Texture'), adj(A, 'clarity', 'Clarity'), adj(A, 'dehaze', 'Dehaze'), adj(A, 'sharpen', 'Sharpen', 0), adj(A, 'denoise', 'Reduce noise', 0), adj(A, 'grain', 'Grain', 0), adj(A, 'vignette', 'Vignette')], () => A.commit()) };
 const colour = {
   panel(A) {
     const hue = A.ui.hue ?? -1, go = (i) => { A.ui.hue = i; A.ui.pick = false; A.panel(); A.redraw(); };
@@ -128,6 +129,64 @@ const curves = {
   },
 };
 
+/* ---------- Grade: colour wheels ---------- */
+const grade = {
+  panel(A) {
+    const g = () => A.doc.grade, Z = [['sh', 'Shadows'], ['mid', 'Midtones'], ['hi', 'Highlights']]; let P;
+    const wheel = ([k, name]) => {
+      const dot = el('i'), w = el('div', { class: 'wheel', role: 'slider', tabindex: 0, 'aria-label': `${name} colour`, 'aria-valuemin': 0, 'aria-valuemax': 100 }, dot);
+      const show = () => { const [h, s] = g()[k], a = h * Math.PI / 180; dot.style.left = `${50 + Math.sin(a) * s / 2}%`; dot.style.top = `${50 - Math.cos(a) * s / 2}%`; w.setAttribute('aria-valuenow', s); w.setAttribute('aria-valuetext', `Hue ${h}°, strength ${s}`); };
+      const set = (h, s) => { g()[k][0] = Math.round((h + 360) % 360); g()[k][1] = Math.round(clamp(s, 0, 100)); show(); A.redraw(); }; let on = false, tap = 0;
+      const at = (e) => { const b = w.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5; set(Math.atan2(x, -y) * 180 / Math.PI, Math.hypot(x, y) * 200); };
+      w.addEventListener('pointerdown', (e) => { w.setPointerCapture(e.pointerId); if (Date.now() - tap < 320) { set(0, 0); A.commit(); tap = 0; return; } tap = Date.now(); on = true; at(e); }); w.addEventListener('pointermove', (e) => { if (on) at(e); });
+      for (const t of ['pointerup', 'pointercancel']) w.addEventListener(t, () => { if (on) { on = false; A.commit(); } });
+      w.addEventListener('keydown', (e) => { const [h, s] = g()[k], m = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 3], ArrowDown: [0, -3] }[e.key]; if (!m) return; e.preventDefault(); set(h + m[0], s + m[1]); A.commit(); }); show(); return el('div', { class: 'wcol' }, w, name);
+    };
+    P = params('grade', [...Z.map(([k, n]) => ({ label: n, min: -100, max: 100, get: () => g()[k][2], set: (v) => { g()[k][2] = v; A.redraw(); } })), prop(A, g, 'bal', 'Balance', -100, 100, 0)], () => A.commit());
+    return [el('div', { class: 'wheels' }, ...Z.map(wheel)), P];
+  },
+};
+
+/* ---------- Layers ---------- */
+const ly = (A) => A.doc.layers.find((l) => l.id === A.ui.ly);
+const layers = {
+  panel(A) {
+    const L = ly(A), cut = () => A.doc.cut, done = () => { A.commit(); A.panel(); A.redraw(); }, tog = (k) => () => { const l = ly(A); l[k] = !l[k]; done(); };
+    const top = row('scroll', btn('plus', 'Add photo', () => A.addLayer(), { disabled: A.doc.layers.length >= 8 }), btn(null, 'Main photo', () => { A.ui.ly = null; A.ui.rub = false; A.panel(); A.redraw(); }, { on: !L }), ...A.doc.layers.map((l, i) => btn(null, `Layer ${i + 1}`, () => { A.ui.ly = l.id; A.ui.rub = false; A.panel(); A.redraw(); }, { on: l === L })));
+    if (!L) return [top, row('scroll', btn('person', 'Remove background', async () => { if (!cut().on && !(await A.needSubject())) return; cut().on = !cut().on; done(); }, { on: cut().on })), cut().on ? row('scroll', btn(null, 'See-through', () => { cut().fill = 'none'; done(); }, { on: cut().fill === 'none' }), ...swatches([...INKS, ['blur', 'Blurred photo']], cut().fill, (v) => { cut().fill = v; done(); }, 'New background').children) : el('p', { class: 'msg' }, 'Add photos on top, blend them, or cut the subject out of its background.')];
+    const mv = (d) => () => { const a = A.doc.layers, i = a.indexOf(ly(A)), j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; done(); }, at = A.doc.layers.indexOf(L);
+    const p = [prop(A, () => ly(A), 'op', 'Opacity', 0, 100, 100), { label: 'Size', min: 2, max: 300, def: 60, get: () => Math.round(ly(A).w / A.r.src.width * 100), set: (v) => { ly(A).w = v / 100 * A.r.src.width; A.redraw(); } }, prop(A, () => ly(A), 'rot', 'Angle', -180, 180, 0, { unit: '°' })]; A.ui.brush = A.ui.brush || 34; if (A.ui.rub) p.unshift({ label: 'Brush size', min: 8, max: 100, def: 34, quiet: true, get: () => A.ui.brush, set: (v) => { A.ui.brush = v; } });
+    const rub = (id, ic, n) => btn(ic, n, () => { A.ui.rub = A.ui.rub === id ? false : id; A.panel(); A.redraw(); }, { on: A.ui.rub === id });
+    return [top, row('scroll', btn('person', 'Cut out', async () => { if (!L.cut && !(await A.cutLayer(L))) return; tog('cut')(); }, { on: L.cut }), rub('erase', 'erase', 'Rub out'), rub('back', 'local', 'Bring back'), btn('fliph', 'Flip', tog('flip'), { on: L.flip }), btn('light', 'Shadow', tog('shadow'), { on: L.shadow }), cut().on && btn(null, 'Behind subject', tog('behind'), { on: L.behind }), btn('up', 'Move layer up', mv(1), { bare: true, disabled: at === A.doc.layers.length - 1 }), btn('down', 'Move layer down', mv(-1), { bare: true, disabled: at === 0 }),
+      btn('copy', 'Duplicate', () => { const n = JSON.parse(JSON.stringify(L)); n.id = uid(); n.x += L.w * .1; n.y += L.w * .1; A.doc.layers.push(n); A.ui.ly = n.id; done(); }, { bare: true, disabled: A.doc.layers.length >= 8 }), btn('trash', 'Delete layer', () => { A.doc.layers = A.doc.layers.filter((l) => l.id !== L.id); A.ui.ly = null; A.ui.rub = false; done(); }, { bare: true })),
+    chips(BLENDS.map(([id, name]) => ({ id, name })), L.blend, (v) => { ly(A).blend = v; done(); }, 'Blend'), params(A.ui.rub ? 'layer-rub' : 'layer', p, () => A.commit())];
+  },
+  stage(A) {
+    let o, p0; const img = (l) => A.r.images.get(l.img);
+    const quad = (s, l) => { const c = s.toScreen(l.x, l.y), w = l.w * s.ps / 2, i = img(l), H = i ? w * i.c.height / i.c.width : w, a = l.rot * Math.PI / 180, R = (x, y) => ({ x: c.x + x * Math.cos(a) - y * Math.sin(a), y: c.y + x * Math.sin(a) + y * Math.cos(a) }); return { c, w, H, a, P: [R(-w, -H), R(w, -H), R(w, H), R(-w, H)] }; };
+    const inside = (p, s, l) => { const q = quad(s, l), dx = p.x - q.c.x, dy = p.y - q.c.y; return { x: dx * Math.cos(q.a) + dy * Math.sin(q.a), y: -dx * Math.sin(q.a) + dy * Math.cos(q.a), q }; };
+    const hit = (p, s) => [...A.doc.layers].reverse().find((l) => { const i = inside(p, s, l); return img(l) && Math.abs(i.x) < Math.max(i.q.w, 22) && Math.abs(i.y) < Math.max(i.q.H, 22); });
+    const local = (p, s, l) => { const i = inside(p, s, l), c = img(l).c, k = c.width / (i.q.w * 2); return { x: Math.round((l.flip ? -i.x : i.x) * k + c.width / 2), y: Math.round(i.y * k + c.height / 2), k }; };
+    return {
+      hint: () => (A.ui.rub && ly(A) ? (A.ui.rub === 'erase' ? 'Paint over the parts to hide' : 'Paint to bring parts back') : null),
+      overlay(s) { const l = ly(A); if (!l) return ''; const q = quad(s, l); return line(`M${q.P.map((p) => `${p.x} ${p.y}`).join('L')}z`) + (A.ui.rub ? '' : knob(q.P[2], 11)); },
+      down(p, s) {
+        const l = ly(A); p0 = p; if (l && A.ui.rub && img(l)) { const q = local(p, s, l); l.strokes.push({ r: A.ui.brush * q.k, erase: A.ui.rub === 'erase', pts: [[q.x, q.y]] }); A.ui.lyDrag = { h: 'rub' }; return true; }
+        const near2 = l && near(p, quad(s, l).P[2], 30), n = near2 ? l : hit(p, s); if (!n) return false; if (n !== l) { A.ui.ly = n.id; A.panel(); } A.ui.lyDrag = { h: near2 ? 'size' : 'move', o: { x: n.x, y: n.y, w: n.w, rot: n.rot }, p0 }; return true;
+      },
+      move(p, s) {
+        const l = ly(A), d = A.ui.lyDrag; if (!l || !d) return;
+        if (d.h === 'rub') { const q = local(p, s, l), k = l.strokes.at(-1), z = k.pts.at(-1); if (Math.hypot(q.x - z[0], q.y - z[1]) > k.r * .15) k.pts.push([q.x, q.y]); return; }
+        if (d.h === 'move') { const a = s.toPhoto(d.p0), b = s.toPhoto(p); l.x = d.o.x + b.x - a.x; l.y = d.o.y + b.y - a.y; return; }
+        const c = s.toScreen(l.x, l.y), u = [d.p0.x - c.x, d.p0.y - c.y], v = [p.x - c.x, p.y - c.y]; l.w = Math.max(20, d.o.w * Math.hypot(...v) / Math.max(8, Math.hypot(...u))); let r = d.o.rot + (Math.atan2(v[1], v[0]) - Math.atan2(u[1], u[0])) * 180 / Math.PI; r = ((r + 540) % 360) - 180; for (const k of [-180, -90, 0, 90, 180]) if (Math.abs(r - k) < 3) r = k; l.rot = r;
+      },
+      up(p, s, g) { const d = A.ui.lyDrag; A.ui.lyDrag = null; A.commit(); if (g.moved && d && d.h === 'size') A.panel(); },
+      cancel() { const l = ly(A), d = A.ui.lyDrag; if (l && d) { if (d.h === 'rub') l.strokes = l.strokes.slice(0, -1); else Object.assign(l, d.o); } A.ui.lyDrag = null; },
+      tap() { if (ly(A) && !A.ui.rub) { A.ui.ly = null; A.panel(); return true; } return false; },
+    };
+  },
+};
+
 /* ---------- Retouch ---------- */
 const retouch = {
   panel(A) {
@@ -148,35 +207,36 @@ const retouch = {
 
 /* ---------- Local edits: brush, circle, gradient ---------- */
 const sel = (A) => A.doc.locals.find((l) => l.id === A.ui.lo);
-const NAMES = { brush: 'Brush', radial: 'Circle', linear: 'Gradient' };
+const NAMES = { subject: 'Subject', brush: 'Brush', radial: 'Circle', linear: 'Gradient' };
 const local = {
   panel(A) {
     if (!sel(A) && A.doc.locals.length) A.ui.lo = A.doc.locals.at(-1).id; const lo = sel(A), full = A.doc.locals.length >= 6; A.ui.brush = A.ui.brush || 34;
-    const add = (type) => () => {
+    const add = (type, inv) => async () => {
+      if (type === 'subject' && !(await A.needSubject())) return;
       const c = centre(A), L = Math.max(A.r.src.width, A.r.src.height), r = A.stage.rect(), a = A.stage.toPhoto({ x: r.x + r.w / 2, y: r.y }), b = A.stage.toPhoto({ x: r.x + r.w / 2, y: r.y + r.h * .55 });
-      const n = { id: uid(), type, v: type === 'brush' ? { exposure: 30 } : { exposure: -30 }, invert: false, feather: 60, ...(type === 'brush' ? { strokes: [] } : type === 'radial' ? { ...c, r: L * .22, v: { exposure: 30 } } : { x: a.x, y: a.y, x2: b.x, y2: b.y }) }; A.doc.locals.push(n); A.ui.lo = n.id; A.ui.erase = false; A.commit(); A.panel(); A.redraw();
+      const n = { id: uid(), type, v: type === 'brush' || type === 'subject' && !inv ? { exposure: 20 } : { exposure: -30 }, invert: !!inv, feather: 60, ...(type === 'brush' || type === 'subject' ? { strokes: [] } : type === 'radial' ? { ...c, r: L * .22, v: { exposure: 30 } } : { x: a.x, y: a.y, x2: b.x, y2: b.y }) }; A.doc.locals.push(n); A.ui.lo = n.id; A.ui.erase = false; A.commit(); A.panel(); A.redraw();
     };
-    const top = row('scroll', btn('plus', 'Brush', add('brush'), { disabled: full }), btn('plus', 'Circle', add('radial'), { disabled: full }), btn('plus', 'Gradient', add('linear'), { disabled: full }));
-    if (!lo) return [top, el('p', { class: 'msg' }, 'Change one part of the photo: brighten a face, darken a sky, blur or hide something.')];
+    const top = row('scroll', btn('person', 'Subject', add('subject'), { disabled: full }), btn('invert', 'Background', add('subject', true), { disabled: full }), btn('plus', 'Brush', add('brush'), { disabled: full }), btn('plus', 'Circle', add('radial'), { disabled: full }), btn('plus', 'Gradient', add('linear'), { disabled: full }));
+    if (!lo) return [top, el('p', { class: 'msg' }, 'Change one part of the photo. Subject finds a person, animal or object for you.')];
     const V = (key, label, min = -100) => ({ label, min, max: 100, get: () => (sel(A) || lo).v[key] || 0, set: (v) => { sel(A).v[key] = v; A.redraw(); } }), again = (fn) => () => { fn(); A.commit(); A.panel(); A.redraw(); };
     const list = [V('exposure', 'Exposure'), V('contrast', 'Contrast'), V('temp', 'Warmth'), V('saturation', 'Saturation'), V('blur', 'Blur', 0), V('pixelate', 'Pixelate', 0)];
-    if (lo.type === 'brush') list.unshift({ label: 'Brush size', min: 8, max: 100, def: 34, quiet: true, get: () => A.ui.brush, set: (v) => { A.ui.brush = v; } }); if (lo.type === 'radial') list.push(prop(A, () => sel(A), 'feather', 'Soft edge', 2, 100, 60));
-    const k = {}; const names = A.doc.locals.map((l) => { k[l.type] = (k[l.type] || 0) + 1; return { id: l.id, name: `${NAMES[l.type]} ${k[l.type]}` }; });
-    return [top, row('scroll', ...names.map((n) => btn(null, n.name, () => { A.ui.lo = n.id; A.ui.erase = false; A.panel(); A.redraw(); }, { on: n.id === lo.id })), lo.type === 'brush' ? btn('erase', 'Erase', () => { A.ui.erase = !A.ui.erase; A.panel(); }, { on: !!A.ui.erase }) : btn('invert', 'Invert', again(() => { const l = sel(A); l.invert = !l.invert; }), { on: lo.invert }), btn('trash', 'Delete this area', again(() => { A.doc.locals = A.doc.locals.filter((l) => l.id !== lo.id); }), { bare: true })), params(`local-${lo.type}`, list, () => A.commit())];
+    const paint = lo.type === 'brush' || lo.type === 'subject'; if (paint) list[lo.type === 'subject' ? 'push' : 'unshift']({ label: 'Brush size', min: 8, max: 100, def: 34, quiet: true, get: () => A.ui.brush, set: (v) => { A.ui.brush = v; } }); if (lo.type === 'radial') list.push(prop(A, () => sel(A), 'feather', 'Soft edge', 2, 100, 60));
+    const k = {}; const names = A.doc.locals.map((l) => { if (l.type === 'subject') return { id: l.id, name: l.invert ? 'Background' : 'Subject' }; k[l.type] = (k[l.type] || 0) + 1; return { id: l.id, name: `${NAMES[l.type]} ${k[l.type]}` }; });
+    return [top, row('scroll', ...names.map((n) => btn(null, n.name, () => { A.ui.lo = n.id; A.ui.erase = false; A.panel(); A.redraw(); }, { on: n.id === lo.id })), paint && btn('erase', 'Erase', () => { A.ui.erase = !A.ui.erase; A.panel(); }, { on: !!A.ui.erase }), lo.type === 'brush' ? null : btn('invert', 'Invert', again(() => { const l = sel(A); l.invert = !l.invert; }), { on: lo.invert }), btn('trash', 'Delete this area', again(() => { A.doc.locals = A.doc.locals.filter((l) => l.id !== lo.id); }), { bare: true })), params(`local-${lo.type}`, list, () => A.commit())];
   },
   stage(A) {
     let h = null, o0, q0; const lo = () => sel(A);
     return {
-      tint: () => (h ? A.ui.lo : lo() && lo().type === 'brush' && !Object.values(lo().v).some(Boolean) ? A.ui.lo : null),
+      tint: () => (h ? A.ui.lo : lo() && (lo().type === 'brush' || lo().type === 'subject') && !Object.values(lo().v).some(Boolean) ? A.ui.lo : null),
       hint: () => { const l = lo(); return l && l.type === 'brush' && !l.strokes.length ? 'Paint over the part you want to change' : null; },
       overlay(s) {
-        const l = lo(); if (!l || l.type === 'brush') return ''; const c = s.toScreen(l.x, l.y);
+        const l = lo(); if (!l || l.type === 'brush' || l.type === 'subject') return ''; const c = s.toScreen(l.x, l.y);
         if (l.type === 'radial') { const r = l.r * s.ps; return `<circle cx="${c.x}" cy="${c.y}" r="${r}" fill="none" stroke="#111" stroke-opacity=".6" stroke-width="3.500"/><circle cx="${c.x}" cy="${c.y}" r="${r}" fill="none" stroke="#fff" stroke-width="1.500"/>${knob(c, 7)}${knob({ x: c.x + r, y: c.y })}`; }
         const e = s.toScreen(l.x2, l.y2), a = Math.atan2(e.y - c.y, e.x - c.x) + Math.PI / 2, dx = Math.cos(a) * 1500, dy = Math.sin(a) * 1500; return line(`M${c.x - dx} ${c.y - dy}L${c.x + dx} ${c.y + dy}`) + line(`M${e.x - dx} ${e.y - dy}L${e.x + dx} ${e.y + dy}`, 'stroke-dasharray="6 6"') + line(`M${c.x} ${c.y}L${e.x} ${e.y}`) + knob(c) + knob(e);
       },
       down(p, s) {
         const l = lo(); if (!l) return false; const q = s.toPhoto(p); q0 = q;
-        if (l.type === 'brush') { l.strokes.push({ r: A.ui.brush / s.ps, erase: !!A.ui.erase, pts: [[Math.round(q.x), Math.round(q.y)]] }); h = 'paint'; return true; }
+        if (l.type === 'brush' || l.type === 'subject') { l.strokes.push({ r: A.ui.brush / s.ps, erase: !!A.ui.erase, pts: [[Math.round(q.x), Math.round(q.y)]] }); h = 'paint'; return true; }
         const c = s.toScreen(l.x, l.y); o0 = { ...l };
         if (l.type === 'radial') { const r = l.r * s.ps, d = Math.hypot(p.x - c.x, p.y - c.y); h = Math.abs(d - r) < 24 && d > 14 ? 'size' : d < r ? 'move' : null; } else { const e = s.toScreen(l.x2, l.y2); h = near(p, c, 30) ? 'a' : near(p, e, 30) ? 'b' : 'move'; }
         return !!h;
@@ -273,12 +333,12 @@ const frame = {
 /* Colours are patches from the test chart photographers shoot to check colour. */
 export const TOOLS = [
   { id: 'crop', name: 'Crop', c: '#735244', ...crop }, { id: 'looks', name: 'Looks', c: '#e7c71f', on: '#161616', ...looks }, { id: 'light', name: 'Light', c: '#c29682', on: '#161616', ...light }, { id: 'colour', name: 'Colour', c: '#af363c', ...colour },
-  { id: 'curves', name: 'Curves', c: '#576c43', ...curves }, { id: 'detail', name: 'Detail', c: '#627a9d', on: '#fff', ...detail }, { id: 'retouch', name: 'Retouch', c: '#67bdaa', on: '#161616', ...retouch }, { id: 'local', name: 'Areas', c: '#d67e2c', on: '#161616', ...local },
+  { id: 'curves', name: 'Curves', c: '#576c43', ...curves }, { id: 'grade', name: 'Grade', c: '#5e3c6c', ...grade }, { id: 'detail', name: 'Detail', c: '#627a9d', on: '#fff', ...detail }, { id: 'retouch', name: 'Retouch', c: '#67bdaa', on: '#161616', ...retouch }, { id: 'local', name: 'Areas', c: '#d67e2c', on: '#161616', ...local }, { id: 'layers', name: 'Layers', c: '#9dbc40', on: '#161616', ...layers },
   { id: 'blur', name: 'Blur', c: '#505ba6', ...blur }, { id: 'text', name: 'Text', c: '#383d96', ...text }, { id: 'draw', name: 'Draw', c: '#bb5695', ...draw }, { id: 'frame', name: 'Frame', c: '#0885a1', ...frame },
 ];
-const KEYS = { light: ['exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks', 'fade'], colour: ['temp', 'tint', 'vibrance', 'saturation'], detail: ['clarity', 'sharpen', 'denoise', 'grain', 'vignette'] };
+const KEYS = { light: ['exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks', 'fade'], colour: ['temp', 'tint', 'vibrance', 'saturation'], detail: ['texture', 'clarity', 'dehaze', 'sharpen', 'denoise', 'grain', 'vignette'] };
 export function isUsed(id, d) {
   if (KEYS[id]) return KEYS[id].some((k) => d.adj[k]) || (id === 'colour' && d.hsl.some((h) => h.some(Boolean)));
   if (id === 'crop') { const g = d.geo, c = g.crop; return !!(g.rot || g.fx || g.fy || g.angle || c.w < .999 || c.h < .999); }
-  return { looks: d.look.id !== 'none', curves: JSON.stringify(d.curves) !== JSON.stringify(newDoc().curves), retouch: d.heal.length, local: d.locals.length, blur: d.blur.type !== 'none', text: d.texts.length, draw: d.strokes.length, frame: d.frame.size || d.frame.card || d.frame.ratio !== 'auto' }[id];
+  return { looks: d.look.id !== 'none', curves: JSON.stringify(d.curves) !== JSON.stringify(newDoc().curves), grade: [d.grade.sh, d.grade.mid, d.grade.hi].some((x) => x[1] || x[2]), layers: d.layers.length || d.cut.on, retouch: d.heal.length, local: d.locals.length, blur: d.blur.type !== 'none', text: d.texts.length, draw: d.strokes.length, frame: d.frame.size || d.frame.card || d.frame.ratio !== 'auto' }[id];
 }
