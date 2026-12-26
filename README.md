@@ -75,10 +75,19 @@ A two-sided marketplace connecting college students with local employers for gig
 
 [SkillzBridge in Figma](https://www.figma.com/design/3LVY1Xf2KYK8EpIQqpmlge/skill-bridge)
 
+### Samaya: medicine reminder for older people
+A phone app that shows which tablet to take now, remembers what was taken and warns before a strip runs out.
+- 3-hour design test, 26 December 2026: research from published studies, user flow, UI, design system and prototype
+- 14 screens, 11 component sets
+- Scored 83 out of 100 in a Portfolio Readiness Test (pass mark 75)
+- Usability test planned, not yet run
+
+[Prototype](https://www.figma.com/proto/3ty6c2vkSgv8gmfOORpZHs/PRT-Hemanth?page-id=9%3A674&node-id=19-615&starting-point-node-id=19%3A615&scaling=scale-down) · [Design in Figma](https://www.figma.com/design/3ty6c2vkSgv8gmfOORpZHs/PRT-Hemanth?node-id=9-674)
+
 ## About this site
 
 - Static site: plain HTML, CSS and a little JavaScript, with no build step
-- `index.html` is the home page; the case studies are `work/cutflow.html`, `work/skillzbridge.html` and `work/takeone.html`
+- `index.html` is the home page; the case studies are `work/cutflow.html`, `work/skillzbridge.html`, `work/takeone.html` and `work/samaya.html`
 - Shared styles and script: `assets/site.css` and `assets/site.js`
 - One dark theme with a lime accent, responsive layout
 - Font: Poppins, served from `assets/fonts/` (SIL Open Font License)
