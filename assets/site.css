@@ -105,6 +105,12 @@ a{color:inherit;text-underline-offset:4px}
 .shot.duo{display:grid}.shot.duo:hover img:first-child{transform:translateY(-3%)}.shot.duo:hover img:last-child{transform:translateY(3%)}
 .cf{background:linear-gradient(140deg,#3A2412,#120C06)}
 .to{background:linear-gradient(140deg,#123C44,#071012)}
+/* Samaya: the four phones run from morning to night, like the background */
+.sm{background:linear-gradient(100deg,#FFCB57,#BFE3F2 52%,#2C286B)}
+.shot.row4{display:flex;align-items:flex-start;justify-content:center;gap:2.6%;padding:0 3.5%}
+.shot.row4 img{position:relative;flex:1 1 0;min-width:0;width:0;border-radius:8.8%/3.95%;margin-top:6%}
+.shot.row4 img:nth-child(even){margin-top:14%}
+.shot.row4:hover img:nth-child(odd){transform:translateY(-3%)}.shot.row4:hover img:nth-child(even){transform:translateY(3%)}
 .wide-job{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:44px;align-items:center}
 .wide-job .shot{aspect-ratio:16/10}
 .wide-job .shot .wide{width:92%;left:14%;top:12%}
