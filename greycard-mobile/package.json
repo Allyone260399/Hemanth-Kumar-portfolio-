@@ -1,0 +1,28 @@
+{
+  "name": "greycard-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Greycard photo editor as Android and iPhone apps (Capacitor wrapper around ../greycard)",
+  "scripts": {
+    "sync": "cap sync",
+    "icons": "capacitor-assets generate --android --ios --iconBackgroundColor '#777777' --iconBackgroundColorDark '#777777' --splashBackgroundColor '#777777' --splashBackgroundColorDark '#777777'",
+    "android": "cap open android",
+    "ios": "cap open ios"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  }
+}
