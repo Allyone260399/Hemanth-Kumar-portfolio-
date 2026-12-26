@@ -1,4 +1,4 @@
-/* CutFlow – Edit bay design (final.html), after "CutFlow Final" in the CutFlow Figma file. Loaded after app.css. */
+/* CutFlow – Edit bay design (index.html, the default), after "CutFlow Final" in the CutFlow Figma file. Loaded after app.css. */
 :root {
   color-scheme: dark;
   --bg: #121417; --surface: #1B1E22; --raised: #262A30; --ink: #EEF1F4; --ink2: #D3DAE1; --muted: #A3ACB6; --line: #383E46; --line2: #2C3138;
@@ -195,4 +195,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); box-shad
   .stage.drawing { inset: 0 0 270px 0; } .review:has(.stage.drawing) #composer-wrap { height: 270px; } .anno-tools { left: 8px; } .stage.drawing .anno-tools { flex-direction: row; flex-wrap: wrap; top: auto; bottom: 8px; right: 8px; transform: none; justify-content: center; } .anno-tools hr { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .spk { animation: none !important; } }
+@media (min-width: 861px) { .bar { min-height: calc(60px + var(--sat)); padding-top: var(--sat); } .dock.wide { height: calc(60px + var(--sab)); padding-bottom: var(--sab); } .app.bay:not(.pg-review) .view { padding-bottom: calc(92px + var(--sab)); } .pg-review .view { padding-bottom: calc(74px + var(--sab)); } }
+@media (min-width: 1081px) { .app.bay .review { height: calc(100vh - 148px - var(--sat) - var(--sab)); } }
+.guest-top { height: calc(60px + var(--sat)); padding-top: var(--sat); }
 @media print { body { background: #fff; } .bar, .dock, .p-strip { display: none !important; } .view { padding: 0; } .report { --surface: #fff; border: 0; } }

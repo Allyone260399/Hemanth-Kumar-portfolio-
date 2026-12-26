@@ -1,4 +1,4 @@
-/* CutFlow – Edit bay design (final.html), after "CutFlow Final" in the CutFlow Figma file.
+/* CutFlow – Edit bay design (index.html, the default), after "CutFlow Final" in the CutFlow Figma file.
    Same data, routes and actions as the other designs. This file supplies the title bar and dock, the pictures
    for the sample film, and reworks each page's markup through CF.decorate, which the router calls after a page is built. */
 (function () {
