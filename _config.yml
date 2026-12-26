@@ -1,0 +1,4 @@
+# GitHub Pages: skip the phone app source. It holds a symlink that only exists
+# after an app build, and that missing target stops the site from building.
+exclude:
+  - mobile
