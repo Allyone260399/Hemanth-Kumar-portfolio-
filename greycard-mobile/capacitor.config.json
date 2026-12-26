@@ -1,0 +1,20 @@
+{
+  "appId": "com.hemanthkumar.greycard",
+  "appName": "Greycard",
+  "webDir": "../greycard",
+  "backgroundColor": "#ECECEA",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "scheme": "Greycard"
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "LIGHT",
+      "backgroundColor": "#ECECEA"
+    }
+  }
+}

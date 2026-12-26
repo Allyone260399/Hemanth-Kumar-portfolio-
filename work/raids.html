@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pokémon GO raids case study, Hemanth Kumar D</title>
+<meta name="description" content="An unofficial UX concept by Hemanth Kumar D: helping Pokémon GO players know whether a raid will go ahead before they leave home. Clickable prototype, research, decisions and test plan.">
+<meta name="theme-color" content="#070902">
+<meta property="og:title" content="Pokémon GO raids case study, Hemanth Kumar D">
+<meta property="og:description" content="An unofficial UX concept by Hemanth Kumar D: helping Pokémon GO players know whether a raid will go ahead before they leave home. Clickable prototype, research, decisions and test plan.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070902'/%3E%3Cpath d='M6 12V6h6M20 6h6v6M26 20v6h-6M12 26H6v-6' fill='none' stroke='%23F5F8EA' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='%23C8F31D'/%3E%3C/svg%3E">
+<link rel="preload" href="../assets/fonts/poppins-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/raids.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../index.html#top"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 10V3h7M22 3h7v7M29 22v7h-7M10 29H3v-7"/><circle cx="16" cy="16" r="5" fill="#C8F31D" stroke="none"/></svg>Hemanth</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu<i aria-hidden="true"></i></button>
+    <nav class="menu" id="menu" aria-label="Main"><a href="../index.html#top">Home</a><a href="../index.html#work" class="on">Projects</a><a href="../index.html#about">About</a><a href="../index.html#resume">Resume</a><a href="../index.html#contact">Contact</a></nav>
+  </div>
+</header>
+<main id="main">
+<section class="case-top rg-top">
+  <div class="wrap">
+    <div>
+      <a class="back" href="../index.html#work">All projects</a>
+      <h1>Pokémon GO raids</h1>
+      <p class="tagline">Will this raid happen?</p>
+      <p class="lead">Pokémon GO’s biggest raids need a group. The app shows how many people signed up. This unofficial concept shows whether that is enough, before you leave home.</p>
+    </div>
+    <div class="stage-ph"><div class="ph" id="demo" role="region" aria-label="Clickable prototype"></div></div>
+    <div class="rg-try">
+      <h2>Try the prototype</h2>
+      <p id="hint" aria-live="polite"></p>
+      <div class="btns"><button class="btn" type="button" id="drop" disabled>Make someone drop out</button><button class="btn" type="button" id="again">Start again</button></div>
+    </div>
+    <dl class="cs-meta rg-meta">
+      <div><dt>Product</dt><dd>Group raids in Pokémon GO</dd></div>
+      <div><dt>Type</dt><dd>Personal concept, unofficial</dd></div>
+      <div><dt>Timeline</dt><dd>December 2026</dd></div>
+      <div><dt>Deliverables</dt><dd>Clickable phone prototype</dd></div>
+      <div><dt>Status</dt><dd>Not tested with players yet</dd></div>
+    </dl>
+  </div>
+</section>
+<div class="chap"><div class="wrap"><nav aria-label="Raid case study chapters"><a href="#rg-problem">Problem</a><a href="#rg-today">The app today</a><a href="#rg-research">Research</a><a href="#rg-idea">The idea</a><a href="#rg-screens">Screens</a><a href="#rg-decisions">Decisions</a><a href="#rg-test">Next test</a><a href="#rg-sources">Sources</a></nav></div></div>
+<section class="case-body">
+  <div class="wrap">
+
+    <h2 class="cs-h3" id="rg-problem">Three people are going. Do you?</h2>
+    <div class="cs-text">
+      <p>It is 17:20. Lugia is a six-minute walk away and three players have picked 18:00. If three is enough, you should go now. If it is not, you will stand at the gym with people who can’t win either.</p>
+      <p>Everyone looking at that screen has the same doubt, so everyone waits for someone else to sign up first. The raid could have worked, and it still doesn’t happen.</p>
+    </div>
+    <h2 class="cs-h3" id="rg-today">The app already has a planner</h2>
+    <p class="cf-p">The RSVP Planner arrived in May 2025, so this concept builds on it and doesn’t start from zero.</p>
+    <div class="cs-text">
+      <div><h3>Pick a time</h3><p>You can choose a time slot as soon as a Raid Egg appears, and see how many Trainers chose each one. <a href="#s1">Source 1</a></p></div>
+      <div><h3>Get a reminder</h3><p>The app can notify you when it is time, and the map shows where others plan to raid. <a href="#s1">Source 1</a></p></div>
+      <div><h3>Change your mind</h3><p>Your answer is either Going or Not Going, and you can switch between them. <a href="#s2">Source 2</a></p></div>
+      <div><h3>Bring people in</h3><p>A group holds up to 20 Trainers, and some of them can join from far away with a Remote Raid Pass. <a href="#s3">Source 3</a></p></div>
+    </div>
+    <h2 class="cs-h3" id="rg-research">Players organise raids somewhere else</h2>
+    <div class="cs-stats rg-3">
+      <div><b>34 of 41</b><span>players interviewed used Discord to organise raids, because the game had no chat of its own. <a href="#s4">Source 4</a></span></div>
+      <div><b>37 of 41</b><span>would rather raid with people they know than with strangers. <a href="#s4">Source 4</a></span></div>
+      <div><b>510</b><span>players were surveyed in an earlier study. Some relied on outside raid maps to find raids beyond their area. <a href="#s5">Source 5</a></span></div>
+    </div>
+    <p class="sc-src">Both studies are older than the RSVP Planner. I use them to understand why raiding with a group is hard, not to describe how the app works today. I have not run my own research yet.</p>
+    <h2 class="cs-h3" id="rg-idea">A raid that switches on</h2>
+    <p class="cf-p">Every raid shows how many people it needs. Each answer fills one part of the ring. When the ring is full the raid is on, and everyone who answered is told.</p>
+    <ul class="rg-rings" id="rings"></ul>
+    <div class="cs-tbl rg-tbl" tabindex="0" role="region" aria-label="Player questions and design answers"><table>
+      <thead><tr><th scope="col">What a player asks</th><th scope="col">What the help pages describe</th><th scope="col">What this concept adds</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Is that enough people?</th><td data-l="Help pages">A count for each time slot</td><td data-l="This concept">How many are needed, and how many are missing</td></tr>
+        <tr><th scope="row">What if I sign up and nobody else does?</th><td data-l="Help pages">Going or Not Going</td><td data-l="This concept">A third answer, “Only if it fills”. You count towards the group but only set off once the raid is on</td></tr>
+        <tr><th scope="row">Are they really coming?</th><td data-l="Help pages">Going or Not Going</td><td data-l="This concept">Going, On the way and Here</td></tr>
+        <tr><th scope="row">What if someone drops out?</th><td data-l="Help pages">Not described</td><td data-l="This concept">A warning before you arrive, with three ways to save the raid</td></tr>
+      </tbody></table></div>
+    <h2 class="cs-h3" id="rg-screens">Key screens</h2>
+    <div class="sc-track rg-track" id="track" tabindex="0" role="region" aria-label="Five key screens"></div>
+    <p class="sc-src">Players, places and numbers are samples. The prototype uses no Pokémon GO artwork, so a star badge stands in for each boss.</p>
+    <h2 class="cs-h3" id="rg-decisions">What I chose, and what it costs</h2>
+    <div class="cs-text">
+      <div><h3>“About 5”, not “5”</h3><p>The number needed depends on the boss and on each player’s team, so it is worded as an estimate.</p><p class="rg-cost"><b>Cost:</b> one bad estimate loses trust, so it should guess slightly high.</p></div>
+      <div><h3>Status, not live location</h3><p>Children play this game. The group sees that you are on the way, never where you are.</p><p class="rg-cost"><b>Cost:</b> it is harder to tell who is running late.</p></div>
+      <div><h3>Ready-made messages</h3><p>“Running 5 minutes late” takes one tap while walking and needs no moderation.</p><p class="rg-cost"><b>Cost:</b> groups that want to talk will still use Discord.</p></div>
+      <div><h3>Names after you join</h3><p>The planner shows your Trainer name to others by default. Here, people outside the group only see a number.</p><p class="rg-cost"><b>Cost:</b> you can’t check who is coming before you answer.</p></div>
+      <div><h3>One “only if” at a time</h3><p>If one player could wait on five raids at once, they could switch on several that then fall apart.</p><p class="rg-cost"><b>Cost:</b> keen players have to choose.</p></div>
+      <div><h3>Words as well as colour</h3><p>Every ring has a written status beside it, so nobody has to tell amber from green.</p><p class="rg-cost"><b>Cost:</b> fewer raids fit on one screen.</p></div>
+    </div>
+    <h2 class="cs-h3" id="rg-test">Next: find out if I’m wrong</h2>
+    <p class="cf-p">Not run yet, so no results are claimed. Plan: five to eight players, 30 minutes each, some who raid with a regular group and some who mostly play alone.</p>
+    <ol class="cs-list rg-list">
+      <li><b>Ask about their last raid.</b> How did they find people, and when did they decide to go? If nobody mentions doubt about numbers, I picked the wrong problem.</li>
+      <li><b>Show the raid list.</b> “Which of these would you go to, and why?” At least four in five should choose using the ring and its status, not only the distance.</li>
+      <li><b>Ask them to join Lugia.</b> Before they tap, they explain what “Only if it fills” will do. If they think it is a firm yes, the wording has failed.</li>
+      <li><b>Make someone drop out.</b> Can they save the raid without help?</li>
+    </ol>
+    <h2 class="cs-h3" id="rg-sources">Sources</h2>
+    <ol class="cs-list rg-list">
+      <li id="s1">Pokémon GO, <a href="https://pokemongo.com/news/rsvp-planner-launch-2025">RSVP planner has arrived!</a>, May 2025</li>
+      <li id="s2">Pokémon GO Help Center, <a href="https://niantic.helpshift.com/hc/en/6-pokemon-go/faq/2187-what-are-raid-battles/">What are Raid Battles?</a></li>
+      <li id="s3">Pokémon GO Help Center, <a href="https://niantic.helpshift.com/hc/en/6-pokemon-go/faq/2737-i-m-having-issues-joining-raids/">I’m having issues joining raids</a></li>
+      <li id="s4">Xu and others, <a href="https://dl.acm.org/doi/10.1145/3544548.3581544">Understanding Social Interactions in Location-based Games as Hybrid Spaces</a>, CHI 2023. Interviews with 41 players</li>
+      <li id="s5">Bhattacharya and others, <a href="https://dl.acm.org/doi/abs/10.1145/3290605.3300817">Group Interactions in Location-Based Gaming</a>, CHI 2019. Survey of 510 players and 25 interviews</li>
+    </ol>
+    <p class="sc-src">This is an unofficial concept made for a design portfolio. It is not connected to, or approved by, the companies behind Pokémon GO. Pokémon GO and all Pokémon names belong to their owners and are used here only to say which app is being studied.</p>
+    <a class="next" href="skillzbridge.html"><span>Next project<b>SkillzBridge</b></span><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 22h32M26 10l12 12-12 12"/></svg></a>
+    <div class="hire" id="contact">
+      <div>
+        <h2>Let’s work together on your next project</h2>
+        <p>Hiring, collaborating, or curious about CutFlow? Send a note.</p>
+        <div class="reach">
+          <a href="mailto:hemanthhkdd2608@gmail.com">hemanthhkdd2608@gmail.com</a>
+          <button type="button" id="copy-mail">Copy email</button>
+          <a href="https://www.linkedin.com/in/hemanth-kumar-72481a193/">LinkedIn</a>
+          <span id="copy-msg" role="status"></span>
+        </div>
+      </div>
+      <a class="btn primary tilt" href="mailto:hemanthhkdd2608@gmail.com">Email me</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="brand" href="../index.html#top"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 10V3h7M22 3h7v7M29 22v7h-7M10 29H3v-7"/><circle cx="16" cy="16" r="5" fill="#C8F31D" stroke="none"/></svg>Hemanth</a>
+    <nav aria-label="Footer"><a href="../index.html#work">Projects</a><a href="../index.html#about">About</a><a href="../index.html#resume">Resume</a><a href="#contact">Contact</a></nav>
+    <p>© 2026 Hemanth Kumar D, Bengaluru, India</p>
+  </div>
+</footer>
+<script src="../assets/site.js"></script>
+<script src="../assets/raids.js"></script>
+</body>
+</html>
