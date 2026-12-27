@@ -2,12 +2,12 @@
 (() => {
   const KEY = 'laya.v1';
   const fresh = () => ({ liked: [], playlists: [], vol: .8, muted: false, shuffle: false, repeat: 'off', autoplay: true, xfade: 0, speed: 1,
-    eq: { on: false, preset: 'Flat', g: [0, 0, 0, 0, 0] }, plays: {}, secs: {}, days: {}, recent: [], offline: [],
+    eq: { on: false, preset: 'Flat', g: [0, 0, 0, 0, 0] }, plays: {}, secs: {}, days: {}, recent: [], offline: [], spot: { on: false, far: false, lists: [], extra: [] },
     now: { ids: [], base: [], i: 0, src: null, up: [], cur: null, manual: false, pos: 0, auto: null } });
   let S = fresh();
   try {
     const old = JSON.parse(localStorage.getItem(KEY));
-    if (old) S = { ...S, ...old, eq: { ...S.eq, ...old.eq }, now: { ...S.now, ...old.now } };
+    if (old) S = { ...S, ...old, eq: { ...S.eq, ...old.eq }, spot: { ...S.spot, ...old.spot }, now: { ...S.now, ...old.now } };
   } catch { /* private mode or damaged data: start clean */ }
   let timer = 0;
   const flush = () => { clearTimeout(timer); timer = 0; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage is full or off */ } };
@@ -62,5 +62,5 @@
     release: (id) => LAYA.RELEASES.find((r) => r.id === id),
     known: (ids) => ids.filter((id) => LAYA.tracks.has(id)),
   };
-  Object.assign(LAYA, { S, save, flush, Files, Lib });
+  Object.assign(LAYA, { S, save, flush, Files, Lib, PALETTES, hash, cover: blankCover });
 })();

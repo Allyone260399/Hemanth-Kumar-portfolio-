@@ -1,8 +1,8 @@
 /* Laya service worker: the app opens offline, and records marked "Keep offline" play offline. */
-const VERSION = 'laya-v1'; // bump whenever app files change, so every file updates together
+const VERSION = 'laya-v2'; // bump whenever app files change, so every file updates together
 const SONGS = 'laya-songs';
 const ART = ['monsoon-room', 'hamsa', 'night-bus', 'paper-boats', 'dosa-disco', 'bazaar'];
-const APP = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/anek-latin.woff2', 'js/peaks.js', 'js/catalog.js', 'js/store.js', 'js/tags.js', 'js/engine.js', 'js/player.js', 'js/ui.js', 'js/views.js', 'js/app.js',
+const APP = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/anek-latin.woff2', 'js/peaks.js', 'js/catalog.js', 'js/store.js', 'js/tags.js', 'js/engine.js', 'js/player.js', 'js/spotify.js', 'js/ui.js', 'js/views.js', 'js/spotify-pages.js', 'js/app.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...ART.flatMap((a) => [`art/${a}.svg`, `art/${a}.jpg`])];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(APP)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('laya-v') && k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

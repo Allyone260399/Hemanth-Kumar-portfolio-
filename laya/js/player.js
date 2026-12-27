@@ -9,6 +9,8 @@
   P.cur = () => tracks.get(N().cur) || null;
   P.pos = () => (E.track() && E.track() === P.cur() && !E.loading ? E.pos() : N().pos);
   P.dur = () => { const t = P.cur(); return (E.track() === t && E.dur()) || (t ? t.dur : 0); };
+  P.status = () => ({ on: E.playing, busy: E.loading, shuffle: S.shuffle, repeat: S.repeat, href: (N().src && N().src.href) || '', from: N().manual ? 'Playing from your queue' : N().src ? `Playing from ${N().src.name}` : 'Now playing' });
+  P.pauseHere = () => { E.pause(); N().pos = E.pos(); save(); };
 
   function start(opts) {
     const t = P.cur(); if (!t) return;
@@ -59,7 +61,7 @@
   };
   P.toggle = () => {
     const t = P.cur(); if (!t) return;
-    if (E.playing) { E.pause(); N().pos = E.pos(); save(); } else if (E.track() === t) E.play(); else start({ at: N().pos });
+    if (E.playing) P.pauseHere(); else if (E.track() === t) E.play(); else start({ at: N().pos });
   };
   P.seek = (s) => { s = Math.max(0, Math.min(s, P.dur())); lastT = s; N().pos = s; if (E.track() === P.cur()) E.seek(s); save(); tell('time'); state(); };
   P.nudge = (d) => P.seek(P.pos() + d);

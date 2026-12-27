@@ -1,6 +1,6 @@
 /* Ties everything together: links, clicks, keys, drag to reorder, adding files, and start-up. */
 (async () => {
-  const { S, save, tracks, Lib, Files, player: P, engine: E, ui, views: V } = LAYA;
+  const { S, save, tracks, Lib, Files, player: P, engine: E, ui, views: V, spot: X } = LAYA;
   const { $, $$, esc, ic, count, toast, dialog, dlg, ask, menu } = ui;
   const main = $('#main'), stage = $('#stage'), queue = $('#queue');
 
@@ -15,9 +15,9 @@
   }
   /* Redraws the page in place, keeping the scroll position and the focused control. */
   function refresh() {
-    const a = document.activeElement, inMain = main.contains(a), li = inMain && a.closest('li[data-id]'), ref = inMain && (a.id ? '#' + CSS.escape(a.id) : li && a.dataset.act ? `li[data-id="${CSS.escape(li.dataset.id)}"] [data-act="${a.dataset.act}"]` : a.dataset.act ? `[data-act="${a.dataset.act}"]` : null), y = main.scrollTop;
+    const a = document.activeElement, inMain = main.contains(a), li = inMain && a.closest('li[data-id]'), caret = inMain && a.id === 'sf' ? a.selectionStart : null, ref = inMain && (a.id ? '#' + CSS.escape(a.id) : li && a.dataset.act ? `li[data-id="${CSS.escape(li.dataset.id)}"] [data-act="${a.dataset.act}"]` : a.dataset.act ? `[data-act="${a.dataset.act}"]` : null), y = main.scrollTop;
     if (shown === '#search') { V.now = V.resolve('#search'); $('#results').innerHTML = V.results(); } else main.innerHTML = V.render(shown);
-    main.scrollTop = y; if (ref) $(ref, main)?.focus({ preventScroll: true });
+    main.scrollTop = y; if (ref) $(ref, main)?.focus({ preventScroll: true }); if (caret != null) $('#sf')?.setSelectionRange(caret, caret);
     ui.paintRail(); ui.paint(); ui.discs();
   }
   const go = (h) => { clicked = true; if (!stage.hidden) { hideStage(); try { history.replaceState(null, '', h); route(); return; } catch { /* fall through */ } } if (location.hash === h) route(); else location.hash = h; };
@@ -55,15 +55,23 @@
     toast(`Deleted ${t.title} from this device`, async () => { await Files.add(rec.meta, rec.blob); const [l, p] = JSON.parse(was); S.liked = l; S.playlists = p; save(); refresh(); });
   };
   const editFile = async (id) => { const t = tracks.get(id), r = await ask('Edit song details', [['ft', 'Title', t.title], ['fa', 'Artist', t.artist], ['fr', 'Record', t.release]], 'Save'); if (!r) return; await Files.edit(id, { title: r.ft, artist: r.fa || 'Unknown artist', release: r.fr }); ui.paintTrack(); ui.paintQueue(); refresh(); };
-  function songMenu(at, id, { list, i } = {}) {
+  const FAR = 'spotify:';
+  /* A Spotify song: its queue and its links live in Spotify. */
+  function spotMenu(at, id, { l } = {}) {
+    const s = ui.any(id) || P.cur(), home = l && V.now.kind !== 'splist' && X.list(l), add = async (first) => { toast('Adding to your Spotify queue'); const r = await X.enqueue(id, first); toast(r.error || (first ? `${s.title} plays next on Spotify` : `Added ${s.title} to your Spotify queue`)); if (!r.error) setTimeout(ui.paintQueue, 1200); };
+    menu(at, [['after', 'Play next', () => add(true)], ['queue', 'Add to Spotify queue', () => add(false)], home && ['list', `Go to ${home.name}`, () => go(X.href(home))], s && s.url && ['open', 'Open in Spotify', s.url]]);
+  }
+  function songMenu(at, id, { list, i, l } = {}) {
+    if (id.startsWith(FAR)) return spotMenu(at, id, { l });
+    const far = P.cur()?.remote;
     const t = tracks.get(id), p = list === 'playlist' && V.now.kind === 'playlist' && Lib.playlist(V.now.id), on = Lib.liked(id);
-    menu(at, [['after', 'Play next', () => { P.playNext([id]); toast(`${t.title} plays next`); }], ['queue', 'Add to queue', () => { P.addLast([id]); toast('Added to queue'); }], ['list', 'Add to playlist', () => addTo([id])], ['heart', on ? 'Remove from Liked songs' : 'Like', () => like(id)], '-',
+    menu(at, [!far && ['after', 'Play next', () => { P.playNext([id]); toast(`${t.title} plays next`); }], !far && ['queue', 'Add to queue', () => { P.addLast([id]); toast('Added to queue'); }], ['list', 'Add to playlist', () => addTo([id])], ['heart', on ? 'Remove from Liked songs' : 'Like', () => like(id)], '-',
       t.releaseId && ['disc', 'Go to record', () => go('#release-' + t.releaseId)], ['person', 'Go to artist', () => go('#artist-' + t.artistId)],
       (p || t.file) && '-', p && ['x', 'Remove from this playlist', () => removeAt(p, i)], t.file && ['edit', 'Edit details', () => editFile(id)], t.file && ['trash', 'Delete from this device', () => deleteFile(id)]]);
   }
   function pageMenu(el, href) {
-    const { ids, kind, id } = V.resolve(href), p = kind === 'playlist' && Lib.playlist(id);
-    menu({ el }, [ids.length && ['after', 'Play next', () => { P.playNext(ids); toast(`${count(ids.length, 'song')} play next`); }], ids.length && ['queue', 'Add to queue', () => { P.addLast(ids); toast(`Added ${count(ids.length, 'song')} to queue`); }], ids.length && ['list', p ? 'Copy to another playlist' : 'Add to playlist', () => addTo(ids)], p && ids.length && '-',
+    const { ids, kind, id } = V.resolve(href), far = P.cur()?.remote, p = kind === 'playlist' && Lib.playlist(id);
+    menu({ el }, [!far && ids.length && ['after', 'Play next', () => { P.playNext(ids); toast(`${count(ids.length, 'song')} play next`); }], !far && ids.length && ['queue', 'Add to queue', () => { P.addLast(ids); toast(`Added ${count(ids.length, 'song')} to queue`); }], ids.length && ['list', p ? 'Copy to another playlist' : 'Add to playlist', () => addTo(ids)], p && ids.length && '-',
       p && ['edit', 'Rename', async () => { const r = await ask('Rename playlist', [['plname', 'Name', p.name]], 'Save'); if (r) { p.name = r.plname; if (S.now.src?.href === href) S.now.src.name = p.name; save(); refresh(); ui.paintQueue(); ui.paintTrack(); } }],
       p && ['trash', 'Delete playlist', () => { const at = S.playlists.indexOf(p); S.playlists.splice(at, 1); save(); go('#library'); toast(`Deleted ${p.name}`, () => { S.playlists.splice(at, 0, p); save(); go('#playlist-' + p.id); }); }]]);
   }
@@ -125,20 +133,51 @@ ${E.canFade() ? `<label for="xf">Crossfade <small id="xfo">${S.xfade ? S.xfade +
   }
 
   // ---- every click ----
-  const spot = (el) => { const li = el.closest('li[data-id]'), box = el.closest('[data-key]'); return { id: li?.dataset.id, i: +li?.dataset.i, list: box?.dataset.key }; };
-  const playRow = ({ id, i, list }) => { if (id === S.now.cur && (E.playing || E.track())) return P.toggle(); if (list === 'ideas') return P.playFrom([id], 0, { name: tracks.get(id).title, href: '' }); const ids = [...$$('.tracks[data-key=page] li, .tracks[data-key=playlist] li', main)].map((l) => l.dataset.id); P.playFrom(ids, i, V.now.src); };
-  const playPage = (href, shuffle) => { const r = V.resolve(href); if (!r.ids.length) return toast('No songs here yet.'); if (!shuffle && S.now.src?.href === href && (E.track() || !S.now.manual)) return P.toggle(); if (shuffle && !S.shuffle) { S.shuffle = true; save(); } P.playFrom(r.ids, null, r.src); };
+  const spot = (el) => { const li = el.closest('li[data-id]'), box = el.closest('[data-key]'); return { id: li?.dataset.id, i: +li?.dataset.i, list: box?.dataset.key, l: li?.dataset.l, uid: li?.dataset.uid }; };
+  const playRow = ({ id, i, list, l }) => { if (list === 'spot') { if (P.cur()?.id === id) return P.toggle(); if (ui.any(id)?.stuck) return toast('Spotify can’t play this song for you right now.'); return X.play(X.list(l), i); } if (!P.cur()?.remote && id === S.now.cur && (E.playing || E.track())) return P.toggle(); if (list === 'ideas') return P.playFrom([id], 0, { name: tracks.get(id).title, href: '' }); const ids = [...$$('.tracks[data-key=page] li, .tracks[data-key=playlist] li', main)].map((l) => l.dataset.id); P.playFrom(ids, i, V.now.src); };
+  const playPage = (href, shuffle) => { const r = V.resolve(href); if (r.kind === 'splist') { const l = X.list(r.id); if (!shuffle && P.status().href === href && P.cur()?.remote) return P.toggle(); return l.state === 'ready' && !l.ids.length ? toast('No songs here yet.') : X.play(l, null, { shuffle }); } if (!r.ids.length) return toast('No songs here yet.'); if (!shuffle && !P.cur()?.remote && S.now.src?.href === href && (E.track() || !S.now.manual)) return P.toggle(); if (shuffle && !S.shuffle) { S.shuffle = true; save(); } P.playFrom(r.ids, null, r.src); };
   const ACT = {
-    row: (b) => playRow(spot(b)), like: (b) => like(spot(b).id), 'like-now': () => like(S.now.cur), more: (b) => { const s = spot(b); songMenu({ el: b }, s.id, s); }, 'more-now': (b) => songMenu({ el: b }, S.now.cur),
+    row: (b) => playRow(spot(b)), like: (b) => like(spot(b).id), 'like-now': () => { if (!P.cur()?.remote) like(S.now.cur); }, more: (b) => { const s = spot(b); songMenu({ el: b }, s.id, s); }, 'more-now': (b) => songMenu({ el: b }, P.cur().id),
     'play-page': (b) => playPage(b.dataset.href), 'shuffle-page': (b) => playPage(b.dataset.href, true), 'page-more': (b) => pageMenu(b, b.dataset.href),
     toggle: P.toggle, next: () => P.next(), prev: P.prev, shuffle: P.shuffle, repeat: P.repeat, mute: P.mute, queue: () => toggleQueue(), stage: showStage, unstage: closeStage, sound, close: () => dlg.close(), keys: keysHelp,
-    jump: (b) => { const s = spot(b); P.jump(s.list, s.i); }, unqueue: (b) => { const s = spot(b), was = P.snapshot(); P.drop(s.list, s.i); toast('Removed from queue', () => P.restore(was)); }, 'clear-queue': () => { const was = P.snapshot(); P.clear(); toast('Queue cleared', () => P.restore(was)); },
+    jump: (b) => { const s = spot(b); if (s.list === 'far') X.jump(s.id, s.uid); else P.jump(s.list, s.i); }, unqueue: (b) => { const s = spot(b), was = P.snapshot(); P.drop(s.list, s.i); toast('Removed from queue', () => P.restore(was)); }, 'clear-queue': () => { const was = P.snapshot(); P.clear(); toast('Queue cleared', () => P.restore(was)); },
     'new-playlist': () => newPlaylist(), import: () => pick.click(), offline: (b) => offline(b.dataset.id), tab: (b) => { S.libTab = b.dataset.k; save(); refresh(); }, 'clear-q': () => { $('#q').value = ''; search(''); $('#q').focus(); },
     'add-here': (b) => { const p = Lib.playlist(V.now.id), id = spot(b).id; p.ids.push(id); save(); refresh(); toast(`Added ${tracks.get(id).title}`, () => { p.ids.splice(p.ids.lastIndexOf(id), 1); save(); refresh(); }); },
     eq: (b) => { S.eq = { on: true, preset: b.dataset.v, g: [...PRESETS[b.dataset.v]] }; E.applyEq(); save(); sound(); ui.paint(); }, speed: (b) => { S.speed = +b.dataset.v; E.applySpeed(); save(); sound(); ui.paint(); },
     sleep: (b) => { const v = b.dataset.v; P.sleep = !v ? null : v === 'end' ? 'end' : Date.now() + v * 60000; S.sleepMin = v; sound(); ui.paint(); },
     forget: () => { const was = [S.secs, S.days, S.plays]; [S.secs, S.days, S.plays] = [{}, {}, {}]; save(); refresh(); toast('Listening history cleared', () => { [S.secs, S.days, S.plays] = was; save(); refresh(); }); },
   };
+  // ---- Spotify ----
+  let again = null;
+  const devRows = (list) => `<div class="pick">${list.map((d) => `<button data-act="sp-device" data-v="${esc(d.id)}"><span class="heart ink">${ic('device')}</span><b>${esc(d.name)}</b>${d.is_active ? '<span class="dim">In use</span>' : ''}</button>`).join('')}</div>`;
+  let devs = [];
+  async function devices() {
+    again = null; dialog('Where Spotify plays', '<p class="dim">Looking for your devices…</p>'); let html;
+    try { devs = await X.devices(); html = devs.length ? devRows(devs) : '<p>Spotify isn’t open on any device. Open it on the phone, computer or speaker you want, then look again.</p>'; } catch { html = '<p>Couldn’t read your devices. Try again in a moment.</p>'; }
+    if (dlg.open && $('#dlgt').textContent === 'Where Spotify plays') dialog('Where Spotify plays', `${html}<div class="acts"><button class="btn" data-act="devices">Look again</button></div>`);
+  }
+  async function needDevice({ text, link, retry }) {
+    again = retry; const box = (more) => dialog('Open Spotify first', `<p>${esc(text)}</p>${more}<div class="acts"><button class="btn" data-act="sp-retry">Try again</button><a class="btn go" href="${esc(link)}" target="_blank" rel="noopener">Open Spotify</a></div>`);
+    box(''); try { devs = await X.devices(); } catch { devs = []; } if (devs.length && dlg.open && again === retry) box(`<p class="lab">Or play on</p>${devRows(devs)}`);
+  }
+  Object.assign(ACT, {
+    devices, 'sp-connect': () => { X.connect(); if (V.now.kind === 'home') refresh(); }, 'sp-refresh': () => X.connect(true), 'sp-queue': () => ui.paintQueue(),
+    'sp-again': () => { for (const l of X.lists) if (l.state === 'failed') l.state = 'idle'; refresh(); X.fillAll(); },
+    'sp-retry': () => { const f = again; dlg.close(); f && f(); },
+    'sp-device': (b) => { const d = devs.find((x) => x.id === b.dataset.v), f = again; dlg.close(); if (f) f(d.id); else if (!d.is_active) { X.move(d); toast(`Moving Spotify to ${d.name}`); } },
+    'sp-add': async () => { const r = await ask('Add a playlist or album', [['splink', 'Paste its link. In Spotify, choose Share, then Copy link.', '']], 'Add'); if (!r) return; toast('Looking it up'); const a = await X.addLink(r.splink); if (a.error) return toast(a.error); toast(a.dup ? `${a.list.name} is already here` : `Added ${a.list.name}`); go(X.href(a.list)); },
+    'sp-list-more': (b) => { const l = X.list(b.dataset.l); menu({ el: b }, [l.url && ['open', 'Open in Spotify', l.url], ['sync', 'Refresh this list', () => { X.fill(l, true); toast(`Refreshing ${l.name}`); }], l.extra && ['x', 'Remove from Laya', () => { X.forget(l); go('#spotify'); toast(`Removed ${l.name} from Laya`); }]]); },
+  });
+  /* Redraws wait until no finger or mouse button is down. */
+  let due = 0, down = false, full = false;
+  addEventListener('pointerdown', () => { down = true; }, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { setTimeout(() => { down = false; }, 250); }, true);
+  const later = () => { due = setTimeout(() => { if (down) return later(); due = 0; if (!full) return; full = false; if (['home', 'spotify', 'splist', 'spall', 'search'].includes(V.now.kind)) refresh(); else ui.paintRail(); }, 350); };
+  X.on({
+    lists: (l) => { if (!V.now) return; if (l && !full && V.now.kind !== 'search' && V.patch(l)) return; full = true; if (!due) later(); },
+    track: (changed) => { ui.paintTrack(); if (changed) ui.paintQueue(); }, state: ui.paint, time: ui.paintTime, trouble: (t) => toast(t), device: needDevice,
+  });
+  main.addEventListener('scroll', () => { if (main.scrollTop + main.clientHeight > main.scrollHeight - 1200 && $('#spmore')) { V.grow(); ui.paint(); } }, { passive: true });
+
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]'); if (a) { clicked = true; if (a.getAttribute('href') === (location.hash || '#home')) main.scrollTo({ top: 0 }); return; }
     const b = e.target.closest('[data-act]'); if (b) { if (ACT[b.dataset.act]) ACT[b.dataset.act](b, e); return; }
@@ -148,7 +187,7 @@ ${E.canFade() ? `<label for="xf">Crossfade <small id="xfo">${S.xfade ? S.xfade +
   const search = (v) => { V.q = v; try { sessionStorage.setItem('laya.q', v); } catch { /* private mode */ } $('[data-act=clear-q]').hidden = !v; V.now = V.resolve('#search'); $('#results').innerHTML = V.results(); main.scrollTop = 0; ui.paint(); };
   document.addEventListener('input', (e) => {
     const el = e.target;
-    if (el.id === 'q') search(el.value); else if (el.id === 'vol') P.volume(el.value / 100); else if (el.id === 'filesort') { S.fileSort = el.value; save(); refresh(); } else if (el.classList.contains('seek')) {
+    if (el.id === 'q') search(el.value); else if (el.id === 'vol') P.volume(el.value / 100); else if (el.id === 'sf') { V.filter(el.value); ui.paint(); } else if (el.id === 'spsort') { S.spotSort = el.value; save(); V.filter($('#sf').value); ui.paint(); } else if (el.id === 'filesort') { S.fileSort = el.value; save(); refresh(); } else if (el.classList.contains('seek')) {
       el.dataset.held = 1; const p = +el.value, d = P.dur(); el.parentElement.style.setProperty('--p', `${p / d * 100}%`); for (const x of $$('.t0')) x.textContent = ui.mmss(p); el.setAttribute('aria-valuetext', `${ui.mmss(p)} of ${ui.mmss(d)}`);
     }
   });
@@ -159,7 +198,7 @@ ${E.canFade() ? `<label for="xf">Crossfade <small id="xfo">${S.xfade ? S.xfade +
     if (t.dataset?.act === 'hand' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); const s = spot(t), to = s.i + (e.key === 'ArrowUp' ? -1 : 1), box = t.closest('[data-key]'), n = $$('li', box).length; const lo = +$('li', box).dataset.i; if (to >= lo && to < lo + n) { moveRow(s.list, s.i, to); $(`[data-key="${s.list}"] li[data-i="${to}"] .hand`)?.focus(); } return; }
     if (typing || dlg.open || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
-    if (k === ' ' && !t.closest('button,a,input')) { e.preventDefault(); P.toggle(); } else if ((k === 'arrowleft' || k === 'arrowright') && !slider) { e.preventDefault(); const f = k === 'arrowright'; if (e.shiftKey) f ? P.next() : P.prev(); else P.nudge(f ? 5 : -5); } else if (e.shiftKey && (k === 'arrowup' || k === 'arrowdown') && !slider) { e.preventDefault(); P.volume(S.vol + (k === 'arrowup' ? .05 : -.05)); } else if (k === '/') { e.preventDefault(); if (!stage.hidden || shown !== '#search') go('#search'); $('#q')?.focus(); setTimeout(() => $('#q')?.focus(), 50); } else if (k === '?') keysHelp(); else ({ l: () => like(S.now.cur), q: () => toggleQueue(), f: () => (stage.hidden ? showStage() : closeStage()), s: P.shuffle, r: P.repeat, m: P.mute }[k] || (() => {}))();
+    if (k === ' ' && !t.closest('button,a,input')) { e.preventDefault(); P.toggle(); } else if ((k === 'arrowleft' || k === 'arrowright') && !slider) { e.preventDefault(); const f = k === 'arrowright'; if (e.shiftKey) f ? P.next() : P.prev(); else P.nudge(f ? 5 : -5); } else if (e.shiftKey && (k === 'arrowup' || k === 'arrowdown') && !slider) { e.preventDefault(); P.volume(S.vol + (k === 'arrowup' ? .05 : -.05)); } else if (k === '/') { e.preventDefault(); if (!stage.hidden || shown !== '#search') go('#search'); $('#q')?.focus(); setTimeout(() => $('#q')?.focus(), 50); } else if (k === '?') keysHelp(); else ({ l: ACT['like-now'], q: () => toggleQueue(), f: () => (stage.hidden ? showStage() : closeStage()), s: P.shuffle, r: P.repeat, m: P.mute }[k] || (() => {}))();
   });
 
   // ---- drag to reorder ----
@@ -179,7 +218,7 @@ ${E.canFade() ? `<label for="xf">Crossfade <small id="xfo">${S.xfade ? S.xfade +
   P.on({ track: () => { ui.paintTrack(); ui.paintQueue(); }, state: ui.paint, time: ui.paintTime, queue: () => { ui.paint(); ui.paintQueue(); }, volume: ui.paintVolume, sleep: () => { ui.paint(); if (dlg.open && $('#xf,#eqon', dlg)) sound(); }, error: (t) => toast(t.file ? `Couldn’t play ${t.title}. The file may be damaged.` : `Couldn’t play ${t.title}. Check your connection.`) });
   try { V.q = sessionStorage.getItem('laya.q') || ''; } catch { /* private mode */ }
   $('#railnew').innerHTML = ic('plus');
-  ui.shell(); await Files.load(); P.ready(); E.applyVolume(); ui.paintTrack(); ui.paintVolume(); route();
+  ui.shell(); await Files.load(); P.ready(); E.applyVolume(); ui.paintTrack(); ui.paintVolume(); route(); X.begin();
   const app = window.Capacitor?.isNativePlatform?.();
   if (!app && self.origin !== 'null' && 'serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').then(() => { LAYA.canOffline = 'caches' in window; if (/^#release/.test(shown)) refresh(); }).catch(() => {});
 })();

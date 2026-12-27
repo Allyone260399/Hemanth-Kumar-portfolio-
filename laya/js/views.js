@@ -19,6 +19,7 @@
     if (kind === 'files') { ids = sorted(); name = 'Your files'; }
     if (kind === 'search') { ids = V.q ? find(V.q).songs : all().map((t) => t.id); name = V.q ? `“${V.q}”` : 'All songs'; }
     if (kind === 'listening') { ids = top().map((x) => x[0]); name = 'Your most played'; }
+    if (kind === 'splist') return { kind, id, ids, name: LAYA.spot.list(id)?.name || '', rows: V.rowsOf(kind, id), src: { name, href } };
     return { kind, id, ids, name, src: { name, href } };
   };
   const sorted = () => { const ids = Files.ids(), k = { title: 'title', artist: 'artist' }[S.fileSort]; return k ? ids.sort((a, b) => tracks.get(a)[k].localeCompare(tracks.get(b)[k])) : ids; };
@@ -43,10 +44,11 @@
   };
   const missing = `<div class="plain"><h1>Nothing here</h1></div><section class="sec"><p class="empty">This page may have been deleted. <a href="#home"><u>Go to Home</u></a></p></section>`;
 
-  const PAGES = {
+  const PAGES = V.pages = {
     home() {
+      const mineFirst = V.spotHome();
       const r = LAYA.featured, href = '#release-' + r.id, back = S.recent.map(hrefCard).filter(Boolean).slice(0, 6), mine = Files.ids().length;
-      return `<div class="home"><div class="field" style="${field(r)}"><div class="say"><h1><a href="${href}">${esc(r.title)}</a></h1><p>${esc(r.about)}</p><p class="meta">${esc(r.artist)}, ${esc(r.genre.toLowerCase())}. ${songs(r.ids)}.</p><div class="acts">${goBtn(href)}</div></div>${sleeve(tracks.get(r.ids[0]), r.id)}</div>
+      return `<div class="home">${mineFirst}${mineFirst.startsWith('<div class="field') ? '' : `<div class="field" style="${field(r)}"><div class="say"><h1><a href="${href}">${esc(r.title)}</a></h1><p>${esc(r.about)}</p><p class="meta">${esc(r.artist)}, ${esc(r.genre.toLowerCase())}. ${songs(r.ids)}.</p><div class="acts">${goBtn(href)}</div></div>${sleeve(tracks.get(r.ids[0]), r.id)}</div>`}
 ${sec('Mixes for the day', `<ul class="mixes">${MIXES.map((m) => mixCard(m, '#mix-' + m.id)).join('')}</ul>`)}
 ${back.length ? sec('Jump back in', `<ul class="shelf">${back.join('')}</ul>`) : ''}
 ${sec('Records', `<ul class="shelf">${RELEASES.map(relCard).join('')}</ul>`)}
@@ -131,6 +133,7 @@ ${sec('Most played songs', list(t.slice(0, 10).map((x) => x[0])))}`;
     return sum;
   };
   const rank = (arr, q, f) => arr.map((x) => [x, score(q, f(x))]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
+  V.norm = norm; V.rank = rank;
   const find = (text) => {
     const q = norm(text).trim(); if (!q) return { songs: [], recs: [], arts: [], lists: [], best: null };
     const s = rank(all(), q, (t) => [[t.title, 3], [t.artist, 2], [t.release, 1.8], [t.genre, 1.2], [t.moods.join(' '), 1]]), r = rank(RELEASES, q, (x) => [[x.title, 3], [x.artist, 2], [x.genre, 1.5]]), a = rank(artistsOf(), q, (t) => [[t.artist, 3.1]]), l = rank(S.playlists, q, (p) => [[p.name, 3]]);
@@ -139,10 +142,10 @@ ${sec('Most played songs', list(t.slice(0, 10).map((x) => x[0])))}`;
   };
   V.results = () => {
     if (!V.q.trim()) return sec('Moods', `<ul class="moods">${MOODS.map((m) => mixCard(m, '#mood-' + m.id)).join('')}</ul>`) + sec('All songs', list(all().map((t) => t.id)));
-    const r = find(V.q), b = r.best;
-    if (!r.songs.length && !r.recs.length && !r.arts.length && !r.lists.length) return `<section class="sec"><p class="empty"><b>No match for “${esc(V.q)}”</b>Check the spelling, or try a mood such as focus, drive or unwind. If you own the song, you can add the file.<br><button class="btn" data-act="import">${ic('folder')}Add songs</button></p></section>`;
+    const r = find(V.q), b = r.best, sp = V.spotFind(V.q), spot = V.spotResults(sp);
+    if (!spot && !r.songs.length && !r.recs.length && !r.arts.length && !r.lists.length) return `<section class="sec"><p class="empty"><b>No match for “${esc(V.q)}”</b>Check the spelling, or try a mood such as focus, drive or unwind. If you own the song, you can add the file.<br><button class="btn" data-act="import">${ic('folder')}Add songs</button></p></section>`;
     const body = r.songs.length ? `<div><h2 style="margin-bottom:8px">Songs</h2>${list(r.songs.slice(0, 20))}</div>` : '';
-    return `<section class="sec">${b ? `<div class="top"><div class="best" style="${field(b.t)}"><img src="${esc(b.t.art)}" alt=""><div><a href="${b.href}"><b>${esc(b.title)}</b></a><p>${esc(b.sub)}</p></div>${ui.playBtn(b.href, b.title)}</div>${body}</div>` : body}</section>
+    return `${spot}<section class="sec">${b ? `<div class="top"><div class="best" style="${field(b.t)}"><img src="${esc(b.t.art)}" alt=""><div><a href="${b.href}"><b>${esc(b.title)}</b></a><p>${esc(b.sub)}</p></div>${ui.playBtn(b.href, b.title)}</div>${body}</div>` : body}</section>
 ${r.recs.length ? sec('Records', `<ul class="shelf">${r.recs.map(relCard).join('')}</ul>`) : ''}${r.lists.length ? sec('Your playlists', `<ul class="shelf">${r.lists.map(listCard).join('')}</ul>`) : ''}${r.arts.length > 1 ? sec('Artists', `<ul class="shelf">${r.arts.map(artistCard).join('')}</ul>`) : ''}`;
   };
   V.render = (href) => { const r = resolve(href), f = PAGES[r.kind] || PAGES.home; V.now = PAGES[r.kind] ? r : resolve('#home'); return f(r.id, r) + '<div class="pad"></div>'; };
