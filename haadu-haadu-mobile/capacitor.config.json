@@ -1,0 +1,15 @@
+{
+  "appId": "com.hemanthkumar.haaduhaadu",
+  "appName": "Haadu Haadu",
+  "webDir": "../haadu-haadu",
+  "backgroundColor": "#e0341a",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

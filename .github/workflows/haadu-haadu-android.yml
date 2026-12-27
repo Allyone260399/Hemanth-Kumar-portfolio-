@@ -1,0 +1,52 @@
+name: Haadu Haadu Android app
+
+# Builds the Haadu Haadu music player APK on every push that touches the app,
+# and on demand from the Actions tab ("Run workflow").
+on:
+  push:
+    paths: ['haadu-haadu/**', 'haadu-haadu-mobile/**', '.github/workflows/haadu-haadu-android.yml']
+  pull_request:
+    paths: ['haadu-haadu/**', 'haadu-haadu-mobile/**', '.github/workflows/haadu-haadu-android.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: haadu-haadu-android-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: haadu-haadu-mobile
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: haadu-haadu-mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Build debug APK
+        working-directory: haadu-haadu-mobile/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Name the APK after its version
+        run: |
+          v=$(grep -oP 'versionName "\K[^"]+' android/app/build.gradle)
+          cp android/app/build/outputs/apk/debug/app-debug.apk "Haadu-Haadu-$v.apk"
+          # The APK must hold this version of the player, with its songs.
+          unzip -p "Haadu-Haadu-$v.apk" assets/public/js/app.js | cmp - ../haadu-haadu/js/app.js
+          unzip -l "Haadu-Haadu-$v.apk" | grep -q 'assets/public/audio/dosa-disco.mp3' || { echo "::error::The songs are missing from the APK"; exit 1; }
+          echo "APK_VERSION=$v" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Haadu-Haadu-${{ env.APK_VERSION }}-android
+          path: haadu-haadu-mobile/Haadu-Haadu-${{ env.APK_VERSION }}.apk
+          if-no-files-found: error
