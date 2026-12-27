@@ -84,6 +84,11 @@ A phone app that shows which tablet to take now, remembers what was taken and wa
 
 [Prototype](https://www.figma.com/proto/3ty6c2vkSgv8gmfOORpZHs/PRT-Hemanth?page-id=9%3A674&node-id=19-615&starting-point-node-id=19%3A615&scaling=scale-down) · [Design in Figma](https://www.figma.com/design/3ty6c2vkSgv8gmfOORpZHs/PRT-Hemanth?node-id=9-674)
 
+### Laya: music player (`laya/`)
+A working music player in plain HTML, CSS and JavaScript, with 14 original songs on six records.
+- Plays your own music files too, with playlists, a queue, crossfade, an equaliser and offline records
+- Can play your Spotify library in the page once a Spotify Client ID is added. See [`laya/README.md`](laya/README.md)
+
 ## About this site
 
 - Static site: plain HTML, CSS and a little JavaScript, with no build step
