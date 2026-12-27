@@ -59,7 +59,7 @@
   /* A Spotify song: its queue and its links live in Spotify. */
   function spotMenu(at, id, { l } = {}) {
     const s = ui.any(id) || P.cur(), home = l && V.now.kind !== 'splist' && X.list(l), add = async (first) => { toast('Adding to your Spotify queue'); const r = await X.enqueue(id, first); toast(r.error || (first ? `${s.title} plays next on Spotify` : `Added ${s.title} to your Spotify queue`)); if (!r.error) setTimeout(ui.paintQueue, 1200); };
-    menu(at, [['after', 'Play next', () => add(true)], ['queue', 'Add to Spotify queue', () => add(false)], home && ['list', `Go to ${home.name}`, () => go(X.href(home))], s && s.url && ['open', 'Open in Spotify', s.url]]);
+    menu(at, [!X.web && ['after', 'Play next', () => add(true)], ['queue', 'Add to Spotify queue', () => add(false)], home && ['list', `Go to ${home.name}`, () => go(X.href(home))], s && s.url && ['open', 'Open in Spotify', s.url]]);
   }
   function songMenu(at, id, { list, i, l } = {}) {
     if (id.startsWith(FAR)) return spotMenu(at, id, { l });
@@ -135,7 +135,7 @@ ${E.canFade() ? `<label for="xf">Crossfade <small id="xfo">${S.xfade ? S.xfade +
   // ---- every click ----
   const spot = (el) => { const li = el.closest('li[data-id]'), box = el.closest('[data-key]'); return { id: li?.dataset.id, i: +li?.dataset.i, list: box?.dataset.key, l: li?.dataset.l, uid: li?.dataset.uid }; };
   const playRow = ({ id, i, list, l }) => { if (list === 'spot') { if (P.cur()?.id === id) return P.toggle(); if (ui.any(id)?.stuck) return toast('Spotify can’t play this song for you right now.'); return X.play(X.list(l), i); } if (!P.cur()?.remote && id === S.now.cur && (E.playing || E.track())) return P.toggle(); if (list === 'ideas') return P.playFrom([id], 0, { name: tracks.get(id).title, href: '' }); const ids = [...$$('.tracks[data-key=page] li, .tracks[data-key=playlist] li', main)].map((l) => l.dataset.id); P.playFrom(ids, i, V.now.src); };
-  const playPage = (href, shuffle) => { const r = V.resolve(href); if (r.kind === 'splist') { const l = X.list(r.id); if (!shuffle && P.status().href === href && P.cur()?.remote) return P.toggle(); return l.state === 'ready' && !l.ids.length ? toast('No songs here yet.') : X.play(l, null, { shuffle }); } if (!r.ids.length) return toast('No songs here yet.'); if (!shuffle && !P.cur()?.remote && S.now.src?.href === href && (E.track() || !S.now.manual)) return P.toggle(); if (shuffle && !S.shuffle) { S.shuffle = true; save(); } P.playFrom(r.ids, null, r.src); };
+  const playPage = (href, shuffle) => { const r = V.resolve(href); if (r.kind === 'splist') { const l = X.list(r.id); if (!shuffle && P.status().href === href && P.cur()?.remote) return P.toggle(); return l.state === 'ready' && !l.ids.length && !l.locked ? toast('No songs here yet.') : X.play(l, null, { shuffle }); } if (!r.ids.length) return toast('No songs here yet.'); if (!shuffle && !P.cur()?.remote && S.now.src?.href === href && (E.track() || !S.now.manual)) return P.toggle(); if (shuffle && !S.shuffle) { S.shuffle = true; save(); } P.playFrom(r.ids, null, r.src); };
   const ACT = {
     row: (b) => playRow(spot(b)), like: (b) => like(spot(b).id), 'like-now': () => { if (!P.cur()?.remote) like(S.now.cur); }, more: (b) => { const s = spot(b); songMenu({ el: b }, s.id, s); }, 'more-now': (b) => songMenu({ el: b }, P.cur().id),
     'play-page': (b) => playPage(b.dataset.href), 'shuffle-page': (b) => playPage(b.dataset.href, true), 'page-more': (b) => pageMenu(b, b.dataset.href),
@@ -156,13 +156,17 @@ ${E.canFade() ? `<label for="xf">Crossfade <small id="xfo">${S.xfade ? S.xfade +
     try { devs = await X.devices(); html = devs.length ? devRows(devs) : '<p>Spotify isn’t open on any device. Open it on the phone, computer or speaker you want, then look again.</p>'; } catch { html = '<p>Couldn’t read your devices. Try again in a moment.</p>'; }
     if (dlg.open && $('#dlgt').textContent === 'Where Spotify plays') dialog('Where Spotify plays', `${html}<div class="acts"><button class="btn" data-act="devices">Look again</button></div>`);
   }
-  async function needDevice({ text, link, retry }) {
-    again = retry; const box = (more) => dialog('Open Spotify first', `<p>${esc(text)}</p>${more}<div class="acts"><button class="btn" data-act="sp-retry">Try again</button><a class="btn go" href="${esc(link)}" target="_blank" rel="noopener">Open Spotify</a></div>`);
+  async function needDevice({ title = 'Open Spotify first', text, link, retry }) {
+    again = retry; const box = (more) => dialog(title, `<p>${esc(text)}</p>${more}<div class="acts"><button class="btn" data-act="sp-retry">Try again</button><a class="btn go" href="${esc(link)}" target="_blank" rel="noopener">Open Spotify</a></div>`);
     box(''); try { devs = await X.devices(); } catch { devs = []; } if (devs.length && dlg.open && again === retry) box(`<p class="lab">Or play on</p>${devRows(devs)}`);
   }
   Object.assign(ACT, {
-    devices, 'sp-connect': () => { X.connect(); if (V.now.kind === 'home') refresh(); }, 'sp-refresh': () => X.connect(true), 'sp-queue': () => ui.paintQueue(),
+    devices, 'sp-connect': (b) => { if (X.web && !X.web.signedIn()) { b.disabled = true; b.textContent = 'Opening Spotify…'; } X.enter(); if (V.now.kind === 'home' && !X.web) refresh(); }, 'sp-refresh': () => X.connect(true), 'sp-queue': () => ui.paintQueue(),
     'sp-again': () => { for (const l of X.lists) if (l.state === 'failed') l.state = 'idle'; refresh(); X.fillAll(); },
+    'sp-copy': () => navigator.clipboard.writeText(X.web.home).then(() => toast('Address copied'), () => toast('Couldn’t copy. Select the address and copy it yourself.')),
+    'sp-id': () => { if (!X.web.setId($('#spid').value)) { $('#spid').focus(); return toast('That isn’t a Client ID. It has 32 letters and numbers.'); } X.state = 'ask'; X.error = ''; refresh(); ui.paintRail(); },
+    'sp-noid': () => { X.web.clearId(); X.state = 'setup'; X.error = ''; refresh(); ui.paintRail(); },
+    'sp-out': () => { X.signOut(); go('#spotify'); toast('Signed out of Spotify'); },
     'sp-retry': () => { const f = again; dlg.close(); f && f(); },
     'sp-device': (b) => { const d = devs.find((x) => x.id === b.dataset.v), f = again; dlg.close(); if (f) f(d.id); else if (!d.is_active) { X.move(d); toast(`Moving Spotify to ${d.name}`); } },
     'sp-add': async () => { const r = await ask('Add a playlist or album', [['splink', 'Paste its link. In Spotify, choose Share, then Copy link.', '']], 'Add'); if (!r) return; toast('Looking it up'); const a = await X.addLink(r.splink); if (a.error) return toast(a.error); toast(a.dup ? `${a.list.name} is already here` : `Added ${a.list.name}`); go(X.href(a.list)); },
@@ -193,7 +197,7 @@ ${E.canFade() ? `<label for="xf">Crossfade <small id="xfo">${S.xfade ? S.xfade +
   });
   document.addEventListener('change', (e) => { if (e.target.classList.contains('seek')) { delete e.target.dataset.held; P.seek(+e.target.value); } });
   document.addEventListener('keydown', (e) => {
-    const t = e.target, typing = t.matches('input:not([type=range]):not([type=checkbox]),textarea,select'), slider = t.matches('input[type=range]');
+    if (e.key === 'Enter' && e.target.id === 'spid') return ACT['sp-id'](); const t = e.target, typing = t.matches('input:not([type=range]):not([type=checkbox]),textarea,select'), slider = t.matches('input[type=range]');
     if (e.key === 'Escape') { if (dlg.open) return; if (!stage.hidden && !(innerWidth <= 1180 && !queue.hidden)) return closeStage(); if (!queue.hidden) return toggleQueue(false); }
     if (t.dataset?.act === 'hand' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); const s = spot(t), to = s.i + (e.key === 'ArrowUp' ? -1 : 1), box = t.closest('[data-key]'), n = $$('li', box).length; const lo = +$('li', box).dataset.i; if (to >= lo && to < lo + n) { moveRow(s.list, s.i, to); $(`[data-key="${s.list}"] li[data-i="${to}"] .hand`)?.focus(); } return; }
     if (typing || dlg.open || e.ctrlKey || e.metaKey || e.altKey) return;

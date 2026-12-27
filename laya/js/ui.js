@@ -81,16 +81,16 @@ ${t.releaseId ? `<a class="rel" href="#release-${t.releaseId}">${esc(t.release)}
     $('#bar').innerHTML = `<div class="now"></div><div class="mid"><div class="keys">${keys()}</div><div class="line"><span class="t0">0:00</span><span class="wv"></span><span class="t1">0:00</span></div></div>
 <div class="side"><button class="ib qu" data-act="queue" aria-label="Queue">${ic('queue')}</button><button class="ib dv" data-act="devices" aria-label="Choose where Spotify plays">${ic('device')}</button><button class="ib so" data-act="sound" aria-label="Sound and sleep timer">${ic('sound')}</button><button class="ib mu" data-act="mute" aria-label="Mute">${ic('vol')}</button><input class="r" id="vol" type="range" min="0" max="100" aria-label="Volume"><button class="ib" data-act="stage" aria-label="Open full-screen player">${ic('grow')}</button></div><div class="thin"><i></i></div>`;
     $('#stage').innerHTML = `<header><button class="ib" data-act="unstage" aria-label="Close full-screen player">${ic('down')}</button><p class="from"></p><button class="ib" data-act="more-now" aria-label="More" aria-haspopup="menu">${ic('more')}</button></header><div class="hold"></div>
-<div class="foot"><div class="who"><div><h2></h2><p></p></div><button class="ib like" data-act="like-now" aria-label="Like">${ic('heart')}</button></div><div class="line"><span class="wv" style="grid-column:1/-1"></span><span class="t0">0:00</span><span class="t1">0:00</span></div>
+<div class="foot"><div class="who"><div><h2></h2><p></p></div><span class="spm"></span><button class="ib like" data-act="like-now" aria-label="Like">${ic('heart')}</button></div><div class="line"><span class="wv" style="grid-column:1/-1"></span><span class="t0">0:00</span><span class="t1">0:00</span></div>
 <div class="skeys">${keys(true)}</div><div class="skeys"><button class="ib qu" data-act="queue" aria-label="Queue">${ic('queue')}</button><button class="ib dv" data-act="devices" aria-label="Choose where Spotify plays">${ic('device')}</button><button class="ib so" data-act="sound" aria-label="Sound and sleep timer">${ic('sound')}</button></div></div>`;
   }
   function paintTrack() {
     const t = P.cur(); if (!t) return;
-    const r = document.documentElement.style; r.setProperty('--pbg', t.bg); r.setProperty('--pink', t.ink); r.setProperty('--phi', t.hi); document.body.classList.toggle('far', !!t.remote);
-    const sig = t.id + t.title + t.artist + t.art;
+    const r = document.documentElement.style; r.setProperty('--pbg', t.bg); r.setProperty('--pink', t.ink); r.setProperty('--phi', t.hi); document.body.classList.toggle('far', !!t.remote); document.body.classList.toggle('here', !!(t.remote && LAYA.spot.web && LAYA.spot.remote.device?.here));
+    const sig = t.id + t.title + t.artist + t.art, web = t.remote && LAYA.spot.web;
     if (drawn !== sig) {
       drawn = sig;
-      $('#bar .now').innerHTML = `<button class="open" data-act="stage" aria-label="Open full-screen player"><img src="${esc(t.art)}" alt=""></button><div class="ti"><b>${esc(t.title)}</b><span>${t.remote ? esc(t.artist) : `<a href="#artist-${esc(t.artistId)}">${esc(t.artist)}</a>`}</span></div><button class="ib like" data-act="like-now" aria-label="Like">${ic('heart')}</button>`;
+      $('#bar .now').innerHTML = `<button class="open" data-act="stage" aria-label="Open full-screen player"><img src="${esc(t.art)}" alt=""></button><div class="ti"><b>${esc(t.title)}</b><span>${t.remote ? esc(t.artist) : `<a href="#artist-${esc(t.artistId)}">${esc(t.artist)}</a>`}</span></div><button class="ib like" data-act="like-now" aria-label="Like">${ic('heart')}</button>${web ? `<a class="spi" href="${esc(t.url || 'https://open.spotify.com/')}" target="_blank" rel="noopener" aria-label="Open ${esc(t.title)} in Spotify"><img src="art/spotify-icon-white.svg" alt=""></a>` : ''}`; $('#stage .spm').innerHTML = web ? LAYA.views.mark(t.url, t.title, 'white') : '';
       $('#bar .wv').innerHTML = waveBox('seekbar', t); $('#stage .wv').innerHTML = waveBox('seekbig', t);
       $('#stage .hold').innerHTML = sleeve(t, 'now'); $('#stage h2').textContent = t.title; $('#stage h2').classList.toggle('tall', /[\u0900-\u0DFF]/.test(t.title)); $('#stage .who p').textContent = t.artist;
       requestAnimationFrame(discs);
@@ -141,7 +141,7 @@ ${rest.length ? `<h3>${cut ? `Next from ${esc(S.now.src ? S.now.src.name : 'this
   }
   const paintRail = () => {
     const h = location.hash || '#home', at = (x) => (h === x ? ' aria-current="page"' : '');
-    const X = LAYA.spot, nav = [['#home', 'home', 'Home'], ['#search', 'search', 'Search'], ['#library', 'library', 'Library'], ...(X.state === 'off' ? [] : [['#spotify', 'phones', 'Spotify']])];
+    const X = LAYA.spot, nav = [['#home', 'home', 'Home'], ['#search', 'search', 'Search'], ['#library', 'library', 'Library'], ...(X.state === 'off' || X.state === 'setup' ? [] : [['#spotify', 'phones', 'Spotify']])];
     $('#places').innerHTML = [...nav, ['#files', 'folder', 'Your files'], ['#listening', 'stats', 'Your listening']].map(([a, i, t]) => `<a href="${a}"${at(a)}>${ic(i)}${t}</a>`).join('');
     const tab = /^#sp/.test(h) ? '#spotify' : h === '#search' || h.startsWith('#mood') ? '#search' : h === '#home' || h.startsWith('#mix') ? '#home' : /^#(library|liked|files|listening|playlist)/.test(h) ? '#library' : '';
     $('#tabs').innerHTML = nav.map(([a, i, t]) => `<a href="${a}"${a === tab ? ' aria-current="page"' : ''}>${ic(i)}${t}</a>`).join('');
