@@ -45,6 +45,9 @@ Everything is stored in the browser: project data in localStorage, uploaded vide
 #### CutFlow on Android and iPhone (`mobile/`)
 CutFlow also ships as native Android and iPhone apps built with Capacitor from the same `cutflow/` code. GitHub Actions builds an Android APK and an iPhone app on every change; download them from the **CutFlow mobile apps** run on the Actions tab. In a phone browser, CutFlow can also be added to the home screen and works offline. See [`mobile/README.md`](mobile/README.md) for installing, building and publishing.
 
+### Pokémon GO raids: a UX concept (`work/raids.html`)
+An unofficial concept for planning group raids in Pokémon GO. Players see how many people a raid still needs, and can answer "Only if it fills", so nobody has to sign up first and hope. The page has a clickable prototype (`assets/raids.js`), desk research with sources, design decisions and a test plan. It has not been tested with players yet. It uses sample data and no Pokémon GO artwork, and is not connected to the companies behind the game.
+
 ### Nibblings: a walk-and-collect game (`nibblings/`)
 An original browser game: walk an endless little town, toss buns to hungry creatures to befriend them, restock at bakeries and fill a field book of 12 species. Open `nibblings/index.html`. Tap or use the arrow keys to walk, or turn on GPS to walk for real (needs https). One file, no build step; the game is saved in the browser.
 
