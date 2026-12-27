@@ -84,6 +84,12 @@ A phone app that shows which tablet to take now, remembers what was taken and wa
 
 [Prototype](https://www.figma.com/proto/3ty6c2vkSgv8gmfOORpZHs/PRT-Hemanth?page-id=9%3A674&node-id=19-615&starting-point-node-id=19%3A615&scaling=scale-down) · [Design in Figma](https://www.figma.com/design/3ty6c2vkSgv8gmfOORpZHs/PRT-Hemanth?node-id=9-674)
 
+### Haadu Haadu: music player (`haadu-haadu/`, `haadu-haadu-mobile/`)
+A working music player in plain HTML, CSS and JavaScript, with 14 original songs on six records.
+- Plays your own music files too, with playlists, a queue, crossfade, an equaliser and offline records
+- Also an Android app that plays with the screen off, with lock-screen controls. GitHub Actions builds the APK; download it from the **Haadu Haadu Android app** run on the Actions tab. See [`haadu-haadu-mobile/README.md`](haadu-haadu-mobile/README.md)
+- Can play your Spotify library in the page once a Spotify Client ID is added. See [`haadu-haadu/README.md`](haadu-haadu/README.md)
+
 ## About this site
 
 - Static site: plain HTML, CSS and a little JavaScript, with no build step

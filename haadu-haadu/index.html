@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Haadu Haadu music player</title>
+<meta name="claude:search" content="Haadu Haadu is a music streaming style player, similar in idea to Spotify or Apple Music. It shows the viewer's own Spotify liked songs and playlists through the Spotify connector and works as a remote control for the Spotify app. It also plays fourteen original instrumental tracks and songs added from the device, with playlists, liked songs, search, a queue, crossfade, an equaliser, a sleep timer and listening stats. Bold illustrated record covers set the colour of the player, and a record's grooves move with the sound.">
+<meta name="description" content="Haadu Haadu: a music player with playlists, search, a queue, crossfade, an equaliser and your own files. No ads, works offline.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141110" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Haadu Haadu">
+<link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <nav id="rail" aria-label="Main">
+    <a class="brand" href="#home"><img src="icons/icon.svg" alt="" width="34" height="34">Haadu Haadu</a>
+    <div id="places"></div>
+    <div class="railhead"><h2>Playlists</h2><button class="ib" data-act="new-playlist" aria-label="New playlist" id="railnew"></button></div>
+    <div id="raillist"></div>
+  </nav>
+  <main id="main" tabindex="-1"><p class="boot">Loading your music…</p></main>
+  <aside id="queue" aria-label="Queue" hidden></aside>
+  <footer id="bar" aria-label="Player"></footer>
+  <nav id="tabs" aria-label="Main"></nav>
+</div>
+<section id="stage" role="dialog" aria-modal="true" aria-label="Now playing" hidden></section>
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+<div id="menu" role="menu" hidden></div>
+<div id="drop" hidden><p>Drop songs to add them to Haadu Haadu</p></div>
+<div id="toast" role="status"></div>
+<input type="file" id="picker" accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.opus,.wav" multiple hidden>
+<noscript><p style="padding:24px">Haadu Haadu needs JavaScript to play music.</p></noscript>
+<script src="js/peaks.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/store.js"></script>
+<script src="js/tags.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/android.js"></script>
+<script src="js/player.js"></script>
+<script src="js/spotify-web.js"></script>
+<script src="js/spotify.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/views.js"></script>
+<script src="js/spotify-pages.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
