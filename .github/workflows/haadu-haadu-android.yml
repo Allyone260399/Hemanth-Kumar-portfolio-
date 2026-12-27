@@ -52,13 +52,19 @@ jobs:
           if-no-files-found: error
 
   phone:
-    name: Try it on Android 16
+    name: Try it on Android ${{ matrix.android }}
     needs: android
     if: github.event_name != 'pull_request' # the push already ran it
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: # the older one also has an older web view, which draws the edges of the screen differently
+          - { android: 16, api: '36' }
+          - { android: 17, api: '37.0' }
     env:
-      IMAGE: system-images;android-36;google_apis;x86_64
+      IMAGE: system-images;android-${{ matrix.api }};google_apis;x86_64
       ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@v4
@@ -86,6 +92,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: phone-pictures
+          name: phone-pictures-android-${{ matrix.android }}
           path: haadu-haadu-mobile/pictures
           if-no-files-found: ignore

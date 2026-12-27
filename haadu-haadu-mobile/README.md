@@ -40,7 +40,7 @@ npx cap open android        # then Run on a phone or emulator
 
 From the command line: `cd android && ./gradlew assembleDebug`. The APK is in `android/app/build/outputs/apk/debug/`.
 
-`node test/phone.mjs path/to/app-debug.apk` installs the APK on a running emulator and uses it: screen off, lock-screen controls, Back, and no connection. GitHub Actions runs it on Android 16 for every build and keeps the pictures it takes.
+`node test/phone.mjs path/to/app-debug.apk` installs the APK on a running emulator and uses it: screen off, lock-screen controls, Back, and no connection. GitHub Actions runs it on Android 16 and 17 for every build and keeps the pictures it takes.
 
 For a new version, raise `versionCode` and `versionName` in `android/app/build.gradle`.
 

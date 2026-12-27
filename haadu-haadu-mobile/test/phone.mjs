@@ -54,10 +54,12 @@ const steps = {
     sh('cmd connectivity airplane-mode enable'); sh('logcat -c');
     sh(`am start -W -n ${APP}/.MainActivity`);
     check('the player is drawn', await until(() => page("!!document.querySelector('#bar .now b')"), 60));
-    const seen = JSON.parse(await page(`JSON.stringify({ webview: navigator.userAgent.match(/Chrome\\/\\d+/)[0], size: innerWidth + 'x' + innerHeight,
+    const seen = JSON.parse(await page(`JSON.stringify({ webview: Number(navigator.userAgent.match(/Chrome\\/(\\d+)/)[1]), height: innerHeight,
       top: getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-top'), bottom: getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-bottom'),
       wide: document.documentElement.scrollWidth > innerWidth, tabs: Math.round(innerHeight - document.querySelector('#tabs').getBoundingClientRect().bottom) })`));
-    check('it leaves room for the clock and the gesture bar', parseFloat(seen.top) > 0 && parseFloat(seen.bottom) > 0, seen);
+    // From version 140 the page fills the screen and is told how much to leave free. Before that, Capacitor makes the page smaller.
+    const [, high] = sh('wm size').match(/\d+x(\d+)/), dots = sh('wm density').match(/(\d+)\s*$/)[1], full = high * 160 / dots;
+    check('it leaves room for the clock and the gesture bar', seen.webview >= 140 ? parseFloat(seen.top) > 0 && parseFloat(seen.bottom) > 0 : full - seen.height > 30, { ...seen, full });
     check('nothing is wider than the screen', !seen.wide);
     picture('1-home');
   },
@@ -95,7 +97,8 @@ const steps = {
     sh(`am start -W -n ${APP}/.MainActivity`); await wait(1500);
     await page("location.hash = '#library'"); await wait(800); await page("document.querySelector('#bar .open').click()"); await wait(1200); picture('4-player');
     key('BACK'); check('Back closes the full-screen player', await until(() => page("document.querySelector('#stage').hidden")));
-    await wait(600); key('BACK'); check('Back again goes to Home', await until(() => page("['', '#home'].includes(location.hash)")));
+    await wait(600); key('BACK'); check('Back again goes to the page before', await until(() => page("location.hash === '#release-dosa-disco'")));
+    await wait(600); key('BACK'); check('and then to Home', await until(() => page("['', '#home'].includes(location.hash)")));
     await wait(600); key('BACK'); const away = () => !sh('dumpsys activity activities').match(/topResumedActivity=.*/)?.[0].includes(APP);
     check('Back from Home leaves the app', await until(away));
     const from = await position(); await wait(4000); check('the music is still on', await position() - from > 2.5);
@@ -114,7 +117,8 @@ const steps = {
     check('it remembers the song', await song() === last, last);
   },
   async 'Leaves a clean log'() {
-    const bad = sh('logcat -d').split('\n').filter((l) => /FATAL EXCEPTION|ANR in com\.hemanthkumar|Capacitor\/Console.*E\/|E Capacitor/.test(l));
+    // Capacitor also sets the screen's margins once before the page exists, which it reports and then does again.
+    const bad = sh('logcat -d').split('\n').filter((l) => /FATAL EXCEPTION|ANR in com\.hemanthkumar|E Capacitor/.test(l) && !/Error injecting safe area CSS/.test(l));
     check('no errors', !bad.length, bad.slice(0, 5).join('\n'));
   },
 };
