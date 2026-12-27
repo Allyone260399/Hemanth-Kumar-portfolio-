@@ -40,6 +40,8 @@ npx cap open android        # then Run on a phone or emulator
 
 From the command line: `cd android && ./gradlew assembleDebug`. The APK is in `android/app/build/outputs/apk/debug/`.
 
+`node test/phone.mjs path/to/app-debug.apk` installs the APK on a running emulator and uses it: screen off, lock-screen controls, Back, and no connection. GitHub Actions runs it on Android 16 for every build and keeps the pictures it takes.
+
 For a new version, raise `versionCode` and `versionName` in `android/app/build.gradle`.
 
 ## How it fits together
@@ -49,3 +51,4 @@ For a new version, raise `versionCode` and `versionName` in `android/app/build.g
 | `../haadu-haadu/js/android.js` | Passes the song, position and cover to Android, and handles Back and the status bar. Does nothing in a browser |
 | `HaaduMediaPlugin.java` | The bridge between the page and the service |
 | `PlaybackService.java` | Keeps playback alive and shows the lock-screen controls |
+| `MainActivity.java` | The app's window. Starts the page again if Android stops it to free memory |
